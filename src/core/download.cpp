@@ -53,6 +53,17 @@ bool Queue::resume(const std::string& id) {
     if (!d || (d->state != State::paused && d->state != State::failed)) return false;
     d->state = State::queued; return true;
 }
+bool Queue::fail(const std::string& id) {
+    auto* d = find(id);
+    if (!d || (d->state != State::active && d->state != State::queued)) return false;
+    d->state = State::failed; return true;
+}
+bool Queue::finish(const std::string& id) {
+    auto* d = find(id);
+    if (!d || (d->state != State::active && d->state != State::queued) ||
+        (d->total && d->received != d->total)) return false;
+    d->total = d->received; d->state = State::complete; return true;
+}
 bool Queue::progress(const std::string& id, std::uint64_t bytes, std::uint64_t total) {
     auto* d = find(id);
     if (!d || (d->state != State::queued && d->state != State::active) ||
