@@ -18,6 +18,7 @@ bool supported_url(const std::string& url);
 class Queue {
 public:
     bool add(Download item);
+    bool remove(const std::string& id);
     bool pause(const std::string& id);
     bool resume(const std::string& id);
     bool fail(const std::string& id);
