@@ -37,6 +37,7 @@ void Ps4TorrentDownloadWorker::reset() {
     started_announced_ = false;
     peers_.clear();
     next_peer_ = 0;
+    next_announce_ = std::chrono::steady_clock::time_point{};
 }
 
 bool Ps4TorrentDownloadWorker::download_one_piece(
@@ -83,6 +84,12 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
     if(next_peer_ >= peers_.size()) {
         peers_.clear();
         next_peer_=0;
+        const auto now = std::chrono::steady_clock::now();
+        if (now < next_announce_) {
+            set_error(error,"waiting for tracker announce interval");
+            return false;
+        }
+        bool got_tracker_response = false;
         std::size_t trackers_tried=0;
         for(const auto& tracker:meta.announce_urls) {
             if(trackers_tried++>=8u) break;
@@ -94,10 +101,17 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
             std::vector<std::uint8_t> response_bytes(response_body.begin(),response_body.end());
             TorrentTrackerResponse response;
             if(!parse_torrent_tracker_response(response_bytes,response,nullptr)) continue;
+            got_tracker_response = true;
             started_announced_=true;
+            const auto interval = std::max(response.interval, response.min_interval);
+            next_announce_ = now + std::chrono::seconds(std::max<std::uint32_t>(interval, 15u));
             peers_=std::move(response.peers);
             if(!peers_.empty()) break;
         }
+        // Failed tracker requests also need backoff; otherwise the worker
+        // hammers every announce URL twice per second while the network is down.
+        if (!got_tracker_response)
+            next_announce_ = now + std::chrono::seconds(15);
     }
     if(peers_.empty() || next_peer_ >= peers_.size()) {
         set_error(error,"trackers returned no usable peers");
