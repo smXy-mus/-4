@@ -2,6 +2,7 @@
 #include "../core/catalog_source.hpp"
 #include <cstddef>
 #include <string>
+#include <mutex>
 
 namespace hub {
 
@@ -26,6 +27,8 @@ private:
     int ssl_context_id_ = -1;
     int http_context_id_ = -1;
     bool net_initialized_ = false;
+    std::recursive_mutex init_mutex_;
+    std::mutex fetch_mutex_;
 };
 
 } // namespace hub
