@@ -12,7 +12,7 @@ static std::string lower(std::string s) {
 bool valid_game(const Game& g) {
     if (g.id.empty() || g.title.empty() || (g.kind != "ps4" && g.kind != "homebrew")) return false;
     if (!supported_url(g.download_url)) return false;
-    if (!g.cover_url.empty() && g.cover_url.rfind("https://", 0) != 0) return false;
+    if (!g.cover_url.empty() && !supported_http_url(g.cover_url)) return false;
     return true;
 }
 bool Catalog::replace(std::vector<Game> games) {
