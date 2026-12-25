@@ -6,6 +6,7 @@
 #include "torrent_inbox.hpp"
 #if defined(__ORBIS__) || defined(PS4)
 #include "ps4_torrent_engine.hpp"
+#include "ps4_catalog_http.hpp"
 #endif
 #include <SDL.h>
 #include <cstdio>\n#include <cstring>
@@ -273,6 +274,66 @@ int main(int argc, char** argv) {
             ::close(catalog_fd);
         }
     }
+#if defined(__ORBIS__) || defined(PS4)
+    bool remote_catalog_loaded = false;
+    // Optional HTTPS catalog endpoint configured by the user. Local catalog.json
+    // always wins; the remote source is used only when no local file exists.
+    if (!catalog_file_found && save_directory_ready) {
+        const std::string source_path = "/user/data/PS4GameHub/catalog-url.txt";
+        int source_fd = ::open(source_path.c_str(), O_RDONLY
+#ifdef O_CLOEXEC
+                               | O_CLOEXEC
+#endif
+#ifdef O_NOFOLLOW
+                               | O_NOFOLLOW
+#endif
+        );
+        if (source_fd >= 0) {
+            std::string endpoint;
+            char source_buffer[512];
+            bool source_ok = true;
+            for (;;) {
+                const auto n = ::read(source_fd, source_buffer, sizeof(source_buffer));
+                if (n < 0 && errno == EINTR) continue;
+                if (n < 0) { source_ok = false; break; }
+                if (n == 0) break;
+                if (endpoint.size() + static_cast<std::size_t>(n) > 2048) {
+                    source_ok = false;
+                    break;
+                }
+                endpoint.append(source_buffer, static_cast<std::size_t>(n));
+            }
+            ::close(source_fd);
+            while (!endpoint.empty() &&
+                   (endpoint.back() == '\n' || endpoint.back() == '\r' ||
+                    endpoint.back() == ' ' || endpoint.back() == '\t'))
+                endpoint.pop_back();
+            std::size_t first = 0;
+            while (first < endpoint.size() &&
+                   (endpoint[first] == ' ' || endpoint[first] == '\t' ||
+                    endpoint[first] == '\r' || endpoint[first] == '\n'))
+                ++first;
+            endpoint.erase(0, first);
+            if (source_ok && !endpoint.empty()) {
+                hub::CatalogSource source;
+                source.id = "user-catalog";
+                source.name = "User HTTPS catalog";
+                source.endpoint = endpoint;
+                hub::Ps4CatalogHttp transport;
+                hub::CatalogRefreshError refresh_error = hub::CatalogRefreshError::none;
+                remote_catalog_loaded = hub::refresh_catalog_from_source(
+                    source, transport.callback(), catalog, &refresh_error);
+                transport.shutdown();
+                if (remote_catalog_loaded) {
+                    catalog_file_found = true;
+                    catalog_loaded = true;
+                } else {
+                    status_message = "REMOTE CATALOG FAILED - CHECK URL/NETWORK";
+                }
+            }
+        }
+    }
+#endif
     hub::Browser browser(catalog);
     hub::Queue queue;
     std::mutex queue_mutex;
@@ -306,6 +367,10 @@ int main(int argc, char** argv) {
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S)";
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
         status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
+#if defined(__ORBIS__) || defined(PS4)
+    if (remote_catalog_loaded && catalog_loaded)
+        status_message = catalog.items().empty() ? "REMOTE CATALOG EMPTY" : "REMOTE CATALOG LOADED";
+#endif
     if (!storage_detail.empty()) status_message = storage_detail;
     auto persist = [&]() {
         std::lock_guard<std::mutex> queue_lock(queue_mutex);
