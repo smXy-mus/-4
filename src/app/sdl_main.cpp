@@ -46,13 +46,13 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "Save directory unavailable: /data/ps4-game-hub (errno=%d)\\n", errno);
     auto prepare_dir = [&](const std::string& path, const char* label) {
         if (mkdir(path.c_str(), 0777) != 0 && errno != EEXIST) {
-            storage_error(label, errno);
+            storage_error((std::string(label) + " MKDIR").c_str(), errno);
             torrent_directories_ready = false;
             return;
         }
         struct stat info {};
         if (::lstat(path.c_str(), &info) != 0) {
-            storage_error(label, errno);
+            storage_error((std::string(label) + " LSTAT").c_str(), errno);
             torrent_directories_ready = false;
         } else if (!S_ISDIR(info.st_mode)) {
             storage_error(label, ENOTDIR);
