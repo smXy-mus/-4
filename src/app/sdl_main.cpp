@@ -14,9 +14,14 @@
 int main(int argc, char** argv) {
 #if defined(__ORBIS__) || defined(PS4)
     const std::string queue_path = argc > 1 ? argv[1] : "/data/ps4-game-hub/queue.snapshot";
-    if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST) {
-        std::fprintf(stderr, "Cannot create save directory /data/ps4-game-hub (errno=%d)\\n", errno);
-    }
+    bool save_directory_ready = true;
+    if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST)
+        save_directory_ready = false;
+    struct stat save_dir_info {};
+    if (stat("/data/ps4-game-hub", &save_dir_info) != 0 || !S_ISDIR(save_dir_info.st_mode))
+        save_directory_ready = false;
+    if (!save_directory_ready)
+        std::fprintf(stderr, "Save directory unavailable: /data/ps4-game-hub (errno=%d)\\n", errno);
 #else
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
 #endif
@@ -103,10 +108,19 @@ int main(int argc, char** argv) {
     hub::Browser browser(catalog);
     hub::Queue queue;
     const bool restored = hub::load_queue_file(queue_path, queue);
-    bool storage_warning = false;
-    std::string status_message = "SAMPLE CATALOG - DOWNLOADS NOT CONNECTED";
+    bool storage_warning = !save_directory_ready;
+    std::string status_message = storage_warning
+        ? "SAVE DIRECTORY UNAVAILABLE - CHECK /DATA"
+        : "SAMPLE CATALOG - DOWNLOADS NOT CONNECTED";
     auto persist = [&]() {
-        if (!hub::save_queue_file(queue_path, queue)) storage_warning = true;
+        errno = 0;
+        if (!hub::save_queue_file(queue_path, queue)) {
+            storage_warning = true;
+            status_message = "SAVE FAILED (ERRNO " + std::to_string(errno) + ")";
+        } else {
+            storage_warning = false;
+            status_message = "QUEUE SAVED";
+        }
     };
     bool running = true;
     bool queue_focus = false;
