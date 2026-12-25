@@ -1,13 +1,16 @@
 #pragma once
 #include "../core/download.hpp"
 #include "ps4_catalog_http.hpp"
+#include <array>
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
 namespace hub {
+class Ps4TorrentDownloadWorker;
 class Ps4TorrentEngine {
 public:
     Ps4TorrentEngine(Queue& queue, std::mutex& queue_mutex,
