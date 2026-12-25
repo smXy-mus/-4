@@ -286,8 +286,21 @@ int main(int argc, char** argv) {
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
         if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED - CHECK /DATA", 2);
         hubui::text(r, 80, 610, status_message, 2);
-        for (std::size_t i = 0; i < games.size(); ++i) {
-            SDL_Rect row{80, 100 + int(i) * 90, 700, 70};
+        // The catalog parser accepts up to 500 entries, but the fixed 720p
+        // layout has room for five rows. Keep the current selection in view.
+        constexpr std::size_t kVisibleGameRows = 5;
+        const std::size_t game_start = browser.index() >= kVisibleGameRows
+            ? browser.index() - (kVisibleGameRows - 1) : 0;
+        const std::size_t game_end = games.size() < game_start + kVisibleGameRows
+            ? games.size() : game_start + kVisibleGameRows;
+        if (!games.empty()) {
+            hubui::text(r, 80, 78,
+                "GAMES " + std::to_string(game_start + 1) + "-" +
+                std::to_string(game_end) + " / " + std::to_string(games.size()), 2);
+        }
+        for (std::size_t i = game_start; i < game_end; ++i) {
+            const int row_number = static_cast<int>(i - game_start);
+            SDL_Rect row{80, 100 + row_number * 90, 700, 70};
             if (!queue_focus && i == browser.index()) SDL_SetRenderDrawColor(r, 52, 115, 180, 255);
             else SDL_SetRenderDrawColor(r, 42, 49, 60, 255);
             SDL_RenderFillRect(r, &row);
