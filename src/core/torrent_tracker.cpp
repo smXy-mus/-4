@@ -168,8 +168,7 @@ bool build_torrent_tracker_announce_url(
     std::uint64_t uploaded, std::uint64_t downloaded, std::uint64_t left,
     bool started, std::string& announce_url) {
     announce_url.clear();
-    if (!supported_http_url(tracker_url) || tracker_url.find('#') != std::string::npos ||
-        listen_port == 0) return false;
+    if (!supported_http_url(tracker_url) || tracker_url.find('#') != std::string::npos) return false;
     announce_url = tracker_url;
     announce_url += tracker_url.find('?') == std::string::npos ? "?" : "&";
     announce_url += "info_hash=" + escape_binary(info_hash.data(), info_hash.size());
