@@ -26,21 +26,21 @@ Record the exact error text and whether the console returns to the home screen. 
 
 - [ ] D-pad moves the selected row exactly one item per press (OpenOrbis SDL-PS4 exposes it as hat 0).
 - [ ] Cross activates the selected action (SDL joystick button 0).
-- [ ] Circle exits the prototype cleanly (button 1).
+- [ ] Circle returns focus to the catalog/root view without terminating the process (button 1).
 - [ ] Square removes the selected inactive queue row (button 2).
 - [ ] L1/R1 switch focus between catalog and queue (buttons 4/5).
 - [ ] Options opens settings when implemented.
 - [ ] Controller disconnect/reconnect does not crash the app.
 - [ ] No input repeats uncontrollably; analog stick dead zone is usable if analog navigation is enabled.
 
-Record each button mapping and any difference between USB and Bluetooth operation. The current PS4 SDL path uses joystick events; D-pad is read from hat 0, Cross/Circle/Square from buttons 0/1/2, and L1/R1 from 4/5.
+Record each button mapping and any difference between USB and Bluetooth operation. The current PS4 SDL path uses joystick events; D-pad is read from hat 0, Cross/Circle/Square from buttons 0/1/2, and L1/R1 from 4/5. Circle now returns focus to the catalog rather than terminating the app; test this repeatedly and confirm there is no crash.
 
 ## Gate C — writable storage and persistence
 
-First identify the actual writable application-data directory on the console. Do not hard-code an assumed path based on a desktop build.
+The current PS4 build attempts to use `/data/ps4-game-hub/queue.snapshot`, creates `/data/ps4-game-hub`, checks that it is a directory, and runs a write/flush probe at startup. Confirm this exact path is writable on the target console; do not treat the path probe as proof that persistence survives a reboot.
 
 - [ ] App can create its data directory and a small test file.
-- [ ] App can write, flush, close, reopen and read the file.
+- [ ] Startup write/flush probe succeeds; then app can write, flush, close, reopen and read a real snapshot.
 - [ ] Queue survives a normal app exit and relaunch.
 - [ ] A queued task restores as queued.
 - [ ] A task that was active during shutdown restores as queued, never as actively transferring.
