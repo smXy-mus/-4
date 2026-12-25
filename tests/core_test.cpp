@@ -19,4 +19,12 @@ int main() {
     assert(q.progress("1", 100, 100));
     assert(q.items()[0].state == State::complete);
     assert(!q.resume("1"));
+    assert(q.add({"2","https://example.org/other","other.pkg"}));
+    assert(q.progress("2", 12, 0));
+    assert(q.fail("2"));
+    assert(!q.finish("2"));
+    assert(q.resume("2"));
+    assert(q.finish("2"));
+    assert(q.items()[1].total == 12);
+    assert(!q.fail("2"));
 }
