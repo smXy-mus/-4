@@ -7,7 +7,6 @@
 #include <cstdio>
 #include <limits>
 #include <string>
-#include <unistd.h>
 
 namespace hub {
 namespace {
@@ -130,10 +129,17 @@ bool load_torrent_resume(const std::string& path, const TorrentMeta& meta,
     resume_hints.clear();
     std::size_t count = 0, bit_bytes = 0;
     if (path.empty() || !valid_meta(meta, count, bit_bytes)) return false;
-    const int fd = ::open(path.c_str(), O_RDONLY);
+    int flags = O_RDONLY;
+#ifdef O_NOFOLLOW
+    flags |= O_NOFOLLOW;
+#endif
+#ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+#endif
+    const int fd = ::open(path.c_str(), flags);
     if (fd < 0) return false;
     struct stat st {};
-    if (::fstat(fd, &st) != 0 ||
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
         st.st_size != static_cast<off_t>(kHeaderSize + bit_bytes + 4u)) {
         ::close(fd);
         return false;
