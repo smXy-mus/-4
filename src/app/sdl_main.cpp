@@ -8,11 +8,34 @@
 
 int main(int argc, char** argv) {
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) return 1;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) != 0) {
+        std::fprintf(stderr, "SDL_Init failed: %s\\n", SDL_GetError());
+        return 1;
+    }
     SDL_Window* w = SDL_CreateWindow("PS4 Game Hub", SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED, 1280, 720, SDL_WINDOW_SHOWN);
-    SDL_Renderer* r = w ? SDL_CreateRenderer(w, -1, SDL_RENDERER_ACCELERATED) : nullptr;
-    if (!r) { if (w) SDL_DestroyWindow(w); SDL_Quit(); return 1; }
+    if (!w) {
+        std::fprintf(stderr, "SDL_CreateWindow failed: %s\\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+    SDL_Renderer* r = nullptr;
+#if defined(__ORBIS__) || defined(PS4)
+    // The official OpenOrbis SDL2 sample uses a software renderer over the
+    // window surface; do the same instead of assuming an accelerated backend.
+    SDL_Surface* screen = SDL_GetWindowSurface(w);
+    if (screen) r = SDL_CreateSoftwareRenderer(screen);
+#else
+    r = SDL_CreateRenderer(w, -1, SDL_RENDERER_ACCELERATED);
+    if (!r) r = SDL_CreateRenderer(w, -1, SDL_RENDERER_SOFTWARE);
+#endif
+    if (!r) {
+        std::fprintf(stderr, "SDL renderer creation failed: %s\\n", SDL_GetError());
+        SDL_DestroyWindow(w);
+        SDL_Quit();
+        return 1;
+    }
     SDL_RenderSetLogicalSize(r, 1280, 720);
     SDL_GameController* pad = nullptr;
     auto open_pad = [&]() {
@@ -121,7 +144,12 @@ int main(int argc, char** argv) {
         }
         SDL_SetRenderDrawColor(r,235,240,248,255);
         hubui::text(r,80,650,"LEFT RIGHT FOCUS A ADD/TOGGLE X REMOVE DELETE BACK",3);
-        SDL_RenderPresent(r); SDL_Delay(16);
+        SDL_RenderPresent(r);
+#if defined(__ORBIS__) || defined(PS4)
+        if (SDL_UpdateWindowSurface(w) != 0)
+            std::fprintf(stderr, "SDL_UpdateWindowSurface failed: %s\\n", SDL_GetError());
+#endif
+        SDL_Delay(16);
     }
     persist();
     if (pad) SDL_GameControllerClose(pad);
