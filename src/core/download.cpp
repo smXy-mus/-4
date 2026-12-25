@@ -1,6 +1,7 @@
 #include "download.hpp"
 #include <algorithm>
 #include <cctype>
+#include <iterator>
 #include <utility>
 
 namespace hub {
@@ -42,6 +43,13 @@ bool Queue::add(Download d) {
     for (const auto& x : items_) if (x.filename == d.filename) return false;
     d.received = 0; d.total = 0; d.state = State::queued;
     items_.push_back(std::move(d)); return true;
+}
+bool Queue::remove(const std::string& id) {
+    auto it = std::find_if(items_.begin(), items_.end(),
+        [&](const Download& d) { return d.id == id; });
+    if (it == items_.end() || it->state == State::active) return false;
+    items_.erase(it);
+    return true;
 }
 bool Queue::pause(const std::string& id) {
     auto* d = find(id);
