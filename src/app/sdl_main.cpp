@@ -1,4 +1,5 @@
 #include "browser.hpp"
+#include "catalog_json.hpp"
 #include "download.hpp"
 #include "pixel_text.hpp"
 #include "queue_file.hpp"
@@ -63,10 +64,31 @@ int main(int argc, char** argv) {
     open_pad();
 
     hub::Catalog catalog;
-    catalog.replace({
-        {"demo1","Homebrew demo","","","https://example.org/demo.pkg","homebrew"},
-        {"demo2","PS4 demo","","","https://example.org/demo2.pkg","ps4"}
-    });
+    // Bundled placeholder entries exercise the same strict schema parser used
+    // by future source adapters. These URLs are documentation-only examples;
+    // no transfer backend is connected yet.
+    static const char* kBundledCatalog = R"json({
+      "schema_version": 1,
+      "games": [
+        {
+          "id": "sample-homebrew",
+          "title": "Sample Homebrew Entry",
+          "description": "UI placeholder; no download backend is connected.",
+          "cover_url": "",
+          "download_url": "https://example.org/sample-homebrew.pkg",
+          "kind": "homebrew"
+        },
+        {
+          "id": "sample-ps4",
+          "title": "Sample PS4 Entry",
+          "description": "Schema and navigation test entry only.",
+          "cover_url": "",
+          "download_url": "https://example.org/sample-ps4.pkg",
+          "kind": "ps4"
+        }
+      ]
+    })json";
+    const bool catalog_loaded = hub::parse_catalog_json(kBundledCatalog, catalog);
     hub::Browser browser(catalog);
     hub::Queue queue;
     const bool restored = hub::load_queue_file(queue_path, queue);
@@ -171,7 +193,7 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-        if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
+        if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG PARSE ERROR", 2);\n        else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
         if (queue.items().empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
         if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED", 2);
@@ -197,7 +219,7 @@ int main(int argc, char** argv) {
             hubui::text(r, 860, 108 + int(i) * 40, item.id + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
-        hubui::text(r, 80, 650, "CROSS ADD/TOGGLE CIRCLE BACK SQUARE REMOVE L/R FOCUS", 2);
+        hubui::text(r, 80, 650, "DEMO ONLY - NO DOWNLOAD ENGINE - CROSS ADD - CIRCLE BACK", 2);
         SDL_RenderPresent(r);
 #if defined(__ORBIS__) || defined(PS4)
         if (SDL_UpdateWindowSurface(w) != 0)
