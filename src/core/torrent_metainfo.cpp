@@ -143,25 +143,70 @@ bool parse_torrent_metainfo(const std::vector<std::uint8_t>& bytes, TorrentMeta&
     const Node* info=get(root,"info");
     if (!info || info->type!=Node::Type::dict) return fail(error,"missing info dictionary");
     if (get(*info,"meta version") || get(*info,"file tree")) return fail(error,"BitTorrent v2 is unsupported");
-    if (get(*info,"files")) return fail(error,"multi-file torrents are not supported yet");
     const Node* name=get(*info,"name");
     const Node* length=get(*info,"length");
+    const Node* files=get(*info,"files");
     const Node* piece_len=get(*info,"piece length");
     const Node* pieces=get(*info,"pieces");
-    if(!name||name->type!=Node::Type::string||!length||length->type!=Node::Type::integer||
+    if(!name||name->type!=Node::Type::string||
        !piece_len||piece_len->type!=Node::Type::integer||!pieces||pieces->type!=Node::Type::string)
         return fail(error,"missing or invalid v1 fields");
-    std::string filename(name->string);
-    if(!safe_filename(filename)) return fail(error,"unsafe torrent filename");
-    if(length->integer<0 || piece_len->integer<=0 || piece_len->integer>16*1024*1024)
-        return fail(error,"invalid size or piece length");
-    std::uint64_t total=std::uint64_t(length->integer);
-    std::uint64_t count= total==0 ? 0 : (total+std::uint64_t(piece_len->integer)-1)/std::uint64_t(piece_len->integer);
-    if(count>100000 || pieces->string.size()!=count*20u) return fail(error,"piece hash count mismatch or limit exceeded");
+    std::string root_name(name->string);
+    if(!safe_filename(root_name)) return fail(error,"unsafe torrent root name");
+    if(piece_len->integer<=0 || piece_len->integer>16*1024*1024)
+        return fail(error,"invalid piece length");
+    TorrentMeta tmp;
+    tmp.name=root_name;
+    tmp.piece_length=std::uint32_t(piece_len->integer);
+    std::uint64_t total=0;
+    if (files) {
+        if (files->type!=Node::Type::list || files->list.empty() || files->list.size()>4096)
+            return fail(error,"invalid multi-file list or file-count limit exceeded");
+        std::map<std::string,std::uint64_t> paths;
+        for (const Node& entry : files->list) {
+            if (entry.type!=Node::Type::dict) return fail(error,"invalid multi-file entry");
+            const Node* file_length=get(entry,"length");
+            const Node* path=get(entry,"path");
+            if (!file_length || file_length->type!=Node::Type::integer || file_length->integer<0 ||
+                !path || path->type!=Node::Type::list || path->list.empty() || path->list.size()>32)
+                return fail(error,"invalid multi-file path or length");
+            std::string relative;
+            for (const Node& component : path->list) {
+                if (component.type!=Node::Type::string) return fail(error,"non-string path component");
+                std::string part(component.string);
+                if (!safe_filename(part)) return fail(error,"unsafe multi-file path component");
+                if (!relative.empty()) relative.push_back('/');
+                relative += part;
+            }
+            const auto file_size=static_cast<std::uint64_t>(file_length->integer);
+            if (file_size > 8ull*1024ull*1024ull*1024ull-total)
+                return fail(error,"multi-file total size limit exceeded");
+            total += file_size;
+            if (!paths.emplace(relative,file_size).second)
+                return fail(error,"duplicate multi-file path");
+            tmp.files.push_back({std::move(relative),file_size});
+        }
+        for (const auto& item : paths) {
+            std::string prefix=item.first;
+            for (std::size_t slash=prefix.find('/'); slash!=std::string::npos;
+                 slash=prefix.find('/',slash+1)) {
+                if (paths.find(prefix.substr(0,slash))!=paths.end())
+                    return fail(error,"multi-file path is both file and directory");
+            }
+        }
+    } else {
+        if (!length || length->type!=Node::Type::integer || length->integer<0)
+            return fail(error,"missing or invalid single-file length");
+        total=static_cast<std::uint64_t>(length->integer);
+        if (total>8ull*1024ull*1024ull*1024ull) return fail(error,"torrent size limit exceeded");
+        tmp.files.push_back({root_name,total});
+    }
+    const std::uint64_t piece_count= total==0 ? 0 : (total+tmp.piece_length-1)/tmp.piece_length;
+    if(piece_count>100000 || pieces->string.size()!=piece_count*20u)
+        return fail(error,"piece hash count mismatch or limit exceeded");
     const auto digest=sha1(bytes.data()+info->begin,info->end-info->begin);
     static const char hex[]="0123456789abcdef";
-    TorrentMeta tmp; tmp.name=std::move(filename); tmp.total_size=total;
-    tmp.piece_length=std::uint32_t(piece_len->integer);
+    tmp.total_size=total;
     tmp.piece_hashes.assign(pieces->string.begin(),pieces->string.end());
     for(auto b:digest){tmp.info_hash_hex.push_back(hex[b>>4]);tmp.info_hash_hex.push_back(hex[b&15]);}
     out=std::move(tmp); if(error)error->clear(); return true;
