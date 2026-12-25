@@ -5,8 +5,15 @@
 #include <vector>
 
 namespace hub {
+struct TorrentFileEntry {
+    // Relative path below the torrent root, using '/' separators.
+    std::string path;
+    std::uint64_t length = 0;
+};
+
 struct TorrentMeta {
     std::string name;
+    std::vector<TorrentFileEntry> files;
     std::uint64_t total_size = 0;
     std::uint32_t piece_length = 0;
     std::vector<std::uint8_t> piece_hashes;
