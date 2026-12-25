@@ -20,7 +20,7 @@ int main() {
            spans[1].piece_offset == 3 && spans[1].length == 1);
 
     assert(hub::map_torrent_piece_files(meta, 1, spans));
-    assert(spans.size() == 2);
+    assert(spans.size() == 1);
     assert(spans[0].file_index == 2 && spans[0].file_offset == 1 &&
            spans[0].piece_offset == 0 && spans[0].length == 4);
 
