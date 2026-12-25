@@ -20,6 +20,8 @@ public:
     bool add(Download item);
     bool pause(const std::string& id);
     bool resume(const std::string& id);
+    bool fail(const std::string& id);
+    bool finish(const std::string& id);
     bool progress(const std::string& id, std::uint64_t bytes, std::uint64_t total);
     const std::vector<Download>& items() const { return items_; }
 private:
