@@ -1,6 +1,7 @@
 #include "queue_store.hpp"
 #include <charconv>
 #include <limits>
+#include <utility>
 namespace hub {
 namespace {
 void field(std::string& out, const std::string& value) {
