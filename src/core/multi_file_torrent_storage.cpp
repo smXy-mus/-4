@@ -55,9 +55,13 @@ bool open_parent(int root_fd, const std::string& relative, bool create_dirs,
         }
         const std::string component = relative.substr(start, slash - start);
         if (!safe_filename(component)) { ::close(current); return false; }
-        if (create_dirs && ::mkdirat(current, component.c_str(), 0700) != 0 && errno != EEXIST) {
-            ::close(current);
-            return false;
+        if (create_dirs) {
+            if (::mkdirat(current, component.c_str(), 0700) == 0) {
+                if (::fsync(current) != 0) { ::close(current); return false; }
+            } else if (errno != EEXIST) {
+                ::close(current);
+                return false;
+            }
         }
         int flags = O_RDONLY;
 #ifdef O_DIRECTORY
@@ -132,8 +136,13 @@ bool MultiFileTorrentStorage::create(const std::string& root_directory, const To
         file_flags |= O_CLOEXEC;
 #endif
         const int fd = ::openat(parent, leaf.c_str(), file_flags, 0600);
+        const bool parent_synced = fd >= 0 && ::fsync(parent) == 0;
         ::close(parent);
-        if (fd < 0) { close(); return false; }
+        if (fd < 0 || !parent_synced) {
+            if (fd >= 0) ::close(fd);
+            close();
+            return false;
+        }
         if (entry.length > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
             ::ftruncate(fd, static_cast<off_t>(entry.length)) != 0) {
             ::close(fd); close(); return false;
