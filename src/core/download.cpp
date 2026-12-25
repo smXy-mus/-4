@@ -31,7 +31,7 @@ bool supported_url(const std::string& u) {
     else return false;
     auto end = u.find_first_of("/?#", pos);
     if (end == std::string::npos) end = u.size();
-    return end > pos && u.find('@', pos) >= end && u.find('\\\\', pos) == std::string::npos;
+    return end > pos && u.find('@', pos) >= end && u.find(static_cast<char>(92), pos) == std::string::npos;
 }
 Download* Queue::find(const std::string& id) {
     auto it = std::find_if(items_.begin(), items_.end(), [&](const Download& d) { return d.id == id; });
