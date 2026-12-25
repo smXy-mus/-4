@@ -47,6 +47,9 @@ int main() {
     assert(hub::serialize_queue(loaded) == before);
     assert(!hub::save_queue_file("", source));
     assert(!hub::load_queue_file("", loaded));
+    // A failed atomic write must not leave a temporary snapshot behind.
+    assert(!hub::save_queue_file("missing-queue-dir/queue.snapshot", source));
+    assert(std::fopen("missing-queue-dir/queue.snapshot.tmp", "rb") == nullptr);
     std::remove(path.c_str());
     std::remove(temp.c_str());
 }
