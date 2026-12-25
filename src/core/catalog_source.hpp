@@ -1,5 +1,6 @@
 #pragma once
 #include "catalog.hpp"
+#include <cstddef>
 #include <functional>
 #include <string>
 #include <vector>
