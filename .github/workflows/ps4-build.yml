@@ -33,6 +33,16 @@ jobs:
           test -n "$root"
           echo "OO_PS4_TOOLCHAIN=$root" >> "$GITHUB_ENV"
           echo "OpenOrbis root: $root"
+      - name: Fetch pinned OpenOrbis SDL2 headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/SDL-PS4"
+          git -C "$RUNNER_TEMP/SDL-PS4" remote add origin https://github.com/OpenOrbis/SDL-PS4.git
+          git -C "$RUNNER_TEMP/SDL-PS4" fetch --depth 1 origin 7774cf3e7d04448c44d569c50d1f9a4532a2efe7
+          git -C "$RUNNER_TEMP/SDL-PS4" checkout --detach FETCH_HEAD
+          test -f "$RUNNER_TEMP/SDL-PS4/include/SDL.h"
+          echo "SDL2_INCLUDE_DIR=$RUNNER_TEMP/SDL-PS4/include" >> "$GITHUB_ENV"
       - name: Build PS4 PKG
         run: make ps4
       - name: Upload package and debug outputs
