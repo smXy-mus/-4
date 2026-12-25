@@ -26,8 +26,10 @@ this does not claim that a network transfer has resumed.
 The SDL app restores the snapshot at startup and saves after queue mutations
 and on normal shutdown. The PS4 build defaults to
 `/data/ps4-game-hub/queue.snapshot`; it creates the directory if needed,
-checks that it is a directory, and performs a small write/flush probe before
-showing the app as writable. The desktop SDL build defaults to
+checks that it is a directory, and performs a process-specific exclusive
+write/fsync probe before showing the app as writable. The probe uses
+`O_EXCL`/`O_NOFOLLOW` where available, so it will not truncate or follow a
+pre-existing probe path. The desktop SDL build defaults to
 `queue.snapshot` in the process working directory. Both builds accept an
 optional first command-line argument as the snapshot path.
 
