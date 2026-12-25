@@ -4,7 +4,7 @@ int main() {
     hub::Catalog c;
     hub::Browser b(c);
     assert(!b.selected());
-    assert(c.replace({{"a","Alpha","","","","ps4"},{"b","Beta","","","","homebrew"}}));
+    assert(c.replace({{"a","Alpha","","","https://example.org/a","ps4"},{"b","Beta","","","https://example.org/b","homebrew"}}));
     b.refresh();
     assert(b.selected() && b.selected()->id == "a");
     b.up(); b.down(); b.down();
