@@ -38,7 +38,7 @@ int main(int, char**) {
         if (!queue_focus || queue_index>=queue.items().size()) return;
         const auto d=queue.items()[queue_index];
         if (d.state==hub::State::paused || d.state==hub::State::failed) queue.resume(d.id);
-        else queue.pause(d.id);
+        else if (d.state==hub::State::queued || d.state==hub::State::active) queue.pause(d.id);
     };
     auto erase_selected = [&]() {
         if (!queue_focus || queue_index>=queue.items().size()) return;
@@ -98,7 +98,7 @@ int main(int, char**) {
             if (!(queue_focus && i==queue_index)) SDL_SetRenderDrawColor(r,90,175,125,255);
             SDL_Rect bar{850,100+int(i)*40,300,32}; SDL_RenderFillRect(r,&bar);
             SDL_SetRenderDrawColor(r,18,22,30,255);
-            hubui::text(r,860,108+int(i)*40,queue.items()[i].id + (queue.items()[i].state==hub::State::paused ? " PAUSED" : " QUEUED"),2);
+            hubui::text(r,860,108+int(i)*40,queue.items()[i].id + " " + (queue.items()[i].state==hub::State::queued ? "QUEUED" : queue.items()[i].state==hub::State::active ? "DOWNLOADING" : queue.items()[i].state==hub::State::paused ? "PAUSED" : queue.items()[i].state==hub::State::complete ? "COMPLETE" : "FAILED"),2);
             SDL_SetRenderDrawColor(r,90,175,125,255);
         }
         SDL_SetRenderDrawColor(r,235,240,248,255);
