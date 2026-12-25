@@ -1,6 +1,7 @@
 #pragma once
 #include "catalog.hpp"
 #include <cstddef>
+#include <utility>
 namespace hub {
 // Selection is clamped after filtering; empty lists have no selected game.
 class Browser {
