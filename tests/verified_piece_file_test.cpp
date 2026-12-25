@@ -16,8 +16,8 @@ int main() {
     hub::TorrentMeta meta;
     assert(hub::parse_torrent_metainfo(bytes(torrent), meta));
 
-    const std::string path = "verified_piece_test";
-    std::remove((path + "/demo.bin").c_str());
+    const std::string path = "demo.bin";
+    std::remove(path.c_str());
     hub::VerifiedPieceFile output;
     assert(output.open(".", meta));
     const std::vector<std::uint8_t> good(4, static_cast<std::uint8_t>('x'));
