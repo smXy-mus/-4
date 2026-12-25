@@ -7,7 +7,7 @@ int main() {
     using namespace hub;
     CatalogSourceRegistry registry;
     CatalogSource source{"community-homebrew", "Community Homebrew",
-                          "https://catalog.example.org/v1/catalog.json"};
+                         "https://catalog.example.org/v1/catalog.json"};
     assert(valid_catalog_source(source));
     assert(source.trust == SourceTrust::unverified);
     assert(registry.add(source));
@@ -34,5 +34,54 @@ int main() {
     auto duplicate_id = source;
     duplicate_id.name = "Changed name";
     assert(!registry.replace({source, duplicate_id}));
-    assert(registry.items().size() == 1); // failed replace is atomic
+    assert(registry.items().size() == 1);
+
+    Catalog catalog;
+    assert(catalog.replace({{"old-entry", "Old entry", "", "", 
+                             "https://downloads.example.org/old.pkg", "homebrew"}}));
+    const std::string valid = R"json({"schema_version":1,"games":[
+      {"id":"demo","title":"Authorized demo","description":"Example entry",
+       "cover_url":"https://catalog.example.org/demo.jpg",
+       "download_url":"https://downloads.example.org/demo.pkg","kind":"homebrew"}
+    ]})json";
+
+    bool requested = false;
+    CatalogFetch good_fetch = [&](const std::string& url, std::string& body) {
+        requested = true;
+        assert(url == source.endpoint);
+        body = valid;
+        return true;
+    };
+    CatalogRefreshError error = CatalogRefreshError::invalid_catalog;
+    assert(refresh_catalog_from_source(source, good_fetch, catalog, &error));
+    assert(requested && error == CatalogRefreshError::none);
+    assert(catalog.items().size() == 1 && catalog.items()[0].id == "demo");
+
+    CatalogFetch malformed = [](const std::string&, std::string& body) {
+        body = R"({"schema_version":2,"games":[]})";
+        return true;
+    };
+    assert(!refresh_catalog_from_source(source, malformed, catalog, &error));
+    assert(error == CatalogRefreshError::invalid_catalog);
+    assert(catalog.items().size() == 1 && catalog.items()[0].id == "demo");
+
+    CatalogFetch failed = [](const std::string&, std::string&) { return false; };
+    assert(!refresh_catalog_from_source(source, failed, catalog, &error));
+    assert(error == CatalogRefreshError::transport_failed);
+
+    CatalogFetch huge = [](const std::string&, std::string& body) {
+        body.assign(1024u * 1024u + 1u, ' ');
+        return true;
+    };
+    assert(!refresh_catalog_from_source(source, huge, catalog, &error));
+    assert(error == CatalogRefreshError::response_too_large);
+
+    source.enabled = false;
+    bool should_not_fetch = false;
+    CatalogFetch forbidden = [&](const std::string&, std::string&) {
+        should_not_fetch = true;
+        return true;
+    };
+    assert(!refresh_catalog_from_source(source, forbidden, catalog, &error));
+    assert(error == CatalogRefreshError::source_disabled && !should_not_fetch);
 }
