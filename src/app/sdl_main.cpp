@@ -88,6 +88,7 @@ int main(int, char**) {
         SDL_SetRenderDrawColor(r,90,175,125,255);
         for (std::size_t i=0;i<queue.items().size() && i<10;++i) {
             if (queue_focus && i==queue_index) SDL_SetRenderDrawColor(r,52,115,180,255);
+            if (!(queue_focus && i==queue_index)) SDL_SetRenderDrawColor(r,90,175,125,255);
             SDL_Rect bar{850,100+int(i)*40,300,32}; SDL_RenderFillRect(r,&bar);
             SDL_SetRenderDrawColor(r,18,22,30,255);
             hubui::text(r,860,108+int(i)*40,queue.items()[i].id + (queue.items()[i].state==hub::State::paused ? " PAUSED" : " QUEUED"),2);
