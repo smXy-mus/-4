@@ -127,7 +127,7 @@ int main(int argc, char** argv) {
             const std::streamoff length = input.tellg();
             if (length >= 0 && length <= 1024 * 1024) {
                 input.seekg(0, std::ios::beg);
-                std::string document(static_cast<std::size_t>(length), '\\0');
+                std::string document(static_cast<std::size_t>(length), '\0');
                 if (length == 0 || input.read(&document[0], length))
                     catalog_loaded = hub::parse_catalog_json(document, catalog);
             }
