@@ -26,32 +26,36 @@ Required fields per game: `id`, `title`, `download_url`, and `kind`. Optional fi
 
 Parser limits: 1 MiB per document, 500 games, 16 object fields, 16 nesting levels and 6,000 parsed JSON values. Version must be integer `1`. Strings support standard JSON escapes and UTF-16 surrogate pairs encoded as UTF-8.
 
-## Site source registry
+## Site source registry and refresh adapter
 
-`catalog_source.hpp` provides a small registry for site endpoints:
+`catalog_source.hpp` provides:
 
 - `CatalogSource`: stable source ID, display name, HTTPS endpoint, format version, trust state, enabled flag.
-- `valid_catalog_source(source)`: rejects invalid IDs, oversized labels, unsupported schemes and invalid enum values.
-- `CatalogSourceRegistry`: atomically replaces a source list, adds/removes entries, rejects duplicate IDs/endpoints and caps the list at 32 sources.
+- `CatalogSourceRegistry`: add/remove/replace operations, 32-source cap, duplicate ID/endpoint rejection, atomic replacement.
+- `CatalogFetch`: injected HTTPS GET callback supplied by the platform networking layer.
+- `refresh_catalog_from_source(...)`: fetches one source, rejects disabled/invalid/unsupported sources, caps the response at 1 MiB, parses schema v1, and only then atomically replaces the visible catalog.
+- `CatalogRefreshError`: distinguishes disabled source, invalid config, unsupported format, transport failure, oversized response and invalid catalog.
 
-Sources start as `unverified`. A `pinned` state is only a declaration that the user has pinned a publisher identity; cryptographic signature verification is not implemented yet. Do not mark a site verified based on HTTPS or peer count alone.
-
-Example source configuration:
+Example integration:
 
 ```cpp
 hub::CatalogSource source{
-    "my-site",
-    "My catalog",
+    "my-site", "My catalog",
     "https://my-site.example/api/catalog-v1.json"
 };
-hub::CatalogSourceRegistry sources;
-sources.add(source);
+
+hub::CatalogFetch fetch = /* platform HTTPS GET implementation */;
+hub::Catalog catalog;
+hub::CatalogRefreshError error;
+if (!hub::refresh_catalog_from_source(source, fetch, catalog, &error)) {
+    // Keep the previous catalog and report the specific error.
+}
 ```
 
-The example host is a placeholder. The registry is deliberately separate from networking. The future platform transport will fetch the configured endpoint, enforce redirect/timeout/body-size limits, then pass the response to `parse_catalog_json`. The current milestone does not perform live HTTP requests or scrape any site.
+The example host is a placeholder. The transport callback must validate TLS certificates, restrict redirects, apply connection/read timeouts, and enforce a response-size cap while receiving data (the core also checks the final body size). The callback is a test seam and platform boundary; no live HTTP implementation is bundled yet.
 
-## Security and current limitations
+## Trust and security
 
-The URL check is preliminary, not a security boundary: network adapters must validate schemes, redirects, host policy and size limits before fetching. Never use a remote title or ID as a filesystem path. A catalog entry does not imply package compatibility or installation support.
+Sources start as `unverified`. A `pinned` state is only a declaration that the user has pinned a publisher identity; cryptographic signature verification is not implemented. HTTPS protects the connection but does not prove that the publisher is trustworthy. Do not mark a source verified based on HTTPS, popularity or peer count.
 
-The parser does not fetch remote sources, cache cover art, or implement Unicode-aware search. The SDL prototype still parses a bundled placeholder JSON catalog at startup. Live source refresh, cryptographic publisher verification, sorting, filters and cover caching remain separate tasks. Only list content the source owner is authorized to distribute.
+Never use remote titles or IDs as filesystem paths. A catalog entry does not imply package compatibility or installation support. Only list content the source owner is authorized to distribute.
