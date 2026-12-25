@@ -179,7 +179,8 @@ bool Queue::finish(const std::string& id) {
 bool Queue::progress(const std::string& id, std::uint64_t bytes, std::uint64_t total) {
     auto* d = find(id);
     if (!d || (d->state != State::queued && d->state != State::active) ||
-        bytes < d->received || (total && bytes > total) || (d->total && total != d->total)) return false;
+        (bytes < d->received && !is_torrent_job_url(d->url)) ||
+        (total && bytes > total) || (d->total && total != d->total)) return false;
     d->received = bytes; d->total = total;
     d->state = total && bytes == total ? State::complete : State::active;
     return true;
