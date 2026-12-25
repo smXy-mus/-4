@@ -1,4 +1,5 @@
 #include "../src/core/queue_file.hpp"
+#include "../src/core/queue_store.hpp"
 #include <cassert>
 #include <cstdio>
 #include <fstream>
