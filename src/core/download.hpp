@@ -26,6 +26,7 @@ public:
     bool finish(const std::string& id);
     bool progress(const std::string& id, std::uint64_t bytes, std::uint64_t total);
     const std::vector<Download>& items() const { return items_; }
+    bool restore(std::vector<Download> snapshot);
 private:
     std::vector<Download> items_;
     Download* find(const std::string& id);
