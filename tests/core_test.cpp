@@ -7,6 +7,7 @@ int main() {
     assert(safe_filename("game.pkg"));
     assert(!supported_url("file:///tmp/x"));
     assert(!supported_url("https://"));
+    assert(!supported_url("https://example.org/" + std::string(4090, 'x')));
     assert(!supported_url("https://user@example.org/file"));
     assert(!supported_url("https://example.org:abc/file"));
     assert(!supported_url("https://example.org:65536/file"));
@@ -18,6 +19,7 @@ int main() {
     Queue q;
     assert(q.add({"1","https://example.org/game.pkg","game.pkg"}));
     assert(!q.add({"2","https://example.org/other","game.pkg"}));
+    assert(!q.add({std::string(201, 'i'),"https://example.org/long-id","long-id.pkg"}));
     assert(q.progress("1", 10, 100));
     assert(q.pause("1"));
     assert(!q.progress("1", 20, 100));
