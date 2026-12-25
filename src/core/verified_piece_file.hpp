@@ -1,6 +1,7 @@
 #pragma once
 #include "torrent_metainfo.hpp"
 #include <string>
+#include <vector>
 
 namespace hub {
 // Writes only complete v1 pieces that pass their metainfo SHA-1 check.
@@ -14,6 +15,11 @@ public:
     bool open(const std::string& directory, const TorrentMeta& meta);
     bool write_piece(const TorrentMeta& meta, std::size_t piece_index,
                      const std::vector<std::uint8_t>& piece);
+    bool read_piece(const TorrentMeta& meta, std::size_t piece_index,
+                    std::vector<std::uint8_t>& piece) const;
+    // Re-hashes every piece from disk. The returned byte vector is a verified
+    // bitfield; persisted resume bits must never be trusted without this pass.
+    bool recheck(const TorrentMeta& meta, std::vector<std::uint8_t>& verified_bits) const;
     bool flush();
     void close();
     bool is_open() const { return fd_ >= 0; }
