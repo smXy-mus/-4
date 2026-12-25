@@ -6,9 +6,11 @@ Native homebrew catalog and download client planned for PS4 firmware 14.05 with 
 
 - **PS4-target compilation and PKG packaging pass in GitHub Actions** using the pinned OpenOrbis v0.5.4 toolchain.
 - The generated PKG is a development candidate. It has **not** yet been installed or launched on a physical PS4.
-- The core parses a strict, versioned JSON catalog (schema v1) with bounds, Unicode escape handling and atomic replacement; the SDL screen parses a bundled placeholder catalog through this parser, but external file/remote source loading is not wired yet.
-- The UI loads a user-supplied schema-v1 catalog from `/data/ps4-game-hub/catalog.json` on PS4 (or `catalog.json` / a second CLI argument in the desktop prototype). Fake sample entries were removed. The core has a configurable HTTPS catalog-source registry and a tested refresh adapter, plus a PS4 OpenOrbis HTTPS transport; remote refresh is not yet wired to UI. Cross currently reports that the download engine is not implemented rather than creating a fake queue entry.
-- HTTP(S) and BitTorrent transfer engines, live catalog adapters, and the local library are not implemented yet. Magnet URI syntax validation is not a torrent engine.
+- The catalog parser, source registry, HTTPS transport, persistent queue, and SDL controller UI foundation are present. Remote catalog refresh is not wired to the UI.
+- The BitTorrent v1 foundation includes bounded single-file/multi-file metainfo parsing, exact info-hash calculation, verified-piece storage, resume/recheck, tracker announce/response parsing (compact and dictionary IPv4 peers), peer-wire state machine, PS4 TCP peer transport, and a PS4 tracker-to-peer-to-storage worker.
+- **The BitTorrent client is not yet usable from the app UI.** The worker is not connected to queue lifecycle, there is no .torrent import flow, no background scheduler, and no live progress/rate reporting. The UI correctly refuses to create fake download entries.
+- HTTP(S) payload downloads are not implemented. Magnet URI syntax validation is not magnet metadata exchange.
+- BitTorrent currently supports v1 over HTTP(S) trackers and outbound IPv4 TCP peers only. UDP trackers, DHT/PEX, inbound seeding, multi-peer piece scheduling, and Rest Mode operation are not implemented.
 - BitTorrent security, source trust levels, and implementation acceptance gates are documented in [TORRENT_SECURITY.md](docs/TORRENT_SECURITY.md). Piece hashes can detect corrupted transfers; they cannot prove downloaded content is malware-free.
 
 See the [roadmap](docs/ROADMAP.md), [catalog format](docs/catalog.md), [PS4 build guide](docs/BUILD_PS4.md), and [console test plan](docs/PS4_TEST_PLAN.md).
@@ -17,22 +19,18 @@ See the [roadmap](docs/ROADMAP.md), [catalog format](docs/catalog.md), [PS4 buil
 
 Requirements: CMake and a C++17 compiler.
 
-```sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
+    cmake -S . -B build
+    cmake --build build
+    ctest --test-dir build --output-on-failure
 
 To build the desktop SDL prototype:
 
-```sh
-cmake -S . -B build-sdl -DHUB_SDL=ON
-cmake --build build-sdl
-```
+    cmake -S . -B build-sdl -DHUB_SDL=ON
+    cmake --build build-sdl
 
 ## PS4 package
 
-The [PS4 OpenOrbis package workflow](https://github.com/smXy-mus/-4/actions/workflows/ps4-build.yml) builds a PKG and publishes it as a downloadable Actions artifact. The artifact is not a claim of console compatibility; complete Gate A and Gate B in `docs/PS4_TEST_PLAN.md` on the actual target before treating the app as launch-tested.
+The [PS4 OpenOrbis package workflow](https://github.com/smXy-mus/-4/actions/workflows/ps4-build.yml) builds a PKG and publishes it as a downloadable Actions artifact. The artifact is not a claim of console compatibility; complete Gate A and Gate B in docs/PS4_TEST_PLAN.md on the actual target before treating the app as launch-tested.
 
 ## Content scope
 
