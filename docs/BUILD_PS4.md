@@ -42,7 +42,7 @@ The Makefile builds the existing SDL2 interface and core model. SDL2 headers are
 
 ## CI
 
-The `PS4 OpenOrbis package` workflow downloads the pinned release, verifies SHA-256, compiles the PS4 target, packages it, and uploads the PKG/ELF outputs as an Actions artifact. It is separate from the desktop SDL/core test workflow.
+The `PS4 OpenOrbis package` workflow downloads the pinned release, verifies SHA-256, compiles the PS4 target, packages it, and uploads the PKG/ELF outputs as an Actions artifact. The legacy OpenOrbis `PkgTool.Core` package utility needs the OpenSSL 1.1 runtime; CI installs that compatibility library from Ubuntu's signed Focal Security repository on the ephemeral runner only. It is not bundled into the PS4 package. It is separate from the desktop SDL/core test workflow.
 
 ## Current limitations
 
