@@ -72,12 +72,13 @@ bool TorrentStorageSession::accept_piece(std::size_t index,
 
 bool TorrentStorageSession::checkpoint() {
     if (!is_open()) return false;
+    // Every bit in verified_bits_ was set only after the storage backend
+    // verified the complete piece hash and wrote the bytes successfully.
+    // Rehashing the entire payload after every piece makes a sequential
+    // download quadratic in total bytes; perform the full recheck on recovery
+    // instead, before trusting the persisted resume bitfield.
     const bool flushed = payload_.is_open() ? payload_.flush() : multi_payload_.flush();
     if (!flushed) return false;
-    const bool checked = payload_.is_open()
-        ? payload_.recheck(meta_, verified_bits_)
-        : multi_payload_.recheck(meta_, verified_bits_);
-    if (!checked) return false;
     return save_torrent_resume(resume_path_, meta_, verified_bits_);
 }
 
