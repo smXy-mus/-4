@@ -51,7 +51,7 @@ Peer availability and throughput are properties of the swarm and network, not gu
 - Filename safety, total length, piece length, and expected 20-byte piece-hash count are validated.
 - Multi-file torrents and v2/hybrid torrents are explicitly rejected.
 - Verified-piece storage, positional reads, and full on-disk piece recheck primitives exist. New payload creation uses exclusive creation rather than truncating an existing path; recovery opens only regular files and rejects symlinks where supported.
-- Regression tests cover symlink attacks against resume temporary files and new payload paths, including preservation of the symlink target.
+- Regression tests cover symlink attacks against resume temporary files and new payload paths, including preservation of the symlink target. They also verify that attempting to start a new payload at an existing regular-file path fails without changing its contents.
 - Resume sidecars are bound to torrent identity and layout, with CRC32 corruption detection. Checkpoint writes use a process-specific exclusive temporary file, reject symlinks where supported, fsync the file, atomically rename, and sync the containing directory. Persisted bits are not trusted until disk recheck.
 - `TorrentStorageSession` ties piece acceptance, disk recheck, and atomic resume checkpointing into one local lifecycle. It intentionally has no network discovery or peer transfer.
 - No peer transfer, tracker announce, DHT, network resume orchestration, or torrent UI exists yet.
