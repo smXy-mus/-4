@@ -276,6 +276,7 @@ int main(int argc, char** argv) {
     }
 #if defined(__ORBIS__) || defined(PS4)
     bool remote_catalog_loaded = false;
+    bool remote_catalog_failed = false;
     // Optional HTTPS catalog endpoint configured by the user. Local catalog.json
     // always wins; the remote source is used only when no local file exists.
     if (!catalog_file_found && save_directory_ready) {
@@ -328,7 +329,7 @@ int main(int argc, char** argv) {
                     catalog_file_found = true;
                     catalog_loaded = true;
                 } else {
-                    status_message = "REMOTE CATALOG FAILED - CHECK URL/NETWORK";
+                    remote_catalog_failed = true;
                 }
             }
         }
@@ -363,6 +364,10 @@ int main(int argc, char** argv) {
              : (!catalog_loaded ? "CATALOG.JSON INVALID"
                 : (catalog.items().empty() ? "CATALOG EMPTY"
                    : "CATALOG LOADED - QUEUE READY")))));
+#if defined(__ORBIS__) || defined(PS4)
+    if (remote_catalog_failed)
+        status_message = "REMOTE CATALOG FAILED - CHECK URL/NETWORK";
+#endif
     if (imported_torrents > 0 && !torrent_queue_save_failed)
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S)";
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
