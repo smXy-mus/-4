@@ -44,7 +44,7 @@ hub::CatalogSource source{
     "https://my-site.example/api/catalog-v1.json"
 };
 
-hub::CatalogFetch fetch = /* platform HTTPS GET implementation */;
+hub::CatalogFetch fetch = [](const std::string& url, std::size_t max_bytes, std::string& body) {\n    // Stream HTTPS response into body; abort before appending beyond max_bytes.\n    return platform_https_get(url, max_bytes, body);\n};
 hub::Catalog catalog;
 hub::CatalogRefreshError error;
 if (!hub::refresh_catalog_from_source(source, fetch, catalog, &error)) {
@@ -52,7 +52,7 @@ if (!hub::refresh_catalog_from_source(source, fetch, catalog, &error)) {
 }
 ```
 
-The example host is a placeholder. The transport callback must validate TLS certificates, restrict redirects, apply connection/read timeouts, and enforce a response-size cap while receiving data (the core also checks the final body size). The callback is a test seam and platform boundary; no live HTTP implementation is bundled yet.
+The example host is a placeholder. The transport callback receives the 1 MiB maximum as an argument and must stop reading before appending beyond it. It must also validate TLS certificates, restrict redirects, and apply connection/read timeouts (the core checks the final body size again). The callback is a test seam and platform boundary; no live HTTP implementation is bundled yet.
 
 ## Trust and security
 
