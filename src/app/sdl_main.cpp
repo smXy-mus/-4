@@ -18,6 +18,10 @@
 #include <cerrno>
 
 int main(int argc, char** argv) {
+    std::string storage_detail;
+    auto storage_error = [&](const char* operation, int err) {
+        if (storage_detail.empty()) storage_detail = std::string(operation) + " ERRNO " + std::to_string(err);
+    };
     bool save_directory_ready = true;
     bool torrent_directories_ready = true;
     std::string torrent_inbox_path;
@@ -26,20 +30,37 @@ int main(int argc, char** argv) {
     const std::string queue_path = argc > 1 ? argv[1] : "/data/ps4-game-hub/queue.snapshot";
     torrent_inbox_path = "/data/ps4-game-hub/inbox";
     torrent_metainfo_path = "/data/ps4-game-hub/torrents";
-    if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST)
+    if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST) {
+        storage_error("MKDIR ROOT", errno);
         save_directory_ready = false;
+    }
     struct stat save_dir_info {};
-    if (stat("/data/ps4-game-hub", &save_dir_info) != 0 || !S_ISDIR(save_dir_info.st_mode))
+    if (stat("/data/ps4-game-hub", &save_dir_info) != 0) {
+        storage_error("STAT ROOT", errno);
         save_directory_ready = false;
+    } else if (!S_ISDIR(save_dir_info.st_mode)) {
+        storage_error("ROOT NOT DIR", ENOTDIR);
+        save_directory_ready = false;
+    }
     if (!save_directory_ready)
         std::fprintf(stderr, "Save directory unavailable: /data/ps4-game-hub (errno=%d)\\n", errno);
-    if ((mkdir(torrent_inbox_path.c_str(), 0777) != 0 && errno != EEXIST) ||
-        (mkdir(torrent_metainfo_path.c_str(), 0777) != 0 && errno != EEXIST))
-        torrent_directories_ready = false;
-    struct stat inbox_info {}, metainfo_info {};
-    if (::lstat(torrent_inbox_path.c_str(), &inbox_info) != 0 || !S_ISDIR(inbox_info.st_mode) ||
-        ::lstat(torrent_metainfo_path.c_str(), &metainfo_info) != 0 || !S_ISDIR(metainfo_info.st_mode))
-        torrent_directories_ready = false;
+    auto prepare_dir = [&](const std::string& path, const char* label) {
+        if (mkdir(path.c_str(), 0777) != 0 && errno != EEXIST) {
+            storage_error(label, errno);
+            torrent_directories_ready = false;
+            return;
+        }
+        struct stat info {};
+        if (::lstat(path.c_str(), &info) != 0) {
+            storage_error(label, errno);
+            torrent_directories_ready = false;
+        } else if (!S_ISDIR(info.st_mode)) {
+            storage_error(label, ENOTDIR);
+            torrent_directories_ready = false;
+        }
+    };
+    prepare_dir(torrent_inbox_path, "INBOX DIR");
+    prepare_dir(torrent_metainfo_path, "TORRENTS DIR");
 #else
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
     torrent_inbox_path = argc > 3 ? argv[3] : "torrents-inbox";
@@ -68,6 +89,7 @@ int main(int argc, char** argv) {
 #endif
         const int probe_fd = ::open(probe_path.c_str(), probe_flags, 0600);
         if (probe_fd < 0) {
+            storage_error("OPEN PROBE", errno);
             save_directory_ready = false;
         } else {
             const char marker = '1';
@@ -75,7 +97,10 @@ int main(int argc, char** argv) {
             if (probe_ok && ::fsync(probe_fd) != 0) probe_ok = false;
             if (::close(probe_fd) != 0) probe_ok = false;
             if (::unlink(probe_path.c_str()) != 0) probe_ok = false;
-            if (!probe_ok) save_directory_ready = false;
+            if (!probe_ok) {
+                storage_error("WRITE PROBE", errno);
+                save_directory_ready = false;
+            }
         }
     }
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -203,6 +228,7 @@ int main(int argc, char** argv) {
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S)";
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
         status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
+    if (!storage_detail.empty()) status_message = storage_detail;
     auto persist = [&]() {
         std::lock_guard<std::mutex> queue_lock(queue_mutex);
         if (persistence_blocked) {
@@ -356,7 +382,7 @@ int main(int argc, char** argv) {
         }
         if (queue_items.empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
-        if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED - CHECK /DATA", 2);
+        if (storage_warning) hubui::text(r, 850, 600, "STORAGE ERROR", 2);
         hubui::text(r, 80, 610, status_message, 2);
         // The catalog parser accepts up to 500 entries, but the fixed 720p
         // layout has room for five rows. Keep the current selection in view.
