@@ -87,8 +87,10 @@ When `/user/data/PS4GameHub/catalog.json` is absent, the PS4 app also checks
 `/user/data/PS4GameHub/catalog-url.txt`. Put one HTTPS endpoint URL in that
 text file (one line, maximum 2048 bytes). At startup the app initializes the
 OpenOrbis HTTPS transport, fetches the schema-v1 JSON document with a 1 MiB
-limit, validates it, and displays its entries. Local `catalog.json` takes
-priority and is never silently replaced by the remote source. A failed request
+limit, validates it, and displays its entries. A user-provided local `catalog.json` takes
+priority and is never silently replaced. The automatically seeded empty first-run
+manifest is treated as a placeholder, so the configured HTTPS source is tried
+instead. A failed request
 leaves the catalog empty and reports a remote-catalog error. This source is
 user-configured; the project does not ship a third-party game list. Use only
 catalogs listing homebrew or content whose distributor is authorized to offer
