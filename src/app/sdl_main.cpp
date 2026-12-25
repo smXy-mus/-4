@@ -167,6 +167,7 @@ int main(int argc, char** argv) {
     // pretend that a documentation URL is a downloadable package.
     bool catalog_loaded = false;
     bool catalog_file_found = false;
+    int catalog_io_error = 0;
     {
         int flags = O_RDONLY;
 #ifdef O_CLOEXEC
@@ -176,6 +177,7 @@ int main(int argc, char** argv) {
         flags |= O_NOFOLLOW;
 #endif
         int catalog_fd = ::open(catalog_path.c_str(), flags);
+        if (catalog_fd < 0) catalog_io_error = errno;
 #if defined(__ORBIS__) || defined(PS4)
         // First launch has no user catalog yet. Seed a valid empty schema so
         // the UI reports an empty catalog rather than CATALOG.JSON NOT FOUND.
@@ -189,6 +191,7 @@ int main(int argc, char** argv) {
             create_flags |= O_NOFOLLOW;
 #endif
             const int seed_fd = ::open(catalog_path.c_str(), create_flags, 0600);
+            if (seed_fd < 0) catalog_io_error = errno;
             if (seed_fd >= 0) {
                 const std::size_t seed_size = std::strlen(initial_catalog);
                 std::size_t seed_offset = 0;
@@ -201,14 +204,16 @@ int main(int argc, char** argv) {
                 }
                 const bool seed_ok = seed_offset == seed_size && ::fsync(seed_fd) == 0;
                 ::close(seed_fd);
-                if (!seed_ok) ::unlink(catalog_path.c_str());
+                if (!seed_ok) { catalog_io_error = errno ? errno : EIO; ::unlink(catalog_path.c_str()); }
             }
             catalog_fd = ::open(catalog_path.c_str(), flags);
+            if (catalog_fd < 0) catalog_io_error = errno;
         }
 #endif
         if (catalog_fd >= 0) {
             struct stat catalog_info {};
             if (::fstat(catalog_fd, &catalog_info) == 0 && S_ISREG(catalog_info.st_mode)) {
+                catalog_io_error = 0;
                 catalog_file_found = true;
                 if (catalog_info.st_size >= 0 && catalog_info.st_size <= 1024 * 1024) {
                     std::string document(static_cast<std::size_t>(catalog_info.st_size), '\0');
@@ -262,6 +267,8 @@ int main(int argc, char** argv) {
 #endif
                     }
                 }
+            } else {
+                catalog_io_error = errno ? errno : EINVAL;
             }
             ::close(catalog_fd);
         }
@@ -289,7 +296,9 @@ int main(int argc, char** argv) {
         ? "SAVE BLOCKED - EXISTING SNAPSHOT INVALID"
         : (torrent_queue_save_failed ? "TORRENT IMPORTED - QUEUE SAVE FAILED"
           : (storage_warning ? "STORAGE DIRECTORY UNAVAILABLE"
-          : (!catalog_file_found ? "CATALOG.JSON NOT FOUND"
+          : (!catalog_file_found
+             ? (catalog_io_error ? "CATALOG OPEN/CREATE ERRNO " + std::to_string(catalog_io_error)
+                                 : "CATALOG.JSON NOT FOUND")
              : (!catalog_loaded ? "CATALOG.JSON INVALID"
                 : (catalog.items().empty() ? "CATALOG EMPTY"
                    : "CATALOG LOADED - QUEUE READY")))));
