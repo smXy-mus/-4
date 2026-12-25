@@ -14,6 +14,9 @@ int main() {
     assert(url.find("info_hash=%00%01%02") != std::string::npos);
     assert(url.find("peer_id=%A0%A1") != std::string::npos);
     assert(url.find("event=started") != std::string::npos);
+    assert(hub::build_torrent_tracker_announce_url("https://tracker.example/announce",hash,peer,
+        0,0,0,56,false,url));
+    assert(url.find("&port=0") != std::string::npos);
     assert(!hub::build_torrent_tracker_announce_url("file:///etc/passwd",hash,peer,6881,0,0,0,false,url));
     assert(!hub::build_torrent_tracker_announce_url("https://tracker.example/a#frag",hash,peer,6881,0,0,0,false,url));
 
