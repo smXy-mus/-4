@@ -4,10 +4,15 @@
 #include "pixel_text.hpp"
 #include "queue_file.hpp"
 #include "torrent_inbox.hpp"
+#if defined(__ORBIS__) || defined(PS4)
+#include "ps4_torrent_engine.hpp"
+#endif
 #include <SDL.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <string>
+#include <mutex>
+#include <vector>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <cerrno>
@@ -161,6 +166,7 @@ int main(int argc, char** argv) {
     }
     hub::Browser browser(catalog);
     hub::Queue queue;
+    std::mutex queue_mutex;
     const bool snapshot_exists = ::access(queue_path.c_str(), F_OK) == 0;
     const bool restored = hub::load_queue_file(queue_path, queue);
     // Never overwrite an existing snapshot that failed validation. It may
@@ -190,6 +196,7 @@ int main(int argc, char** argv) {
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
         status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
     auto persist = [&]() {
+        std::lock_guard<std::mutex> queue_lock(queue_mutex);
         if (persistence_blocked) {
             storage_warning = true;
             status_message = "SAVE BLOCKED - EXISTING SNAPSHOT PRESERVED";
@@ -204,6 +211,13 @@ int main(int argc, char** argv) {
             status_message = "QUEUE SAVED";
         }
     };
+#if defined(__ORBIS__) || defined(PS4)
+    hub::Ps4TorrentEngine torrent_engine(
+        queue, queue_mutex, queue_path, torrent_metainfo_path,
+        "/data/ps4-game-hub/downloads");
+    if (!torrent_engine.start())
+        status_message = "TORRENT ENGINE START FAILED - QUEUE KEPT";
+#endif
     bool running = true;
     bool queue_focus = false;
     std::size_t queue_index = 0;
@@ -212,24 +226,34 @@ int main(int argc, char** argv) {
             if (delta < 0) browser.up(); else browser.down();
             return;
         }
+        std::lock_guard<std::mutex> queue_lock(queue_mutex);
         if (delta < 0 && queue_index > 0) --queue_index;
         if (delta > 0 && queue_index + 1 < queue.items().size()) ++queue_index;
     };
     auto toggle = [&]() {
         if (!queue_focus || queue_index >= queue.items().size()) return;
-        const auto d = queue.items()[queue_index];
         bool changed = false;
-        if (d.state == hub::State::paused || d.state == hub::State::failed) changed = queue.resume(d.id);
-        else if (d.state == hub::State::queued || d.state == hub::State::active) changed = queue.pause(d.id);
+        {
+            std::lock_guard<std::mutex> queue_lock(queue_mutex);
+            if (queue_index >= queue.items().size()) return;
+            const auto d = queue.items()[queue_index];
+            if (d.state == hub::State::paused || d.state == hub::State::failed) changed = queue.resume(d.id);
+            else if (d.state == hub::State::queued || d.state == hub::State::active) changed = queue.pause(d.id);
+        }
         if (changed) persist();
     };
     auto erase_selected = [&]() {
         if (!queue_focus || queue_index >= queue.items().size()) return;
-        const auto id = queue.items()[queue_index].id;
-        if (queue.remove(id)) {
-            if (queue_index >= queue.items().size() && queue_index > 0) --queue_index;
-            persist();
+        bool removed = false;
+        {
+            std::lock_guard<std::mutex> queue_lock(queue_mutex);
+            if (queue_index < queue.items().size()) {
+                const auto id = queue.items()[queue_index].id;
+                removed = queue.remove(id);
+                if (removed && queue_index >= queue.items().size() && queue_index > 0) --queue_index;
+            }
         }
+        if (removed) persist();
     };
     auto switch_focus = [&]() { queue_focus = !queue_focus; };
     auto enqueue = [&]() {
@@ -311,7 +335,12 @@ int main(int argc, char** argv) {
         if (!catalog_file_found) hubui::text(r, 105, 125, "ADD /DATA/PS4-GAME-HUB/CATALOG.JSON", 2);
         else if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG JSON INVALID", 2);
         else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
-        if (queue.items().empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
+        std::vector<hub::Download> queue_items;
+        {
+            std::lock_guard<std::mutex> queue_lock(queue_mutex);
+            queue_items = queue.items();
+        }
+        if (queue_items.empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
         if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED - CHECK /DATA", 2);
         hubui::text(r, 80, 610, status_message, 2);
@@ -338,8 +367,8 @@ int main(int argc, char** argv) {
         }
         // Keep the selected queue row inside the fixed ten-row viewport.
         const std::size_t queue_start = queue_index >= 10 ? queue_index - 9 : 0;
-        const std::size_t queue_end = queue.items().size() < queue_start + 10
-            ? queue.items().size() : queue_start + 10;
+        const std::size_t queue_end = queue_items.size() < queue_start + 10
+            ? queue_items.size() : queue_start + 10;
         for (std::size_t i = queue_start; i < queue_end; ++i) {
             const int row = static_cast<int>(i - queue_start);
             if (queue_focus && i == queue_index) SDL_SetRenderDrawColor(r, 52, 115, 180, 255);
@@ -347,7 +376,7 @@ int main(int argc, char** argv) {
             SDL_Rect bar{850, 100 + row * 40, 300, 32};
             SDL_RenderFillRect(r, &bar);
             SDL_SetRenderDrawColor(r, 18, 22, 30, 255);
-            const auto& item = queue.items()[i];
+            const auto& item = queue_items[i];
             const char* state = item.state == hub::State::queued ? "QUEUED" :
                 item.state == hub::State::active ? "DOWNLOADING" :
                 item.state == hub::State::paused ? "PAUSED" :
@@ -364,6 +393,9 @@ int main(int argc, char** argv) {
         SDL_Delay(16);
     }
 
+#if defined(__ORBIS__) || defined(PS4)
+    torrent_engine.stop();
+#endif
     persist();
 #if defined(__ORBIS__) || defined(PS4)
     if (pad) SDL_JoystickClose(pad);
