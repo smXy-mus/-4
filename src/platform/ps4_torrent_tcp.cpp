@@ -8,7 +8,7 @@
 
 namespace hub {
 namespace {
-constexpr int kTimeoutSeconds = 10;
+constexpr int kTimeoutSeconds = 5;
 bool set_socket_timeouts(int socket_id) {
     timeval timeout{};
     timeout.tv_sec = kTimeoutSeconds;
