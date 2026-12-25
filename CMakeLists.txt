@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(ps4_game_hub_core LANGUAGES CXX)
-add_library(hub_core src/core/download.cpp src/core/catalog.cpp)
+add_library(hub_core src/core/download.cpp src/core/catalog.cpp src/core/queue_store.cpp)
 target_include_directories(hub_core PUBLIC src/core)
 target_compile_features(hub_core PUBLIC cxx_std_17)
 include(CTest)
