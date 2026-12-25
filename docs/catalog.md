@@ -55,7 +55,7 @@ if (!hub::refresh_catalog_from_source(source, fetch, catalog, &error)) {
 }
 ```
 
-The example host is a placeholder. The transport callback receives the 1 MiB maximum as an argument and must stop reading before appending beyond it. It must also validate TLS certificates, restrict redirects, and apply connection/read timeouts (the core checks the final body size again). The callback is a test seam and platform boundary; no live HTTP implementation is bundled yet.
+The example host is a placeholder. The transport callback receives the 1 MiB maximum as an argument and must stop reading before appending beyond it. It must also validate TLS certificates, restrict redirects, and apply connection/read timeouts (the core checks the final body size again). The host tests use an injected fake callback. The PS4 implementation lives in `src/platform/ps4_catalog_http.cpp` and uses OpenOrbis `SceNet`, `SceSsl`, `SceHttp` and `SceSysmodule`. It is compiled into the PKG but is not yet called from the UI. Its TLS callback fails closed when the SDK reports a certificate error; no insecure certificate bypass is used. Physical-console certificate, network and redirect behavior remain unverified.
 
 ## Trust and security
 
