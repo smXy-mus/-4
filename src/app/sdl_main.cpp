@@ -279,8 +279,8 @@ int main(int argc, char** argv) {
 #if defined(__ORBIS__) || defined(PS4)
     bool remote_catalog_loaded = false;
     bool remote_catalog_failed = false;
-    // Optional HTTPS catalog endpoint configured by the user. Local catalog.json
-    // always wins; the remote source is used only when no local file exists.
+    // Optional HTTPS catalog endpoint configured by the user. A user-created local
+    // catalog.json wins; the auto-generated empty first-run seed is a placeholder.
     if ((!catalog_file_found || catalog_seeded) && save_directory_ready) {
         const std::string source_path = "/user/data/PS4GameHub/catalog-url.txt";
         int source_fd = ::open(source_path.c_str(), O_RDONLY
@@ -522,6 +522,11 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
+#if defined(__ORBIS__) || defined(PS4)
+        if ((!catalog_file_found || catalog_seeded) && !remote_catalog_loaded)
+            hubui::text(r, 105, 125, "ADD CATALOG.JSON OR CATALOG-URL.TXT", 2);
+        else
+#endif
         if (!catalog_file_found) hubui::text(r, 105, 125, "ADD CATALOG.JSON OR CATALOG-URL.TXT", 2);
         else if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG JSON INVALID", 2);
         else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
