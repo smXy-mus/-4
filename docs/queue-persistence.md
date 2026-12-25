@@ -16,7 +16,7 @@ limit is checked before writing.
 
 `load_queue_file(path, queue)` rejects missing, unreadable, malformed, or
 oversized snapshots. The 2 MiB file limit is checked while reading.
-The queue is capped at 256 entries on both add and restore. Filenames are
+The queue is capped at 512 entries on both add and restore. Filenames are
 compared using ASCII case folding so names such as `Game.pkg` and `game.PKG`
 cannot collide on case-insensitive filesystems. Queue IDs reject control bytes.
 Deserialization validates all entries before committing them, so a failed load
