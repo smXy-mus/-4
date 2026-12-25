@@ -69,15 +69,17 @@ Start with HTTP on the isolated home LAN to validate basic TCP and file I/O. The
 
 ## Gate E — BitTorrent (only after the engine is ported)
 
-Use a tiny test payload created by the project team and a private LAN seed. Do not use copyrighted game content.
+Use tiny test payloads created by the project team and a private LAN seed. Do not use copyrighted game content.
 
-- [ ] Open a local .torrent file and a magnet link for the same test payload.
-- [ ] Metadata resolves and the peer is discovered on the LAN.
-- [ ] Download completes and the engine's piece/hash verification passes.
-- [ ] Pause/resume survives app restart as designed.
-- [ ] Missing peers, invalid metadata and corrupt pieces produce explicit errors.
-- [ ] UDP tracker/DHT behavior is measured separately from TCP peer transfer.
-- [ ] Upload behavior is documented and constrained as intended.
+- [ ] Copy one project-owned .torrent file into /data/ps4-game-hub/inbox before launching the app.
+- [ ] Confirm startup imports the file, creates one queue row, and persists the queue snapshot.
+- [ ] Confirm the PS4 engine starts when at least one valid torrent job exists and leaves the UI responsive.
+- [ ] Test two independent test torrents at once; confirm no more than two rows become ACTIVE and both make verified-byte progress.
+- [ ] Test a multi-file torrent whose pieces cross file boundaries; verify all resulting files and the final piece hashes.
+- [ ] Pause one job while the other continues; resume it and confirm progress remains monotonic.
+- [ ] Exit and relaunch during a partial download; confirm verified pieces are rechecked and the job resumes from valid data.
+- [ ] Missing peers, invalid metainfo, corrupt pieces, storage-full conditions and network initialization failures produce no false completion.
+- [ ] UDP trackers, DHT/PEX, magnet metadata exchange and inbound upload are not implemented; test and document them separately if added later.
 
 ## Evidence to collect
 
