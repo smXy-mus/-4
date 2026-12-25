@@ -40,6 +40,7 @@ int main() {
     assert(!hub::deserialize_queue("HUBQ9\n",restored));
     rejected_without_mutation(saved+"garbage");
     rejected_without_mutation("HUBQ1\n10001\n");
+    rejected_without_mutation("HUBQ1\\n513\\n"); // Queue capacity is enforced before allocation.
     auto invalid=valid_record;
     invalid[5]="5"; // Unknown queue state.
     rejected_without_mutation(make_snapshot({invalid}));
