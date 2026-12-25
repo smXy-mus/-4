@@ -19,7 +19,7 @@ bool valid_queue_id(const std::string& id) {
         if (c < 0x20 || c == 0x7f) return false;
     return true;
 }
-constexpr std::size_t kMaxQueueItems = 256;
+constexpr std::size_t kMaxQueueItems = 512;
 }
 bool safe_filename(const std::string& n) {
     if (n.empty() || n.size() > 200 || n == "." || n == "..") return false;
