@@ -1,0 +1,29 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace hub {
+enum class State { queued, active, paused, complete, failed };
+struct Download {
+    std::string id;
+    std::string url;
+    std::string filename;
+    std::uint64_t total = 0;
+    std::uint64_t received = 0;
+    State state = State::queued;
+};
+bool safe_filename(const std::string& name);
+bool supported_url(const std::string& url);
+class Queue {
+public:
+    bool add(Download item);
+    bool pause(const std::string& id);
+    bool resume(const std::string& id);
+    bool progress(const std::string& id, std::uint64_t bytes, std::uint64_t total);
+    const std::vector<Download>& items() const { return items_; }
+private:
+    std::vector<Download> items_;
+    Download* find(const std::string& id);
+};
+}
