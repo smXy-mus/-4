@@ -17,7 +17,7 @@ VerifiedPieceFile::~VerifiedPieceFile() { close(); }
 
 bool VerifiedPieceFile::open(const std::string& directory, const TorrentMeta& meta) {
     close();
-    if (directory.empty() || !safe_filename(meta.name) ||
+    if (directory.empty() || meta.files.size() != 1 || !safe_filename(meta.name) ||
         meta.total_size > kMaxStoredTorrentBytes ||
         meta.total_size > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
         meta.piece_length == 0 || meta.piece_hashes.empty() ||
@@ -50,7 +50,7 @@ bool VerifiedPieceFile::open(const std::string& directory, const TorrentMeta& me
 
 bool VerifiedPieceFile::open_existing(const std::string& path, const TorrentMeta& meta) {
     close();
-    if (path.empty() || meta.total_size > kMaxStoredTorrentBytes ||
+    if (path.empty() || meta.files.size() != 1 || meta.total_size > kMaxStoredTorrentBytes ||
         meta.total_size > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
         meta.piece_length == 0 || meta.piece_hashes.empty() ||
         meta.piece_hashes.size() % 20u != 0) return false;
