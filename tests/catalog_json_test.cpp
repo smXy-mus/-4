@@ -22,7 +22,9 @@ int main() {
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"X","download_url":"file:///tmp/x","kind":"ps4"}]})", catalog));
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[],"extra":true})", catalog));
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[]} trailing)", catalog));
-    assert(!hub::parse_catalog_json(R"({"schema_version":1.0,"games":[]})", catalog));\n    assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"bad \\ud800","download_url":"https://example.org/x","kind":"ps4"}]})", catalog));\n    assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","download_url":"https://example.org/x","kind":"ps4"}]})", catalog));
+    assert(!hub::parse_catalog_json(R"({"schema_version":1.0,"games":[]})", catalog));
+    assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"bad \\ud800","download_url":"https://example.org/x","kind":"ps4"}]})", catalog));
+    assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","download_url":"https://example.org/x","kind":"ps4"}]})", catalog));
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"X","download_url":"https://example.org/x","kind":"ps4","unknown":1}]})", catalog));
     assert(catalog.items().size() == original_size);
 
