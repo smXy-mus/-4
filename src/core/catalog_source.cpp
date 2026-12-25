@@ -1,9 +1,17 @@
 #include "catalog_source.hpp"
+#include "catalog_json.hpp"
 #include "download.hpp"
 #include <unordered_set>
 #include <utility>
 
 namespace hub {
+namespace {
+constexpr std::size_t kMaxCatalogResponseBytes = 1024u * 1024u;
+void set_error(CatalogRefreshError* out, CatalogRefreshError value) {
+    if (out) *out = value;
+}
+}
+
 bool valid_catalog_source(const CatalogSource& s) {
     if (s.id.empty() || s.id.size() > 64 || s.name.empty() || s.name.size() > 128)
         return false;
@@ -11,8 +19,6 @@ bool valid_catalog_source(const CatalogSource& s) {
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
               (c >= '0' && c <= '9') || c == '-' || c == '_')) return false;
     }
-    // Remote catalogs must use TLS. This is transport validation only;
-    // publisher authenticity is represented separately by SourceTrust.
     if (s.endpoint.rfind("https://", 0) != 0 || !supported_http_url(s.endpoint))
         return false;
     if (static_cast<unsigned>(s.format) >
@@ -25,9 +31,10 @@ bool valid_catalog_source(const CatalogSource& s) {
 bool CatalogSourceRegistry::replace(std::vector<CatalogSource> sources) {
     if (sources.size() > 32) return false;
     std::unordered_set<std::string> ids;
+    std::unordered_set<std::string> endpoints;
     for (const auto& source : sources) {
-        if (!valid_catalog_source(source) || !ids.insert(source.id).second)
-            return false;
+        if (!valid_catalog_source(source) || !ids.insert(source.id).second ||
+            !endpoints.insert(source.endpoint).second) return false;
     }
     sources_ = std::move(sources);
     return true;
@@ -51,5 +58,42 @@ bool CatalogSourceRegistry::remove(const std::string& id) {
         }
     }
     return false;
+}
+
+bool refresh_catalog_from_source(const CatalogSource& source,
+                                 const CatalogFetch& fetch,
+                                 Catalog& destination,
+                                 CatalogRefreshError* error) {
+    set_error(error, CatalogRefreshError::none);
+    if (!source.enabled) {
+        set_error(error, CatalogRefreshError::source_disabled);
+        return false;
+    }
+    if (!valid_catalog_source(source)) {
+        set_error(error, CatalogRefreshError::invalid_source);
+        return false;
+    }
+    if (source.format != SourceFormat::catalog_json_v1) {
+        set_error(error, CatalogRefreshError::unsupported_format);
+        return false;
+    }
+    if (!fetch) {
+        set_error(error, CatalogRefreshError::transport_failed);
+        return false;
+    }
+    std::string body;
+    if (!fetch(source.endpoint, body)) {
+        set_error(error, CatalogRefreshError::transport_failed);
+        return false;
+    }
+    if (body.size() > kMaxCatalogResponseBytes) {
+        set_error(error, CatalogRefreshError::response_too_large);
+        return false;
+    }
+    if (!parse_catalog_json(body, destination)) {
+        set_error(error, CatalogRefreshError::invalid_catalog);
+        return false;
+    }
+    return true;
 }
 }
