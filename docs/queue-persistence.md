@@ -6,24 +6,28 @@ The core provides two layers:
   `HUBQ1` snapshot format.
 - `save_queue_file` / `load_queue_file` store and restore that snapshot.
 
-`save_queue_file(path, queue)` writes a sibling `.tmp` file, flushes and closes
-it, then renames it over the destination. The parent directory must already
-exist and be writable. On the PS4 POSIX filesystem this rename is intended to
-replace the previous snapshot atomically. A failed write or rename returns
-false and removes the temporary file when possible.
+`save_queue_file(path, queue)` writes a sibling `.tmp` file using a bounded
+write loop, calls `fsync` on the temporary file, and atomically renames it over
+the destination. It then attempts a best-effort parent-directory `fsync`
+because some console filesystems do not support syncing directory descriptors.
+A failed write or rename returns false, preserves the system error in
+`errno`, and removes the temporary file when possible. The 2 MiB snapshot
+limit is checked before writing.
 
 `load_queue_file(path, queue)` rejects missing, unreadable, malformed, or
-oversized snapshots. The 2 MiB file limit is checked while reading. Deserialization
-validates all entries before committing them, so a failed load leaves the
-in-memory queue unchanged. In-flight entries are restored as queued by the
-snapshot format; this does not claim that their network transfer has resumed.
+oversized snapshots. The 2 MiB file limit is checked while reading.
+Deserialization validates all entries before committing them, so a failed load
+leaves the in-memory queue unchanged. In-flight entries are restored as queued;
+this does not claim that a network transfer has resumed.
 
-The SDL prototype now attempts to restore the snapshot at startup and saves
-after queue mutations and on normal shutdown. It accepts an optional first
-command-line argument as the snapshot path; by default it uses
-`queue.snapshot` in the process working directory. The working directory must
-be writable. A failed save is surfaced in the prototype UI as a storage warning.
+The SDL app restores the snapshot at startup and saves after queue mutations
+and on normal shutdown. The PS4 build defaults to
+`/data/ps4-game-hub/queue.snapshot`; it creates the directory if needed,
+checks that it is a directory, and performs a small write/flush probe before
+showing the app as writable. The desktop SDL build defaults to
+`queue.snapshot` in the process working directory. Both builds accept an
+optional first command-line argument as the snapshot path.
 
-This integration is currently limited to the SDL desktop prototype. The PS4
-application entry point and its platform-specific writable data path still need
-to be implemented and verified on hardware.
+The UI reports a storage warning if the directory probe or snapshot write
+fails. The PS4 path and persistence behavior still require confirmation on the
+target console; a successful CI build is not hardware evidence.
