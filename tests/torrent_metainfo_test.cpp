@@ -13,6 +13,9 @@ int main(){
     assert(hub::parse_torrent_metainfo(bytes(torrent),meta,&error));
     assert(meta.name=="demo.bin" && meta.total_size==4 && meta.piece_length==4);
     assert(meta.piece_hashes.size()==20 && meta.info_hash_hex=="736c9c6474344b5ec3644d1fb9c27b4fa7385aef");
+    std::vector<std::uint8_t> piece(4, 120);
+    assert(!hub::verify_torrent_piece(meta,0,piece));
+    assert(!hub::verify_torrent_piece(meta,1,piece));
     auto bad=bytes(torrent); bad.pop_back();
     assert(!hub::parse_torrent_metainfo(bad,meta,&error));
     std::string unsafe="d4:infod6:lengthi4e4:name3:../12:piece lengthi4e6:pieces20:"+hash+"ee";
