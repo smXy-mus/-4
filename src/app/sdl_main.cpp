@@ -381,7 +381,7 @@ int main(int argc, char** argv) {
                 item.state == hub::State::active ? "DOWNLOADING" :
                 item.state == hub::State::paused ? "PAUSED" :
                 item.state == hub::State::complete ? "COMPLETE" : "FAILED";
-            hubui::text(r, 860, 108 + row * 40, item.id + " " + state, 2);
+            hubui::text(r, 860, 108 + row * 40, item.filename + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 650, "USER CATALOG - CROSS SELECT - CIRCLE BACK", 2);
