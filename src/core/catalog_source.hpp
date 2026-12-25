@@ -30,7 +30,7 @@ private:
 
 // The platform layer supplies HTTPS GET. The callback must enforce TLS
 // certificate validation, redirect policy, timeout and a bounded response.
-using CatalogFetch = std::function<bool(const std::string& url, std::string& body)>;
+using CatalogFetch = std::function<bool(const std::string& url, std::size_t max_response_bytes, std::string& body)>;
 enum class CatalogRefreshError {
     none,
     source_disabled,
