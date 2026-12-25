@@ -6,9 +6,20 @@
 #include <SDL.h>
 #include <cstdio>
 #include <string>
+#if defined(__ORBIS__) || defined(PS4)
+#include <sys/stat.h>
+#include <cerrno>
+#endif
 
 int main(int argc, char** argv) {
+#if defined(__ORBIS__) || defined(PS4)
+    const std::string queue_path = argc > 1 ? argv[1] : "/data/ps4-game-hub/queue.snapshot";
+    if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST) {
+        std::fprintf(stderr, "Cannot create save directory /data/ps4-game-hub (errno=%d)\\n", errno);
+    }
+#else
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
+#endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
 #if defined(__ORBIS__) || defined(PS4)
     const Uint32 init_flags = SDL_INIT_VIDEO | SDL_INIT_JOYSTICK;
@@ -93,6 +104,7 @@ int main(int argc, char** argv) {
     hub::Queue queue;
     const bool restored = hub::load_queue_file(queue_path, queue);
     bool storage_warning = false;
+    std::string status_message = "SAMPLE CATALOG - DOWNLOADS NOT CONNECTED";
     auto persist = [&]() {
         if (!hub::save_queue_file(queue_path, queue)) storage_warning = true;
     };
@@ -154,7 +166,12 @@ int main(int argc, char** argv) {
                 // OpenOrbis SDL-PS4 maps Cross=0, Circle=1, Square=2,
                 // L1=4 and R1=5. D-pad is consumed through the hat below.
                 if (e.jbutton.button == 0) { if (queue_focus) toggle(); else enqueue(); }
-                if (e.jbutton.button == 1) running = false;
+                if (e.jbutton.button == 1) {
+                    // Circle is Back, not Exit. At the root screen it is a no-op.
+                    queue_focus = false;
+                    queue_index = 0;
+                    status_message = "BACK";
+                }
                 if (e.jbutton.button == 2) erase_selected();
                 if (e.jbutton.button == 4 || e.jbutton.button == 5) switch_focus();
             }
@@ -197,7 +214,8 @@ int main(int argc, char** argv) {
         else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
         if (queue.items().empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
-        if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED", 2);
+        if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED - CHECK /DATA", 2);
+        hubui::text(r, 80, 610, status_message, 2);
         for (std::size_t i = 0; i < games.size(); ++i) {
             SDL_Rect row{80, 100 + int(i) * 90, 700, 70};
             if (!queue_focus && i == browser.index()) SDL_SetRenderDrawColor(r, 52, 115, 180, 255);
@@ -220,7 +238,7 @@ int main(int argc, char** argv) {
             hubui::text(r, 860, 108 + int(i) * 40, item.id + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
-        hubui::text(r, 80, 650, "DEMO ONLY - NO DOWNLOAD ENGINE - CROSS ADD - CIRCLE BACK", 2);
+        hubui::text(r, 80, 650, "SAMPLE ENTRIES ONLY - CROSS INFO - CIRCLE BACK", 2);
         SDL_RenderPresent(r);
 #if defined(__ORBIS__) || defined(PS4)
         if (SDL_UpdateWindowSurface(w) != 0)
