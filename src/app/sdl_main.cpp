@@ -263,10 +263,15 @@ int main(int argc, char** argv) {
             SDL_SetRenderDrawColor(r, 245, 245, 245, 255);
             hubui::text(r, 105, row.y + 23, games[i].title, 3);
         }
-        for (std::size_t i = 0; i < queue.items().size() && i < 10; ++i) {
+        // Keep the selected queue row inside the fixed ten-row viewport.
+        const std::size_t queue_start = queue_index >= 10 ? queue_index - 9 : 0;
+        const std::size_t queue_end = queue.items().size() < queue_start + 10
+            ? queue.items().size() : queue_start + 10;
+        for (std::size_t i = queue_start; i < queue_end; ++i) {
+            const int row = static_cast<int>(i - queue_start);
             if (queue_focus && i == queue_index) SDL_SetRenderDrawColor(r, 52, 115, 180, 255);
             else SDL_SetRenderDrawColor(r, 90, 175, 125, 255);
-            SDL_Rect bar{850, 100 + int(i) * 40, 300, 32};
+            SDL_Rect bar{850, 100 + row * 40, 300, 32};
             SDL_RenderFillRect(r, &bar);
             SDL_SetRenderDrawColor(r, 18, 22, 30, 255);
             const auto& item = queue.items()[i];
@@ -274,7 +279,7 @@ int main(int argc, char** argv) {
                 item.state == hub::State::active ? "DOWNLOADING" :
                 item.state == hub::State::paused ? "PAUSED" :
                 item.state == hub::State::complete ? "COMPLETE" : "FAILED";
-            hubui::text(r, 860, 108 + int(i) * 40, item.id + " " + state, 2);
+            hubui::text(r, 860, 108 + row * 40, item.id + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 650, "SAMPLE ENTRIES ONLY - CROSS INFO - CIRCLE BACK", 2);
