@@ -190,9 +190,9 @@ int main(int argc, char** argv) {
           : (!catalog_file_found ? "CATALOG.JSON NOT FOUND"
              : (!catalog_loaded ? "CATALOG.JSON INVALID"
                 : (catalog.items().empty() ? "CATALOG EMPTY"
-                   : "CATALOG LOADED - TORRENT ENGINE PENDING")))));
+                   : "CATALOG LOADED - QUEUE READY")))));
     if (imported_torrents > 0 && !torrent_queue_save_failed)
-        status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S) - ENGINE PENDING";
+        status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S)";
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
         status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
     auto persist = [&]() {
@@ -212,10 +212,16 @@ int main(int argc, char** argv) {
         }
     };
 #if defined(__ORBIS__) || defined(PS4)
+    bool has_torrent_jobs = false;
+    {
+        std::lock_guard<std::mutex> queue_lock(queue_mutex);
+        for (const auto& item : queue.items())
+            if (hub::is_torrent_job_url(item.url)) { has_torrent_jobs = true; break; }
+    }
     hub::Ps4TorrentEngine torrent_engine(
         queue, queue_mutex, queue_path, torrent_metainfo_path,
         "/data/ps4-game-hub/downloads");
-    if (!torrent_engine.start())
+    if (has_torrent_jobs && !torrent_engine.start())
         status_message = "TORRENT ENGINE START FAILED - QUEUE KEPT";
 #endif
     bool running = true;
@@ -377,11 +383,16 @@ int main(int argc, char** argv) {
             SDL_RenderFillRect(r, &bar);
             SDL_SetRenderDrawColor(r, 18, 22, 30, 255);
             const auto& item = queue_items[i];
-            const char* state = item.state == hub::State::queued ? "QUEUED" :
-                item.state == hub::State::active ? "DOWNLOADING" :
-                item.state == hub::State::paused ? "PAUSED" :
-                item.state == hub::State::complete ? "COMPLETE" : "FAILED";
-            hubui::text(r, 860, 108 + row * 40, item.filename + " " + state, 2);
+            const char* state = item.state == hub::State::queued ? "QUEUE" :
+                item.state == hub::State::active ? "ACTIVE" :
+                item.state == hub::State::paused ? "PAUSE" :
+                item.state == hub::State::complete ? "DONE" : "FAILED";
+            const std::string name = item.filename.size() > 12
+                ? item.filename.substr(0, 12) : item.filename;
+            const std::string progress = item.total
+                ? std::to_string((item.received * 100u) / item.total) + "%"
+                : "--";
+            hubui::text(r, 860, 108 + row * 40, name + " " + progress + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 650, "USER CATALOG - CROSS SELECT - CIRCLE BACK", 2);
