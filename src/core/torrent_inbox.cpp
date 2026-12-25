@@ -32,8 +32,9 @@ bool import_torrent_inbox(const std::string& inbox_directory,
         struct stat info {};
         if (::lstat(path.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) continue;
         std::string item_error;
+        const std::size_t queue_size_before = queue.items().size();
         if (enqueue_torrent_file(path, metainfo_directory, queue, nullptr, &item_error)) {
-            ++imported_count;
+            if (queue.items().size() > queue_size_before) ++imported_count;
         } else if (error && error->empty()) {
             *error = name + ": " + item_error;
         }
