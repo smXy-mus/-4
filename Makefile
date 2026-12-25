@@ -31,17 +31,17 @@ CREATE_FSELF:= $(TOOLCHAIN)/bin/$(PKG_DIR)/create-fself
 CREATE_GP4  := $(TOOLCHAIN)/bin/$(PKG_DIR)/create-gp4
 
 BUILD_DIR   := build/ps4
-PS4_SOURCES := src/app/sdl_main.cpp src/core/download.cpp src/core/catalog.cpp src/core/catalog_json.cpp src/core/catalog_source.cpp src/core/queue_store.cpp src/core/queue_file.cpp
+PS4_SOURCES := src/app/sdl_main.cpp src/core/download.cpp src/core/catalog.cpp src/core/catalog_json.cpp src/core/catalog_source.cpp src/core/queue_store.cpp src/core/queue_file.cpp src/platform/ps4_catalog_http.cpp
 PS4_OBJECTS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(PS4_SOURCES))
 
 PS4_CFLAGS  := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
                -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include \
                -I$(SDL2_INCLUDE_DIR) -D_POSIX_C_SOURCE=200809L -DPS4=1 \
-               -Isrc/app -Isrc/core
+               -Isrc/app -Isrc/core -Isrc/platform
 PS4_CXXFLAGS:= $(PS4_CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1
 PS4_LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
                -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceUserService \
-               -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule -lSDL2 \
+               -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule \\\n               -lSceNet -lSceSsl -lSceHttp -lSDL2 \
                $(TOOLCHAIN)/lib/crt1.o
 
 PKG_FILES   := eboot.bin sce_sys/param.sfo sce_sys/icon0.png \
