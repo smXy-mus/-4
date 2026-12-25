@@ -18,6 +18,12 @@ validates all entries before committing them, so a failed load leaves the
 in-memory queue unchanged. In-flight entries are restored as queued by the
 snapshot format; this does not claim that their network transfer has resumed.
 
-The current SDL prototype does not yet call these functions automatically.
-The application lifecycle integration and a PS4-specific writable data path
-remain separate tasks.
+The SDL prototype now attempts to restore the snapshot at startup and saves
+after queue mutations and on normal shutdown. It accepts an optional first
+command-line argument as the snapshot path; by default it uses
+`queue.snapshot` in the process working directory. The working directory must
+be writable. A failed save is surfaced in the prototype UI as a storage warning.
+
+This integration is currently limited to the SDL desktop prototype. The PS4
+application entry point and its platform-specific writable data path still need
+to be implemented and verified on hardware.
