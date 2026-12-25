@@ -168,6 +168,7 @@ int main(int argc, char** argv) {
     // pretend that a documentation URL is a downloadable package.
     bool catalog_loaded = false;
     bool catalog_file_found = false;
+    bool catalog_seeded = false;
     int catalog_io_error = 0;
     {
         int flags = O_RDONLY;
@@ -206,6 +207,7 @@ int main(int argc, char** argv) {
                 const bool seed_ok = seed_offset == seed_size && ::fsync(seed_fd) == 0;
                 ::close(seed_fd);
                 if (!seed_ok) { catalog_io_error = errno ? errno : EIO; ::unlink(catalog_path.c_str()); }
+                else catalog_seeded = true;
             }
             catalog_fd = ::open(catalog_path.c_str(), flags);
             if (catalog_fd < 0) catalog_io_error = errno;
@@ -279,7 +281,7 @@ int main(int argc, char** argv) {
     bool remote_catalog_failed = false;
     // Optional HTTPS catalog endpoint configured by the user. Local catalog.json
     // always wins; the remote source is used only when no local file exists.
-    if (!catalog_file_found && save_directory_ready) {
+    if ((!catalog_file_found || catalog_seeded) && save_directory_ready) {
         const std::string source_path = "/user/data/PS4GameHub/catalog-url.txt";
         int source_fd = ::open(source_path.c_str(), O_RDONLY
 #ifdef O_CLOEXEC
