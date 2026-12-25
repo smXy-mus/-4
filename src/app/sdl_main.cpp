@@ -520,7 +520,7 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-        if (!catalog_file_found) hubui::text(r, 105, 125, "ADD /USER/DATA/PS4GAMEHUB/CATALOG.JSON", 2);
+        if (!catalog_file_found) hubui::text(r, 105, 125, "ADD CATALOG.JSON OR CATALOG-URL.TXT", 2);
         else if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG JSON INVALID", 2);
         else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
         std::vector<hub::Download> queue_items;
