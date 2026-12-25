@@ -14,6 +14,7 @@ struct TorrentFileEntry {
 struct TorrentMeta {
     std::string name;
     std::vector<TorrentFileEntry> files;
+    bool multi_file = false;
     std::vector<std::string> announce_urls;
     std::uint64_t total_size = 0;
     std::uint32_t piece_length = 0;
