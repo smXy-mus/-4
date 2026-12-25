@@ -79,3 +79,17 @@ not implemented. A valid catalog URL is metadata only: it is not fetched as a
 package, and no queue item is fabricated. This keeps the UI honest until a
 bounded, resumable HTTP(S) transfer implementation and its integrity checks
 are complete.
+
+
+## PS4 remote catalog connection
+
+When `/user/data/PS4GameHub/catalog.json` is absent, the PS4 app also checks
+`/user/data/PS4GameHub/catalog-url.txt`. Put one HTTPS endpoint URL in that
+text file (one line, maximum 2048 bytes). At startup the app initializes the
+OpenOrbis HTTPS transport, fetches the schema-v1 JSON document with a 1 MiB
+limit, validates it, and displays its entries. Local `catalog.json` takes
+priority and is never silently replaced by the remote source. A failed request
+leaves the catalog empty and reports a remote-catalog error. This source is
+user-configured; the project does not ship a third-party game list. Use only
+catalogs listing homebrew or content whose distributor is authorized to offer
+it. Network/TLS behavior still requires physical-console testing.
