@@ -3,6 +3,7 @@
 #include "download.hpp"
 #include "pixel_text.hpp"
 #include "queue_file.hpp"
+#include "torrent_inbox.hpp"
 #include <SDL.h>
 #include <cstdio>
 #include <fcntl.h>
@@ -13,8 +14,13 @@
 
 int main(int argc, char** argv) {
     bool save_directory_ready = true;
+    bool torrent_directories_ready = true;
+    std::string torrent_inbox_path;
+    std::string torrent_metainfo_path;
 #if defined(__ORBIS__) || defined(PS4)
     const std::string queue_path = argc > 1 ? argv[1] : "/data/ps4-game-hub/queue.snapshot";
+    torrent_inbox_path = "/data/ps4-game-hub/inbox";
+    torrent_metainfo_path = "/data/ps4-game-hub/torrents";
     if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST)
         save_directory_ready = false;
     struct stat save_dir_info {};
@@ -22,8 +28,16 @@ int main(int argc, char** argv) {
         save_directory_ready = false;
     if (!save_directory_ready)
         std::fprintf(stderr, "Save directory unavailable: /data/ps4-game-hub (errno=%d)\\n", errno);
+    if ((mkdir(torrent_inbox_path.c_str(), 0777) != 0 && errno != EEXIST) ||
+        (mkdir(torrent_metainfo_path.c_str(), 0777) != 0 && errno != EEXIST))
+        torrent_directories_ready = false;
 #else
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
+    torrent_inbox_path = argc > 3 ? argv[3] : "torrents-inbox";
+    torrent_metainfo_path = argc > 4 ? argv[4] : "torrent-store";
+    if ((mkdir(torrent_inbox_path.c_str(), 0700) != 0 && errno != EEXIST) ||
+        (mkdir(torrent_metainfo_path.c_str(), 0700) != 0 && errno != EEXIST))
+        torrent_directories_ready = false;
 #endif
     // Probe the exact target directory before showing the app as writable.
     // This catches sandbox/path failures before the first queue mutation.
@@ -152,6 +166,15 @@ int main(int argc, char** argv) {
     // Never overwrite an existing snapshot that failed validation. It may
     // contain recoverable user data from a newer or partially damaged build.
     const bool persistence_blocked = snapshot_exists && !restored;
+    std::size_t imported_torrents = 0;
+    std::string torrent_import_error;
+    if (save_directory_ready && torrent_directories_ready && !persistence_blocked) {
+        if (hub::import_torrent_inbox(torrent_inbox_path, torrent_metainfo_path,
+                                      queue, imported_torrents, &torrent_import_error) &&
+            imported_torrents > 0) {
+            (void)hub::save_queue_file(queue_path, queue);
+        }
+    }
     bool storage_warning = !save_directory_ready || persistence_blocked;
     std::string status_message = persistence_blocked
         ? "SAVE BLOCKED - EXISTING SNAPSHOT INVALID"
@@ -159,7 +182,11 @@ int main(int argc, char** argv) {
           : (!catalog_file_found ? "CATALOG.JSON NOT FOUND"
              : (!catalog_loaded ? "CATALOG.JSON INVALID"
                 : (catalog.items().empty() ? "CATALOG EMPTY"
-                   : "CATALOG LOADED - DOWNLOAD ENGINE NOT CONNECTED"))));
+                   : "CATALOG LOADED - TORRENT ENGINE PENDING"))));
+    if (imported_torrents > 0)
+        status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S) - ENGINE PENDING";
+    else if (!torrent_import_error.empty())
+        status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
     auto persist = [&]() {
         if (persistence_blocked) {
             storage_warning = true;
