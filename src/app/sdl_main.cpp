@@ -1,5 +1,6 @@
 #include "browser.hpp"
 #include "download.hpp"
+#include "pixel_text.hpp"
 #include <SDL.h>
 #include <cstdio>
 #include <string>
@@ -56,17 +57,27 @@ int main(int, char**) {
         }
         SDL_SetRenderDrawColor(r,18,22,30,255); SDL_RenderClear(r);
         const auto& games=browser.games();
+        SDL_SetRenderDrawColor(r,235,240,248,255);
+        hubui::text(r,80,30,"PS4 GAME HUB",4);
+        hubui::text(r,850,45,"QUEUE",3);
         for (std::size_t i=0;i<games.size();++i) {
             SDL_Rect row{80,100+int(i)*90,700,70};
             if (i==browser.index()) SDL_SetRenderDrawColor(r,52,115,180,255);
             else SDL_SetRenderDrawColor(r,42,49,60,255);
             SDL_RenderFillRect(r,&row);
+            SDL_SetRenderDrawColor(r,245,245,245,255);
+            hubui::text(r,105,row.y+23,games[i].title,3);
         }
-        // Queue count represented by bars; text rendering is not yet integrated.
+        // Queue entries are displayed as labels.
         SDL_SetRenderDrawColor(r,90,175,125,255);
         for (std::size_t i=0;i<queue.items().size() && i<10;++i) {
-            SDL_Rect bar{850,100+int(i)*40,300,24}; SDL_RenderFillRect(r,&bar);
+            SDL_Rect bar{850,100+int(i)*40,300,32}; SDL_RenderFillRect(r,&bar);
+            SDL_SetRenderDrawColor(r,18,22,30,255);
+            hubui::text(r,860,108+int(i)*40,queue.items()[i].id,2);
+            SDL_SetRenderDrawColor(r,90,175,125,255);
         }
+        SDL_SetRenderDrawColor(r,235,240,248,255);
+        hubui::text(r,80,650,"UP DOWN SELECT BACK",3);
         SDL_RenderPresent(r); SDL_Delay(16);
     }
     if (pad) SDL_GameControllerClose(pad);
