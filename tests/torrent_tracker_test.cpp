@@ -31,6 +31,20 @@ int main() {
     assert(parsed.peers[0].address[0]==1 && parsed.peers[0].address[3]==4);
     assert(parsed.peers[0].port==6881);
 
+    // Non-compact BEP 3 peer dictionaries are also accepted when a tracker
+    // ignores compact=1. IPv4 entries are retained; unsupported addresses
+    // are skipped rather than misinterpreted as raw address bytes.
+    const std::string dictionary_peers =
+        "d8:intervali1800e5:peersld2:ip7:1.2.3.44:porti6881eee";
+    assert(hub::parse_torrent_tracker_response(bytes(dictionary_peers),parsed,&error));
+    assert(parsed.peers.size()==1);
+    assert(parsed.peers[0].address[0]==1 && parsed.peers[0].address[3]==4);
+    assert(parsed.peers[0].port==6881);
+    const std::string unsupported_peer =
+        "d8:intervali1800e5:peersld2:ip11:2001:db8::14:porti6881eee";
+    assert(hub::parse_torrent_tracker_response(bytes(unsupported_peer),parsed,&error));
+    assert(parsed.peers.empty());
+
     assert(!hub::parse_torrent_tracker_response(bytes("d8:intervali0e5:peers0:e"),parsed));
     assert(!hub::parse_torrent_tracker_response(bytes("d8:intervali1800e5:peers5:abcdee"),parsed));
     assert(!hub::parse_torrent_tracker_response(bytes("d14:failure reason6:deniede"),parsed));
