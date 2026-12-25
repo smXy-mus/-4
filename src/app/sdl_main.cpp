@@ -8,7 +8,7 @@
 #include "ps4_torrent_engine.hpp"
 #endif
 #include <SDL.h>
-#include <cstdio>
+#include <cstdio>\n#include <cstring>
 #include <fcntl.h>
 #include <string>
 #include <mutex>
@@ -175,7 +175,37 @@ int main(int argc, char** argv) {
 #ifdef O_NOFOLLOW
         flags |= O_NOFOLLOW;
 #endif
-        const int catalog_fd = ::open(catalog_path.c_str(), flags);
+        int catalog_fd = ::open(catalog_path.c_str(), flags);
+#if defined(__ORBIS__) || defined(PS4)
+        // First launch has no user catalog yet. Seed a valid empty schema so
+        // the UI reports an empty catalog rather than CATALOG.JSON NOT FOUND.
+        if (catalog_fd < 0 && errno == ENOENT) {
+            const char* initial_catalog = "{\\n  \\"schema_version\\": 1,\\n  \\"games\\": []\\n}\\n";
+            int create_flags = O_WRONLY | O_CREAT | O_EXCL;
+#ifdef O_CLOEXEC
+            create_flags |= O_CLOEXEC;
+#endif
+#ifdef O_NOFOLLOW
+            create_flags |= O_NOFOLLOW;
+#endif
+            const int seed_fd = ::open(catalog_path.c_str(), create_flags, 0600);
+            if (seed_fd >= 0) {
+                const std::size_t seed_size = std::strlen(initial_catalog);
+                std::size_t seed_offset = 0;
+                while (seed_offset < seed_size) {
+                    const auto written = ::write(seed_fd, initial_catalog + seed_offset,
+                                                 seed_size - seed_offset);
+                    if (written < 0 && errno == EINTR) continue;
+                    if (written <= 0) break;
+                    seed_offset += static_cast<std::size_t>(written);
+                }
+                const bool seed_ok = seed_offset == seed_size && ::fsync(seed_fd) == 0;
+                ::close(seed_fd);
+                if (!seed_ok) ::unlink(catalog_path.c_str());
+            }
+            catalog_fd = ::open(catalog_path.c_str(), flags);
+        }
+#endif
         if (catalog_fd >= 0) {
             struct stat catalog_info {};
             if (::fstat(catalog_fd, &catalog_info) == 0 && S_ISREG(catalog_info.st_mode)) {
