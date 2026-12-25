@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <cerrno>
+#include <chrono>
 
 int main(int argc, char** argv) {
     std::string storage_detail;
@@ -409,6 +410,12 @@ int main(int argc, char** argv) {
     if (has_torrent_jobs && !torrent_engine.start())
         status_message = "TORRENT ENGINE START FAILED - QUEUE KEPT";
 #endif
+#if defined(__ORBIS__) || defined(PS4)
+    // Keep the inbox live while the app is open. FTP transfers commonly finish
+    // after launch, so a startup-only scan silently misses those torrents.
+    auto next_inbox_scan_at = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    auto next_engine_start_at = std::chrono::steady_clock::now();
+#endif
     bool running = true;
     bool queue_focus = false;
     std::size_t queue_index = 0;
@@ -463,6 +470,47 @@ int main(int argc, char** argv) {
     };
 
     while (running) {
+#if defined(__ORBIS__) || defined(PS4)
+        const auto inbox_now = std::chrono::steady_clock::now();
+        if (inbox_now >= next_inbox_scan_at) {
+            next_inbox_scan_at = inbox_now + std::chrono::seconds(5);
+            if (save_directory_ready && torrent_directories_ready && !persistence_blocked) {
+                std::size_t runtime_imported = 0;
+                bool pending_torrent = false;
+                {
+                    std::lock_guard<std::mutex> queue_lock(queue_mutex);
+                    std::string scan_error;
+                    if (hub::import_torrent_inbox(torrent_inbox_path, torrent_metainfo_path,
+                                                  queue, runtime_imported, &scan_error) &&
+                        runtime_imported > 0) {
+                        torrent_queue_save_failed = !hub::save_queue_file(queue_path, queue);
+                        if (!torrent_queue_save_failed)
+                            status_message = "IMPORTED " + std::to_string(runtime_imported) + " TORRENT(S)";
+                        else
+                            status_message = "TORRENT IMPORTED - QUEUE SAVE FAILED";
+                    }
+                    for (const auto& item : queue.items()) {
+                        if (item.state == hub::State::queued && hub::is_torrent_job_url(item.url)) {
+                            pending_torrent = true;
+                            break;
+                        }
+                    }
+                }
+                // Retry engine startup after transient network initialization
+                // failures; newly imported jobs must not remain queued forever.
+                if (pending_torrent && !torrent_engine.is_running() &&
+                    inbox_now >= next_engine_start_at) {
+                    if (!torrent_engine.start()) {
+                        status_message = "TORRENT ENGINE START FAILED - QUEUE KEPT";
+                        next_engine_start_at = inbox_now + std::chrono::seconds(15);
+                    } else {
+                        status_message = runtime_imported > 0
+                            ? "TORRENT ENGINE STARTED" : "TORRENT ENGINE READY";
+                    }
+                }
+            }
+        }
+#endif
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) running = false;
