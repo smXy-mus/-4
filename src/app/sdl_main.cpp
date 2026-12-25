@@ -59,7 +59,9 @@ int main(int argc, char** argv) {
     };
     auto switch_focus = [&]() { queue_focus=!queue_focus; };
     auto enqueue = [&]() {
-        if (auto* g=browser.selected() && queue.add({g->id,g->download_url,g->id+".pkg"})) persist();
+        if (auto* g=browser.selected()) {
+            if (queue.add({g->id,g->download_url,g->id+".pkg"})) persist();
+        }
     };
     auto button = [&](int b) {
         if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) move(-1);
