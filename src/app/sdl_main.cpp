@@ -5,6 +5,7 @@
 #include "queue_file.hpp"
 #include <SDL.h>
 #include <cstdio>
+#include <fcntl.h>
 #include <string>
 #include <unistd.h>
 #if defined(__ORBIS__) || defined(PS4)
@@ -29,14 +30,26 @@ int main(int argc, char** argv) {
     // Probe the exact target directory before showing the app as writable.
     // This catches sandbox/path failures before the first queue mutation.
     if (save_directory_ready) {
-        const std::string probe_path = queue_path + ".write-test";
-        std::FILE* probe = std::fopen(probe_path.c_str(), "wb");
-        if (!probe) {
+        // Use an exclusive, process-specific probe. fopen("wb") could follow
+        // a pre-existing symlink and truncate an unrelated file.
+        const std::string probe_path = queue_path + ".write-test-" +
+            std::to_string(static_cast<long long>(::getpid()));
+        int probe_flags = O_WRONLY | O_CREAT | O_EXCL;
+#ifdef O_CLOEXEC
+        probe_flags |= O_CLOEXEC;
+#endif
+#ifdef O_NOFOLLOW
+        probe_flags |= O_NOFOLLOW;
+#endif
+        const int probe_fd = ::open(probe_path.c_str(), probe_flags, 0600);
+        if (probe_fd < 0) {
             save_directory_ready = false;
         } else {
-            bool probe_ok = std::fputc('1', probe) != EOF && std::fflush(probe) == 0;
-            if (std::fclose(probe) != 0) probe_ok = false;
-            std::remove(probe_path.c_str());
+            const char marker = '1';
+            bool probe_ok = ::write(probe_fd, &marker, 1) == 1;
+            if (probe_ok && ::fsync(probe_fd) != 0) probe_ok = false;
+            if (::close(probe_fd) != 0) probe_ok = false;
+            if (::unlink(probe_path.c_str()) != 0) probe_ok = false;
             if (!probe_ok) save_directory_ready = false;
         }
     }
