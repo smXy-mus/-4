@@ -6,6 +6,8 @@
 #include <unistd.h>
 #include <cstdio>
 #include <limits>
+#include <string>
+#include <unistd.h>
 
 namespace hub {
 namespace {
@@ -85,8 +87,18 @@ bool save_torrent_resume(const std::string& path, const TorrentMeta& meta,
     data.insert(data.end(), verified_bits.begin(), verified_bits.end());
     put_u32(data, crc32(data.data(), data.size()));
 
-    const std::string temporary = path + ".tmp";
-    const int fd = ::open(temporary.c_str(), O_CREAT | O_TRUNC | O_WRONLY, 0600);
+    // Never truncate a predictable temporary path: it could be a symlink to
+    // an unrelated file. A process-specific O_EXCL name makes collisions fail
+    // closed; O_NOFOLLOW adds defense in depth where the platform supports it.
+    const std::string temporary = path + ".tmp-" + std::to_string(::getpid());
+    int flags = O_CREAT | O_EXCL | O_WRONLY;
+#ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+#endif
+#ifdef O_NOFOLLOW
+    flags |= O_NOFOLLOW;
+#endif
+    const int fd = ::open(temporary.c_str(), flags, 0600);
     if (fd < 0) return false;
     const bool ok = write_all(fd, data.data(), data.size()) && ::fsync(fd) == 0;
     const int close_result = ::close(fd);
@@ -94,7 +106,23 @@ bool save_torrent_resume(const std::string& path, const TorrentMeta& meta,
         ::unlink(temporary.c_str());
         return false;
     }
-    return true;
+
+    // Persist the directory entry update as well as the file contents.
+    const auto slash = path.find_last_of('/');
+    const std::string directory = slash == std::string::npos ? "." :
+        (slash == 0 ? "/" : path.substr(0, slash));
+    int dir_flags = O_RDONLY;
+#ifdef O_DIRECTORY
+    dir_flags |= O_DIRECTORY;
+#endif
+#ifdef O_CLOEXEC
+    dir_flags |= O_CLOEXEC;
+#endif
+    const int dir_fd = ::open(directory.c_str(), dir_flags);
+    if (dir_fd < 0) return false;
+    const bool directory_synced = ::fsync(dir_fd) == 0;
+    const int dir_close = ::close(dir_fd);
+    return directory_synced && dir_close == 0;
 }
 
 bool load_torrent_resume(const std::string& path, const TorrentMeta& meta,
