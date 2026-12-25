@@ -9,7 +9,7 @@ Native homebrew app with PS4 and homebrew catalogs from authorized sources, cove
 ## Milestones
 1. **Environment and package prototype — CI build complete, console validation pending.** OpenOrbis v0.5.4 and SDL2 headers pinned; GitHub Actions compiles the PS4 target and creates a PKG artifact.
 2. **Console prototype — next.** Verify launch, DualShock 4 input, writable storage, TCP/UDP and free space on the actual console.
-3. **Catalog.** Define versioned JSON source format with title, cover, description, size, version, firmware requirements and authorized download URL; add search and filters, refresh without rebuild.
+3. **Catalog — schema/parser foundation complete.** Version 1 JSON parser validates IDs, titles, descriptions, cover URLs, download URLs and kind; it rejects unknown/duplicate keys, malformed Unicode and oversized documents while preserving the previous catalog on failure. Remaining: wire file/source loading into the UI, add source refresh, search filters, and later metadata fields (size/version/firmware requirements).
 4. **BitTorrent.** Assess libtorrent portability; support magnet and torrent files, progress, pause/resume, queue persistence and integrity checks. Test with project-owned or otherwise authorized sample content.
 5. **HTTP(S).** Direct downloads, progress, safe filenames, error handling and resume where supported.
 6. **UI.** Controller navigation, on-screen search, catalog cards, downloads, library and settings.
