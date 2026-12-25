@@ -58,8 +58,9 @@ bool supported_http_url(const std::string& u) {
         unsigned value = 0;
         for (unsigned char c : port) {
             if (!std::isdigit(c)) return false;
-            value = value * 10u + static_cast<unsigned>(c - '0');
-            if (value > 65535u) return false;
+            const unsigned digit = static_cast<unsigned>(c - '0');
+            if (value > (65535u - digit) / 10u) return false;
+            value = value * 10u + digit;
         }
         if (value == 0) return false;
     } else if ((!authority.empty() && authority.back() == ':') ||
