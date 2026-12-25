@@ -56,7 +56,7 @@ int main() {
     assert(outbound_decoder.next(decoded) && decoded.id==6 && decoded.payload.size()==12);
     assert(decoded.payload[11]==4);
 
-    std::vector<std::uint8_t> block(12,0);
+    std::vector<std::uint8_t> block(8,0);
     block[3]=0; block[7]=0; block[11]=0;
     const std::vector<std::uint8_t> good={'x','x','x','x'};
     block.insert(block.end(),good.begin(),good.end());
