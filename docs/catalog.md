@@ -62,3 +62,20 @@ The example host is a placeholder. The transport callback receives the 1 MiB max
 Sources start as `unverified`. A `pinned` state is only a declaration that the user has pinned a publisher identity; cryptographic signature verification is not implemented. HTTPS protects the connection but does not prove that the publisher is trustworthy. Do not mark a source verified based on HTTPS, popularity or peer count.
 
 Never use remote titles or IDs as filesystem paths. A catalog entry does not imply package compatibility or installation support. Only list content the source owner is authorized to distribute.
+
+
+## Loading a user catalog in the PS4 app
+
+The SDL/PS4 UI no longer inserts fake sample entries. On PS4 it reads
+`/data/ps4-game-hub/catalog.json` at startup. On the desktop prototype the
+path is the second command-line argument, defaulting to `catalog.json` in the
+working directory. The file must use the schema v1 format above and be no
+larger than 1 MiB. An absent, oversized or invalid file leaves the catalog
+empty and is reported in the status line; it does not silently fall back to
+demo URLs.
+
+Selecting an entry with Cross currently reports that the download engine is
+not implemented. A valid catalog URL is metadata only: it is not fetched as a
+package, and no queue item is fabricated. This keeps the UI honest until a
+bounded, resumable HTTP(S) transfer implementation and its integrity checks
+are complete.
