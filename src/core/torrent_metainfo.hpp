@@ -18,4 +18,8 @@ struct TorrentMeta {
 bool parse_torrent_metainfo(const std::vector<std::uint8_t>& bytes,
                             TorrentMeta& out,
                             std::string* error = nullptr);
+
+// Verify one complete v1 piece against its metainfo SHA-1 digest.
+bool verify_torrent_piece(const TorrentMeta& meta, std::size_t piece_index,
+                          const std::vector<std::uint8_t>& piece);
 }
