@@ -23,7 +23,7 @@ int main() {
 
     // Oversized snapshots must not replace the last valid file.
     hub::Queue large;
-    const std::string long_url = "https://example.org/" + std::string(4000, 'x');
+    const std::string long_url = "https://example.org/" + std::string(4076, 'x');
     for (int i = 0; i < 512; ++i) {
         const auto suffix = std::to_string(i);
         assert(large.add({"large-" + suffix, long_url, "large-" + suffix + ".pkg"}));
