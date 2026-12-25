@@ -5,6 +5,8 @@
 #include "../core/torrent_storage_session.hpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <cstdint>
 #include <cerrno>
 #include <chrono>
 #include <sys/stat.h>
@@ -34,12 +36,28 @@ std::uint64_t verified_bytes(const TorrentMeta& meta, const std::vector<std::uin
     }
     return total;
 }
-std::array<std::uint8_t,20> make_peer_id(const std::string& hash) {
+std::array<std::uint8_t,20> make_peer_id() {
+    // Peer IDs identify this client instance, not the torrent. Deriving the
+    // suffix from the info-hash makes every client collide in tracker swarms.
+    static std::atomic<std::uint64_t> sequence{0};
+    std::uint64_t state =
+        static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^
+        (static_cast<std::uint64_t>(::getpid()) << 32u) ^
+        (++sequence * 0x9e3779b97f4a7c15ull);
+    if (state == 0) state = 0x2545f4914f6cdd1dull;
+
     std::array<std::uint8_t,20> id{};
     const char prefix[] = "-PH0100-";
     std::copy(prefix, prefix + 8, id.begin());
-    for (std::size_t i = 0; i < 12; ++i)
-        id[8 + i] = static_cast<std::uint8_t>(hash[i]);
+    for (std::size_t i = 0; i < 12; ++i) {
+        // xorshift64*: a lightweight per-worker suffix; uniqueness is seeded
+        // by monotonic time, process ID, and a process-local sequence.
+        state ^= state >> 12u;
+        state ^= state << 25u;
+        state ^= state >> 27u;
+        state *= 0x2545f4914f6cdd1dull;
+        id[8 + i] = static_cast<std::uint8_t>(state >> 56u);
+    }
     return id;
 }
 }
@@ -111,14 +129,13 @@ void Ps4TorrentEngine::fail_job(const std::string& id) {
 
 void Ps4TorrentEngine::worker_loop() {
     Ps4TorrentDownloadWorker worker;
+    const auto peer_id = make_peer_id();
     while (!stop_requested_.load()) {
         Download job;
         if (!claim_job(job)) {
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
             continue;
         }
-        const std::string hash = torrent_job_info_hash(job.url);
-        const auto peer_id = make_peer_id(hash);
         process_job(job, worker, peer_id);
     }
 }
