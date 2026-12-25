@@ -1,0 +1,47 @@
+# BitTorrent engine and content trust policy
+
+This document is the acceptance contract for the BitTorrent implementation. It is deliberately stricter than a generic torrent client because this app handles installable console packages.
+
+## Non-negotiable content scope
+
+- Accept only homebrew, open-source games, public-domain content, and files whose distributor explicitly authorizes redistribution.
+- Do not ship a scraper, index, tracker list, or prefilled catalog for unauthorized commercial game packages.
+- Catalog entries are metadata, not proof of legitimacy or safety. Each source must identify its publisher and license/permission basis.
+- No automatic PKG installation. A completed download remains a file in the library until a separate, explicit user action is designed and reviewed.
+
+## Trust levels
+
+1. **Built-in verified source** — source URL and signing-key fingerprint are pinned in the app; catalog document signature is verified before parsing.
+2. **User-added source** — clearly marked unverified until the user pins its signing-key fingerprint. HTTPS alone is transport security, not publisher authentication.
+3. **Direct magnet or .torrent input** — untrusted input. Validate all metainfo bounds and reject malformed paths, duplicate paths, unsafe filenames, excessive file counts, and excessive total size before creating files.
+
+A source is not called “verified” merely because it has peers, a working tracker, a valid TLS certificate, or a matching BitTorrent piece hash.
+
+## Integrity and safety checks
+
+- Parse BitTorrent v1 metainfo with bounded bencode parsing and preserve the exact raw info dictionary bytes for the SHA-1 info-hash.
+- Verify every completed piece against the piece hash from metainfo before marking it complete or exposing it in the library.
+- Reject unsupported/ambiguous hybrid metadata until v1/v2 behavior is explicitly implemented and tested.
+- Enforce limits for metainfo bytes, nesting depth, string length, file count, path depth, piece length, total payload size, peer count, connections, and tracker response size.
+- Reject absolute paths, parent traversal, separators in path components, control characters, reserved device names, and collisions after normalization.
+- Never execute downloaded content, inspect it as code, or auto-install it.
+- Treat tracker, DHT, peer, filename, and catalog strings as untrusted. Do not follow arbitrary redirects or accept arbitrary URL schemes.
+- Do not claim malware-free status. Hash checks prove consistency with the torrent metadata, not that the publisher's content is benign. Publisher signatures and independent scanning can improve confidence but cannot provide an absolute guarantee.
+
+## Availability and speed
+
+Peer availability and throughput are properties of the swarm and network, not guarantees the client can make. The client should expose peer count, tracker/DHT status, download rate, upload rate, ETA only when estimable, and clear stalled/error states. It must not advertise “stable peers” unless a live measurement supports that statement.
+
+## Implementation gates
+
+1. **Metainfo gate:** bounded bencode parser, exact info-hash calculation, path/size validation, deterministic tests and malformed-input tests.
+2. **Piece gate:** SHA-1 piece verification, bounded disk writes, resume state that rechecks data before trusting it.
+3. **Peer gate:** TCP peer-wire handshake, choke/unchoke, interested state, request/piece messages, connection limits and timeouts.
+4. **Discovery gate:** tracker announce first; DHT and peer exchange only after protocol and abuse controls are tested. Do not hardcode public tracker lists.
+5. **PS4 network gate:** verify OpenOrbis socket/TLS APIs and runtime behavior on firmware 14.05; CI compilation is not console networking validation.
+6. **UI gate:** queue, pause/resume, progress, rates, peers, errors, and verified-piece status.
+7. **Release gate:** test only with project-owned or otherwise authorized torrents; verify pause/resume, corruption rejection, restart recovery, storage exhaustion, and network loss on actual hardware.
+
+## Current implementation status
+
+As of the current repository state, the queue accepts magnet URI syntax but there is no .torrent parser, tracker client, peer-wire engine, DHT, piece storage, or piece verification. Do not describe the application as a working BitTorrent client until all required gates pass.
