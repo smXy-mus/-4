@@ -2,6 +2,7 @@
 #include "download.hpp"
 #include <algorithm>
 #include <limits>
+#include <unordered_set>
 
 namespace hub {
 namespace {
@@ -26,9 +27,11 @@ public:
     bool top(TorrentTrackerResponse& out) {
         if (!take('d')) return false;
         bool got_peers = false;
+        std::unordered_set<std::string> keys;
         while (peek() != 'e') {
+            if (++nodes_ > 4096u) return false;
             std::string key;
-            if (!string(key)) return false;
+            if (!string(key) || !keys.insert(key).second) return false;
             if (key == "interval" || key == "min interval" ||
                 key == "complete" || key == "incomplete") {
                 std::uint64_t value = 0;
@@ -94,6 +97,12 @@ private:
         bool negative = false;
         if (peek() == '-') { negative = true; ++pos_; }
         if (pos_ >= data_.size() || data_[pos_] < '0' || data_[pos_] > '9') return false;
+        if (data_[pos_] == '0') {
+            ++pos_;
+            if (negative || !take('e')) return false;
+            out = 0;
+            return true;
+        }
         std::uint64_t value = 0;
         while (pos_ < data_.size() && data_[pos_] >= '0' && data_[pos_] <= '9') {
             const unsigned digit = data_[pos_++] - '0';
@@ -115,9 +124,11 @@ private:
         }
         if (peek() == 'd') {
             ++pos_;
+            std::unordered_set<std::string> keys;
             while (peek() != 'e') {
+                if (pos_ >= data_.size() || ++nodes_ > 4096u) return false;
                 std::string key;
-                if (pos_ >= data_.size() || !string(key) || !skip(depth + 1u)) return false;
+                if (!string(key) || !keys.insert(key).second || !skip(depth + 1u)) return false;
             }
             return take('e');
         }
@@ -128,6 +139,12 @@ private:
         bool negative = false;
         if (peek() == '-') { negative = true; ++pos_; }
         if (pos_ >= data_.size() || data_[pos_] < '0' || data_[pos_] > '9') return false;
+        if (data_[pos_] == '0') {
+            ++pos_;
+            if (negative || !take('e')) return false;
+            out = 0;
+            return true;
+        }
         std::uint64_t value = 0;
         while (pos_ < data_.size() && data_[pos_] >= '0' && data_[pos_] <= '9') {
             const unsigned digit = data_[pos_++] - '0';
@@ -140,6 +157,7 @@ private:
     }
     const std::vector<std::uint8_t>& data_;
     std::size_t pos_ = 0;
+    std::size_t nodes_ = 0;
 };
 }
 bool build_torrent_tracker_announce_url(
