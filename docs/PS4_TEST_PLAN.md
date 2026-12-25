@@ -6,8 +6,8 @@ Target: PS4 firmware 14.05 with GoldHEN. This plan is a checklist, not evidence 
 
 - [ ] Record exact PS4 model, system software (14.05), GoldHEN version and available free storage.
 - [ ] Pin the OpenOrbis Toolchain release and record compiler/tool versions.
-- [ ] Build the unmodified official OpenOrbis hello-world or SDL sample on the host.
-- [ ] Build and package the smallest Game Hub shell from that same toolchain.
+- [ ] Confirm the latest successful PS4 OpenOrbis Actions artifact and record its source commit.
+- [ ] Confirm the artifact contains the PKG, EBOOT and ELF outputs before copying it to USB.
 - [ ] Keep a known-good homebrew package available so a failed test can be distinguished from a console/toolchain issue.
 - [ ] Use only homebrew and test files that you own or are authorized to distribute. Do not use commercial game packages as test payloads.
 
@@ -31,10 +31,9 @@ Record the exact error text and whether the console returns to the home screen. 
 - [ ] L1/R1 switch focus between catalog and queue (buttons 4/5).
 - [ ] Options opens settings when implemented.
 - [ ] Controller disconnect/reconnect does not crash the app.
-- [ ] Controller disconnect/reconnect does not crash the app.
 - [ ] No input repeats uncontrollably; analog stick dead zone is usable if analog navigation is enabled.
 
-Record each button mapping and any difference between USB and Bluetooth operation.
+Record each button mapping and any difference between USB and Bluetooth operation. The current PS4 SDL path uses joystick events; D-pad is read from hat 0, Cross/Circle/Square from buttons 0/1/2, and L1/R1 from 4/5.
 
 ## Gate C — writable storage and persistence
 
