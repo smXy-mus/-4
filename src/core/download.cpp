@@ -92,7 +92,12 @@ bool is_torrent_job_url(const std::string& u) {
         [](unsigned char c) { return std::isxdigit(c) != 0; });
 }
 std::string torrent_job_info_hash(const std::string& u) {
-    return is_torrent_job_url(u) ? u.substr(10) : std::string{};
+    if (!is_torrent_job_url(u)) return {};
+    std::string hash = u.substr(10);
+    std::transform(hash.begin(), hash.end(), hash.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return hash;
 }
 bool supported_url(const std::string& u) {
     if (u.empty() || u.size() > 4096) return false;
