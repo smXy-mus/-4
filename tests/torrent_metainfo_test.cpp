@@ -39,6 +39,11 @@ int main(){
     assert(meta.name=="root" && meta.total_size==4 && meta.files.size()==2 && meta.multi_file);
     assert(meta.files[0].path=="a" && meta.files[0].length==2);
     assert(meta.files[1].path=="b" && meta.files[1].length==2);
+    std::string one_file_multi_info="d5:filesld6:lengthi4e4:pathl3:sub4:fileee"
+        "e4:name4:root12:piece lengthi4e6:pieces20:"+hash+"e";
+    std::string one_file_multi="d4:info"+one_file_multi_info+"e";
+    assert(hub::parse_torrent_metainfo(bytes(one_file_multi),meta,&error));
+    assert(meta.multi_file && meta.files.size()==1 && meta.files[0].path=="sub/file");
     std::string unsafe_multi_info="d5:filesld6:lengthi2e4:pathl2:..ee"
         "e4:name4:root12:piece lengthi4e6:pieces20:"+hash+"e";
     assert(!hub::parse_torrent_metainfo(bytes("d4:info"+unsafe_multi_info+"e"),meta,&error));
