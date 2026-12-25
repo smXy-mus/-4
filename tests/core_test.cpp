@@ -1,0 +1,22 @@
+#include "../src/core/download.hpp"
+#include <cassert>
+int main() {
+    using namespace hub;
+    assert(!safe_filename("../x.pkg"));
+    assert(!safe_filename("a\\b"));
+    assert(safe_filename("game.pkg"));
+    assert(!supported_url("file:///tmp/x"));
+    assert(!supported_url("https://"));
+    assert(supported_url("magnet:?xt=urn:btih:012345"));
+    Queue q;
+    assert(q.add({"1","https://example.org/game.pkg","game.pkg"}));
+    assert(!q.add({"2","https://example.org/other","game.pkg"}));
+    assert(q.progress("1", 10, 100));
+    assert(q.pause("1"));
+    assert(!q.progress("1", 20, 100));
+    assert(q.resume("1"));
+    assert(!q.progress("1", 101, 100));
+    assert(q.progress("1", 100, 100));
+    assert(q.items()[0].state == State::complete);
+    assert(!q.resume("1"));
+}
