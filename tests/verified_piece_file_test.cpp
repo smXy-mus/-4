@@ -2,6 +2,8 @@
 #include "verified_piece_file.hpp"
 #include <cassert>
 #include <cstdio>
+#include <fcntl.h>
+#include <unistd.h>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -36,6 +38,18 @@ int main() {
     std::ifstream in(written_path, std::ios::binary);
     const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     assert(content == "xxxx");
+
+    std::FILE* corrupt = std::fopen(written_path.c_str(), "r+b");
+    assert(corrupt != nullptr);
+    assert(std::fputc('y', corrupt) != EOF);
+    assert(std::fclose(corrupt) == 0);
+    assert(output.open_existing(written_path, meta));
+    std::vector<std::uint8_t> checked;
+    assert(output.recheck(meta, checked));
+    assert(checked.size() == 1 && checked[0] == 0);
+    assert(output.write_piece(meta, 0, good));
+    assert(output.recheck(meta, checked) && checked[0] == 1);
+    output.close();
     std::remove(written_path.c_str());
 
     hub::TorrentMeta unsafe = meta;
