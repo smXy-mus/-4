@@ -53,7 +53,7 @@ bool TorrentPeerWireDecoder::append(const std::uint8_t* bytes, std::size_t size)
         buffer_.erase(buffer_.begin(), buffer_.begin() + static_cast<std::ptrdiff_t>(offset_));
         offset_ = 0;
     }
-    buffer_.insert(buffer_.end(), bytes, bytes + size);
+    if (size) buffer_.insert(buffer_.end(), bytes, bytes + size);
     return true;
 }
 bool TorrentPeerWireDecoder::next(TorrentPeerMessage& out) {
