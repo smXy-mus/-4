@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <fstream>
 #include <string>
+#include <unistd.h>
 int main() {
     const std::string path = "queue_file_test.snapshot";
     const std::string temp = path + ".tmp";
@@ -47,6 +48,22 @@ int main() {
     assert(hub::serialize_queue(loaded) == before);
     assert(!hub::save_queue_file("", source));
     assert(!hub::load_queue_file("", loaded));
+    // A pre-existing symlink at the temporary path must not be followed or truncated.
+    const std::string sentinel = "queue_file_test.sentinel";
+    {
+        std::ofstream keep(sentinel, std::ios::binary | std::ios::trunc);
+        keep << "preserve";
+    }
+    std::remove(temp.c_str());
+    if (::symlink(sentinel.c_str(), temp.c_str()) == 0) {
+        assert(!hub::save_queue_file(path, source));
+        std::ifstream keep(sentinel, std::ios::binary);
+        std::string contents;
+        keep >> contents;
+        assert(contents == "preserve");
+        std::remove(temp.c_str());
+    }
+    std::remove(sentinel.c_str());
     // A failed atomic write must not leave a temporary snapshot behind.
     assert(!hub::save_queue_file("missing-queue-dir/queue.snapshot", source));
     assert(std::fopen("missing-queue-dir/queue.snapshot.tmp", "rb") == nullptr);
