@@ -8,13 +8,14 @@ int main() {
       "schema_version": 1,
       "games": [
         {"id":"homebrew-demo","title":"Homebrew Demo","description":"A \"safe\" test","cover_url":"","download_url":"https://example.org/demo.pkg","kind":"homebrew"},
-        {"id":"ps4-demo","title":"Pripyat \u041f\u0440\u043e\u0431\u0430","download_url":"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","kind":"ps4"}
+        {"id":"ps4-demo","title":"Pripyat \u041f\u0440\u043e\u0431\u0430 \ud83d\ude80","download_url":"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","kind":"ps4"}
       ]
     })json";
     assert(hub::parse_catalog_json(valid, catalog));
     assert(catalog.items().size() == 2);
     assert(catalog.items()[0].description == "A \"safe\" test");
     assert(catalog.items()[1].title.find("\xd0\x9f") != std::string::npos);
+    assert(catalog.items()[1].title.find("\xf0\x9f\x9a\x80") != std::string::npos);
 
     const auto original_size = catalog.items().size();
     assert(!hub::parse_catalog_json(R"({"schema_version":2,"games":[]})", catalog));
