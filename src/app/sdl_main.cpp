@@ -480,14 +480,16 @@ int main(int argc, char** argv) {
                 {
                     std::lock_guard<std::mutex> queue_lock(queue_mutex);
                     std::string scan_error;
-                    if (hub::import_torrent_inbox(torrent_inbox_path, torrent_metainfo_path,
-                                                  queue, runtime_imported, &scan_error) &&
-                        runtime_imported > 0) {
+                    const bool inbox_scan_ok = hub::import_torrent_inbox(
+                        torrent_inbox_path, torrent_metainfo_path, queue, runtime_imported, &scan_error);
+                    if (inbox_scan_ok && (runtime_imported > 0 || torrent_queue_save_failed)) {
                         torrent_queue_save_failed = !hub::save_queue_file(queue_path, queue);
-                        if (!torrent_queue_save_failed)
+                        if (runtime_imported > 0 && !torrent_queue_save_failed)
                             status_message = "IMPORTED " + std::to_string(runtime_imported) + " TORRENT(S)";
-                        else
+                        else if (runtime_imported > 0)
                             status_message = "TORRENT IMPORTED - QUEUE SAVE FAILED";
+                        else if (!torrent_queue_save_failed)
+                            status_message = "QUEUE SAVE RETRIED";
                     }
                     for (const auto& item : queue.items()) {
                         if (item.state == hub::State::queued && hub::is_torrent_job_url(item.url)) {
