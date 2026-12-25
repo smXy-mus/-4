@@ -6,6 +6,7 @@
 #include <SDL.h>
 #include <cstdio>
 #include <string>
+#include <unistd.h>
 #if defined(__ORBIS__) || defined(PS4)
 #include <sys/stat.h>
 #include <cerrno>
@@ -121,12 +122,22 @@ int main(int argc, char** argv) {
     const bool catalog_loaded = hub::parse_catalog_json(kBundledCatalog, catalog);
     hub::Browser browser(catalog);
     hub::Queue queue;
+    const bool snapshot_exists = ::access(queue_path.c_str(), F_OK) == 0;
     const bool restored = hub::load_queue_file(queue_path, queue);
-    bool storage_warning = !save_directory_ready;
-    std::string status_message = storage_warning
-        ? "SAVE DIRECTORY UNAVAILABLE - CHECK /DATA"
-        : "SAMPLE CATALOG - DOWNLOADS NOT CONNECTED";
+    // Never overwrite an existing snapshot that failed validation. It may
+    // contain recoverable user data from a newer or partially damaged build.
+    const bool persistence_blocked = snapshot_exists && !restored;
+    bool storage_warning = !save_directory_ready || persistence_blocked;
+    std::string status_message = persistence_blocked
+        ? "SAVE BLOCKED - EXISTING SNAPSHOT INVALID"
+        : (storage_warning ? "SAVE DIRECTORY UNAVAILABLE - CHECK /DATA"
+                           : "SAMPLE CATALOG - DOWNLOADS NOT CONNECTED");
     auto persist = [&]() {
+        if (persistence_blocked) {
+            storage_warning = true;
+            status_message = "SAVE BLOCKED - EXISTING SNAPSHOT PRESERVED";
+            return;
+        }
         errno = 0;
         if (!hub::save_queue_file(queue_path, queue)) {
             storage_warning = true;
