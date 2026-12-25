@@ -1,21 +1,23 @@
 # PS4 Game Hub
-Target: PS4 firmware 14.05 with GoldHEN. GoldHEN version unknown; do not require an update. No build or console compatibility verified yet.
+Target: PS4 firmware 14.05 with GoldHEN. GoldHEN version unknown; do not require an update.
+
+**Verified on CI:** OpenOrbis v0.5.4 target compilation, EBOOT conversion, SFO generation and PKG packaging. **Not verified:** installation or launch on a physical PS4, storage access, networking and real controller behavior.
 
 ## Scope
-Native homebrew app with PS4 and homebrew game catalogs from authorized sources, cover art, search, filters, BitTorrent and HTTP(S) downloads, local library and DualShock 4 navigation. Sources are configurable independently of the downloader. No automatic installation assumed.
+Native homebrew app with PS4 and homebrew catalogs from authorized sources, cover art, search, filters, HTTP(S) downloads, BitTorrent for authorized content, local library and DualShock 4 navigation. Sources are configurable independently of the downloader. No automatic installation assumed.
 
 ## Milestones
-1. Environment: identify suitable PS4 homebrew SDK, dependencies and packaging; build a minimal test package.
-2. Console prototype: verify launch, controller input, TCP/UDP, writable storage and free space on the actual console.
-3. Catalog: define versioned JSON source format with title, cover, description, size, version, firmware requirements and authorized download URL; add search and filters, refresh without rebuild.
-4. BitTorrent: assess libtorrent portability; support magnet and torrent files, progress, pause/resume, queue persistence and integrity checks. Test with authorized sample content.
-5. HTTP(S): direct downloads, progress, safe filenames, error handling and resume where supported.
-6. UI: controller navigation, on-screen search, catalog cards, downloads, library and settings.
-7. Library: track files, size, storage location and compatibility metadata across restarts.
-8. Release: package, test on PS4 14.05, document setup, limitations and failures; optimize after core functionality works.
+1. **Environment and package prototype — CI build complete, console validation pending.** OpenOrbis v0.5.4 and SDL2 headers pinned; GitHub Actions compiles the PS4 target and creates a PKG artifact.
+2. **Console prototype — next.** Verify launch, DualShock 4 input, writable storage, TCP/UDP and free space on the actual console.
+3. **Catalog.** Define versioned JSON source format with title, cover, description, size, version, firmware requirements and authorized download URL; add search and filters, refresh without rebuild.
+4. **BitTorrent.** Assess libtorrent portability; support magnet and torrent files, progress, pause/resume, queue persistence and integrity checks. Test with project-owned or otherwise authorized sample content.
+5. **HTTP(S).** Direct downloads, progress, safe filenames, error handling and resume where supported.
+6. **UI.** Controller navigation, on-screen search, catalog cards, downloads, library and settings.
+7. **Library.** Track files, size, storage location and compatibility metadata across restarts.
+8. **Release.** Package, test on PS4 14.05, document setup, limitations and failures; optimize after core functionality works.
 
 ## Architecture
 Separate UI, catalog/source adapters, download engines, persistent queue/settings, library and diagnostics. Validate source data and paths; avoid overwriting existing files. Installation of downloaded packages is out of initial scope.
 
 ## Verification
-Build and launch are separate gates. Record actual console test results; do not mark untested features complete. First priority is SDK, launch, networking and storage before building the full UI.
+Build and launch are separate gates. The CI package is not a console test. Record actual console test results; do not mark untested features complete. First priority is launch, controller, networking and storage before building the full UI.
