@@ -41,7 +41,8 @@ PS4_CFLAGS  := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c 
 PS4_CXXFLAGS:= $(PS4_CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1
 PS4_LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
                -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceUserService \
-               -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule \\\n               -lSceNet -lSceSsl -lSceHttp -lSDL2 \
+               -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule \
+               -lSceNet -lSceSsl -lSceHttp -lSDL2 \
                $(TOOLCHAIN)/lib/crt1.o
 
 PKG_FILES   := eboot.bin sce_sys/param.sfo sce_sys/icon0.png \
