@@ -10,7 +10,7 @@
 static std::vector<std::uint8_t> bytes(const std::string& s) { return {s.begin(), s.end()}; }
 
 int main() {
-    const std::string hash("\\x4a\\xd5\\x83\\xaf\\x22\\xc2\\xe7\\xd4\\x0c\\x1c\\x91\\x6b\\x29\\x20\\x29\\x91\\x55\\xa4\\x64\\x64", 20);
+    const std::string hash("\x4a\xd5\x83\xaf\x22\xc2\xe7\xd4\x0c\x1c\x91\x6b\x29\x20\x29\x91\x55\xa4\x64\x64", 20);
     const std::string info = "d6:lengthi4e4:name8:demo.bin12:piece lengthi4e6:pieces20:" + hash + "e";
     const std::string torrent = "d4:info" + info + "e";
     hub::TorrentMeta meta;
