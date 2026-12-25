@@ -51,8 +51,8 @@ int main(int argc, char** argv) {
             return;
         }
         struct stat info {};
-        if (::lstat(path.c_str(), &info) != 0) {
-            storage_error((std::string(label) + " LSTAT").c_str(), errno);
+        if (::stat(path.c_str(), &info) != 0) {
+            storage_error((std::string(label) + " STAT").c_str(), errno);
             torrent_directories_ready = false;
         } else if (!S_ISDIR(info.st_mode)) {
             storage_error(label, ENOTDIR);
