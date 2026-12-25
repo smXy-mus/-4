@@ -13,6 +13,17 @@ int main(){
     assert(hub::parse_torrent_metainfo(bytes(torrent),meta,&error));
     assert(meta.name=="demo.bin" && meta.total_size==4 && meta.piece_length==4);
     assert(meta.piece_hashes.size()==20 && meta.info_hash_hex=="4e348ea89cf9835c3f7eb450c931d9b3738ae8eb");
+    const std::string tracker = "https://tracker.example/announce";
+    const std::string tracked_torrent = "d8:announce" + std::to_string(tracker.size()) +
+        ":" + tracker + "13:announce-listll" + std::to_string(tracker.size()) +
+        ":" + tracker + "ee4:info" + info + "e";
+    assert(hub::parse_torrent_metainfo(bytes(tracked_torrent),meta,&error));
+    assert(meta.announce_urls.size()==1 && meta.announce_urls[0]==tracker);
+    const std::string udp_tracker = "udp://tracker.example:80";
+    const std::string udp_torrent = "d8:announce" + std::to_string(udp_tracker.size()) +
+        ":" + udp_tracker + "4:info" + info + "e";
+    assert(hub::parse_torrent_metainfo(bytes(udp_torrent),meta,&error));
+    assert(meta.announce_urls.empty());
     std::vector<std::uint8_t> piece(4, 120);
     assert(hub::verify_torrent_piece(meta,0,piece));
     assert(!hub::verify_torrent_piece(meta,1,piece));
