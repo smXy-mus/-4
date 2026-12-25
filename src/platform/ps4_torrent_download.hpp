@@ -3,6 +3,7 @@
 #include "../core/torrent_storage_session.hpp"
 #include "../core/torrent_tracker.hpp"
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -26,5 +27,6 @@ private:
     bool started_announced_ = false;
     std::vector<TorrentTrackerPeer> peers_;
     std::size_t next_peer_ = 0;
+    std::chrono::steady_clock::time_point next_announce_{};
 };
 }
