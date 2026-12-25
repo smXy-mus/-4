@@ -193,7 +193,8 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-        if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG PARSE ERROR", 2);\n        else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
+        if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG PARSE ERROR", 2);
+        else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
         if (queue.items().empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
         if (storage_warning) hubui::text(r, 850, 600, "SAVE FAILED", 2);
