@@ -84,8 +84,18 @@ bool supported_http_url(const std::string& u) {
                (authority[0] == '[' && authority.find("]:") != std::string::npos)) return false;
     return true;
 }
+bool is_torrent_job_url(const std::string& u) {
+    const std::string prefix = "torrent://";
+    if (u.rfind(prefix, 0) != 0 || u.size() != prefix.size() + 40u) return false;
+    return std::all_of(u.begin() + static_cast<std::ptrdiff_t>(prefix.size()), u.end(),
+        [](unsigned char c) { return std::isxdigit(c) != 0; });
+}
+std::string torrent_job_info_hash(const std::string& u) {
+    return is_torrent_job_url(u) ? u.substr(10) : std::string{};
+}
 bool supported_url(const std::string& u) {
     if (u.empty() || u.size() > 4096) return false;
+    if (is_torrent_job_url(u)) return true;
     const std::string prefix = "magnet:?xt=urn:btih:";
     if (u.rfind(prefix, 0) == 0) {
         const auto end = u.find('&', prefix.size());
