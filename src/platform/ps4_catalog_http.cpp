@@ -35,6 +35,7 @@ Ps4CatalogHttp::~Ps4CatalogHttp() {
 }
 
 bool Ps4CatalogHttp::initialize() {
+    std::lock_guard<std::recursive_mutex> lock(init_mutex_);
     if (http_context_id_ >= 0) return true;
 
     if (!load_internal_module(ORBIS_SYSMODULE_INTERNAL_NET) ||
@@ -71,6 +72,7 @@ bool Ps4CatalogHttp::initialize() {
 }
 
 void Ps4CatalogHttp::shutdown() {
+    std::lock_guard<std::recursive_mutex> lock(init_mutex_);
     if (http_context_id_ >= 0) {
         sceHttpTerm(http_context_id_);
         http_context_id_ = -1;
@@ -91,6 +93,7 @@ void Ps4CatalogHttp::shutdown() {
 
 bool Ps4CatalogHttp::fetch(const std::string& url, std::size_t max_response_bytes,
                            std::string& body) {
+    std::lock_guard<std::mutex> request_lock(fetch_mutex_);
     body.clear();
     if (max_response_bytes == 0 || max_response_bytes > 1024u * 1024u ||
         !supported_http_url(url) || !initialize()) {
