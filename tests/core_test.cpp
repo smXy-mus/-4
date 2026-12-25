@@ -20,6 +20,9 @@ int main() {
     assert(supported_url(torrent_job));
     assert(is_torrent_job_url(torrent_job));
     assert(torrent_job_info_hash(torrent_job) == "0123456789abcdef0123456789abcdef01234567");
+    const std::string uppercase_torrent_job = "torrent://0123456789ABCDEF0123456789ABCDEF01234567";
+    assert(is_torrent_job_url(uppercase_torrent_job));
+    assert(torrent_job_info_hash(uppercase_torrent_job) == "0123456789abcdef0123456789abcdef01234567");
     assert(!supported_url("torrent://0123456789abcdef0123456789abcdef0123456g"));
     assert(!is_torrent_job_url("torrent://0123456789abcdef0123456789abcdef01234567/extra"));
     Queue same_named_torrents;
