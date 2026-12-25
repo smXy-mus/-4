@@ -20,8 +20,21 @@ int main(){
     assert(!hub::parse_torrent_metainfo(bad,meta,&error));
     std::string unsafe="d4:infod6:lengthi4e4:name3:../12:piece lengthi4e6:pieces20:"+hash+"ee";
     assert(!hub::parse_torrent_metainfo(bytes(unsafe),meta,&error));
-    std::string multi="d4:infod5:fileslee";
-    assert(!hub::parse_torrent_metainfo(bytes(multi),meta,&error));
+    std::string multi_info="d5:filesld6:lengthi2e4:pathl1:aee"
+        "d6:lengthi2e4:pathl1:bee"
+        "4:name4:root12:piece lengthi4e6:pieces20:"+hash+"e";
+    std::string multi="d4:info"+multi_info+"e";
+    assert(hub::parse_torrent_metainfo(bytes(multi),meta,&error));
+    assert(meta.name=="root" && meta.total_size==4 && meta.files.size()==2);
+    assert(meta.files[0].path=="a" && meta.files[0].length==2);
+    assert(meta.files[1].path=="b" && meta.files[1].length==2);
+    std::string unsafe_multi_info="d5:filesld6:lengthi2e4:pathl3:..ee"
+        "4:name4:root12:piece lengthi4e6:pieces20:"+hash+"e";
+    assert(!hub::parse_torrent_metainfo(bytes("d4:info"+unsafe_multi_info+"e"),meta,&error));
+    std::string collision_info="d5:filesld6:lengthi1e4:pathl1:aee"
+        "d6:lengthi1e4:pathl1:a1:bee"
+        "4:name4:root12:piece lengthi2e6:pieces20:"+hash+"e";
+    assert(!hub::parse_torrent_metainfo(bytes("d4:info"+collision_info+"e"),meta,&error));
     std::vector<std::uint8_t> huge(2u*1024u*1024u+1u,'x');
     assert(!hub::parse_torrent_metainfo(huge,meta,&error));
 }
