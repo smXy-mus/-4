@@ -1,47 +1,55 @@
-# PS4 build investigation
+# PS4 build
 
-Target: PS4 firmware 14.05 with GoldHEN. No console test has been performed.
+Target: PS4 firmware 14.05 with GoldHEN. A successful host build is not proof of console compatibility.
 
-## Pinned toolchain baseline
+## Pinned toolchain
 
-The current official OpenOrbis release checked for this project is **v0.5.4**, asset `toolchain-llvm-18.tar.gz`:
-https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tag/v0.5.4
+- OpenOrbis release: [v0.5.4](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tag/v0.5.4)
+- Archive: `toolchain-llvm-18.tar.gz`
+- SHA-256: `3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526`
+- Target triple: `x86_64-pc-freebsd12-elf`
+- SDL2 and PS4 system link flags follow the official OpenOrbis `samples/SDL2/Makefile`.
 
-Asset SHA-256 (from the GitHub release metadata):
-`3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526`
+The release metadata publishes the archive digest; CI verifies it before extraction. Do not silently substitute a moving toolchain branch or an unverified archive.
 
-Use the release archive rather than an arbitrary checkout of the moving `master` branch. Record the archive hash and the host clang/clang++/lld versions in the build log. The toolchain README documents the `OO_PS4_TOOLCHAIN` environment variable and the required LLVM linker/compiler tools:
-https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain
+## Build on Linux
 
-## Official sample-first gate
+Install host tools (Ubuntu 24.04):
 
-Before adapting Game Hub, build the unmodified official SDL2 sample on the host:
+```sh
+sudo apt-get update
+sudo apt-get install clang-18 lld-18 make libicu-dev
+```
 
-- Sample source and Makefile: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/tree/master/samples/SDL2
-- The sample Makefile targets `x86_64-pc-freebsd12-elf`, uses the toolchain sysroot and C++ headers, links `-lSDL2` and PS4 system libraries, then runs the ELF/package tools.
-- Set `OO_PS4_TOOLCHAIN` to the extracted toolchain root and follow the sample's Linux Makefile from its sample directory.
-- Do not copy the sample's package identity into Game Hub; use a unique homebrew title ID and content ID.
+Extract the official release so that `link.x`, `include/`, `lib/` and `bin/linux/` are at the toolchain root, then:
 
-The official sample Makefile is the reference for the PS4 SDL2 compile/link flags. The desktop CMake target in this repository is only a host prototype and is not a PS4 package build.
+```sh
+export OO_PS4_TOOLCHAIN="$HOME/opt/openorbis"
+make ps4
+```
 
-## Gates
+Expected outputs on a successful build:
 
-1. Pin and verify the v0.5.4 release archive and matching host LLVM tools.
-2. Build the unmodified official hello/SDL sample on Linux or WSL before adapting it.
-3. Build a minimal Game Hub package using the official sample's toolchain and packaging flow.
-4. Test launch and DualShock 4 input on the console.
-5. Identify the actual writable app-data path; test file write/read and queue persistence.
-6. Test TCP/HTTP against a controlled LAN endpoint and verify a downloaded test file by size and SHA-256.
-7. Only after these pass, port the torrent engine and test with project-owned or otherwise authorized sample content.
+- `build/ps4/hub.elf` — PS4-target ELF.
+- `eboot.bin` — converted Orbis executable.
+- `IV0000-HUBS00001_00-PS4GAMEHUB000001.pkg` — installable package candidate.
 
-## Package and console notes
+The Makefile builds the existing SDL2 interface and core model. It stages the official sample's `right.sprx`, `libc.prx`, and `libSceFios2.prx`; the icon is generated from the repository's base64 PNG source. The generated package is a development artifact, not a claim of tested firmware compatibility.
 
-OpenOrbis packaging requires the generated `eboot.bin` plus package metadata and required system files. Follow the sample's `Makefile` and package layout rather than inventing a GP4 layout. The official SDL2 sample includes `sce_sys` metadata and module files; check the selected v0.5.4 archive for the exact contents expected by that release.
+## CI
 
-Install and launch testing is a separate gate from a successful host build. Record the console firmware, GoldHEN version, package build commit, exact error text and result for every test. Do not mark firmware compatibility or writable paths as verified until tested on the target.
+The `PS4 OpenOrbis package` workflow downloads the pinned release, verifies SHA-256, compiles the PS4 target, packages it, and uploads the PKG/ELF outputs as an Actions artifact. It is separate from the desktop SDL/core test workflow.
 
-## References
+## Current limitations
 
-- OpenOrbis releases: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases
-- Official SDL2 sample: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/tree/master/samples/SDL2
-- Official homebrew packaging guide: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/docs/MD/Building%20Homebrew.md
+- The package has not yet been installed or launched on a physical PS4.
+- The SDL2 port in the toolchain archive must be present for the PS4 compile/link to succeed.
+- The current SDL prototype still uses a demo catalog and does not perform HTTP or BitTorrent transfers.
+- The queue snapshot path is still a prototype path; the writable PS4 app-data location must be confirmed on-console before persistence is considered supported.
+- No automated deployment to a console is performed by CI.
+
+## Official references
+
+- [OpenOrbis v0.5.4 release](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tag/v0.5.4)
+- [Official SDL2 sample Makefile](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/samples/SDL2/Makefile)
+- [OpenOrbis homebrew packaging guide](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/docs/MD/Building%20Homebrew.md)
