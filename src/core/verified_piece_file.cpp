@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <limits>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <algorithm>
 
