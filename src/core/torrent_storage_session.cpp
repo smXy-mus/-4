@@ -39,10 +39,7 @@ bool TorrentStorageSession::create_multi(const std::string& root_directory,
     if (resume_path.empty() || !multi_payload_.create(root_directory, meta)) return false;
     meta_ = meta;
     resume_path_ = resume_path;
-    if (!multi_payload_.recheck(meta_, verified_bits_)) {
-        close();
-        return false;
-    }
+    verified_bits_.assign((meta_.piece_hashes.size() / 20u + 7u) / 8u, 0);
     return true;
 }
 
