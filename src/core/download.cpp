@@ -11,8 +11,62 @@ bool safe_filename(const std::string& n) {
         if (c < 32 || c == 127 || c == '/' || c == '\\' || c == ':') return false;
     return true;
 }
-bool supported_url(const std::string& u) {
+bool supported_http_url(const std::string& u) {
     for (unsigned char c : u) if (c <= 32 || c == 127) return false;
+    std::size_t pos;
+    if (u.rfind("https://", 0) == 0) pos = 8;
+    else if (u.rfind("http://", 0) == 0) pos = 7;
+    else return false;
+    const auto end = u.find_first_of("/?#", pos);
+    const std::string authority = u.substr(pos, end == std::string::npos ? end : end - pos);
+    if (authority.empty() || authority.find('@') != std::string::npos ||
+        u.find(static_cast<char>(92), pos) != std::string::npos) return false;
+    std::string host, port;
+    if (authority[0] == '[') {
+        const auto close = authority.find(']');
+        if (close == std::string::npos) return false;
+        host = authority.substr(1, close - 1);
+        if (host.empty() || host.find(':') == std::string::npos) return false;
+        for (unsigned char c : host)
+            if (!std::isxdigit(c) && c != ':' && c != '.') return false;
+        if (close + 1 < authority.size()) {
+            if (authority[close + 1] != ':') return false;
+            port = authority.substr(close + 2);
+        }
+    } else {
+        const auto colon = authority.rfind(':');
+        if (colon != std::string::npos) {
+            if (authority.find(':') != colon) return false;
+            host = authority.substr(0, colon);
+            port = authority.substr(colon + 1);
+        } else host = authority;
+        if (host.empty() || host.front() == '.' || host.back() == '.') return false;
+        std::size_t label_start = 0;
+        while (label_start < host.size()) {
+            const auto dot = host.find('.', label_start);
+            const auto label_end = dot == std::string::npos ? host.size() : dot;
+            if (label_end == label_start || host[label_start] == '-' || host[label_end - 1] == '-') return false;
+            for (std::size_t i = label_start; i < label_end; ++i) {
+                const unsigned char c = static_cast<unsigned char>(host[i]);
+                if (!std::isalnum(c) && c != '-') return false;
+            }
+            if (dot == std::string::npos) break;
+            label_start = dot + 1;
+        }
+    }
+    if (!port.empty()) {
+        unsigned value = 0;
+        for (unsigned char c : port) {
+            if (!std::isdigit(c)) return false;
+            value = value * 10u + static_cast<unsigned>(c - '0');
+            if (value > 65535u) return false;
+        }
+        if (value == 0) return false;
+    } else if ((!authority.empty() && authority.back() == ':') ||
+               (authority[0] == '[' && authority.find("]:") != std::string::npos)) return false;
+    return true;
+}
+bool supported_url(const std::string& u) {
     const std::string prefix = "magnet:?xt=urn:btih:";
     if (u.rfind(prefix, 0) == 0) {
         const auto end = u.find('&', prefix.size());
@@ -26,13 +80,7 @@ bool supported_url(const std::string& u) {
             });
         return false;
     }
-    std::size_t pos;
-    if (u.rfind("https://", 0) == 0) pos = 8;
-    else if (u.rfind("http://", 0) == 0) pos = 7;
-    else return false;
-    auto end = u.find_first_of("/?#", pos);
-    if (end == std::string::npos) end = u.size();
-    return end > pos && u.find('@', pos) >= end && u.find(static_cast<char>(92), pos) == std::string::npos;
+    return supported_http_url(u);
 }
 Download* Queue::find(const std::string& id) {
     auto it = std::find_if(items_.begin(), items_.end(), [&](const Download& d) { return d.id == id; });
