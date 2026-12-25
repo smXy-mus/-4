@@ -14,6 +14,7 @@ struct Download {
     State state = State::queued;
 };
 bool safe_filename(const std::string& name);
+bool supported_http_url(const std::string& url);
 bool supported_url(const std::string& url);
 class Queue {
 public:
