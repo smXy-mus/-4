@@ -41,4 +41,23 @@ int main() {
     assert(q.remove("2"));
     assert(!q.remove("2"));
     assert(q.remove("1"));
+
+    Queue portable_names;
+    assert(portable_names.add({"a","https://example.org/a","Game.pkg"}));
+    assert(!portable_names.add({"b","https://example.org/b","game.PKG"}));
+    assert(!portable_names.add({std::string("bad") + static_cast<char>(10),
+                                "https://example.org/c","other.pkg"}));
+
+    Queue bounded;
+    for (int i = 0; i < 256; ++i) {
+        const auto id = "item-" + std::to_string(i);
+        const auto name = "item-" + std::to_string(i) + ".pkg";
+        assert(bounded.add({id,"https://example.org/" + name,name}));
+    }
+    assert(!bounded.add({"overflow","https://example.org/overflow.pkg","overflow.pkg"}));
+    auto invalid_snapshot = bounded.items();
+    invalid_snapshot.push_back({"overflow","https://example.org/overflow.pkg","overflow.pkg"});
+    Queue restored;
+    assert(!restored.restore(invalid_snapshot));
+    assert(restored.items().empty());
 }
