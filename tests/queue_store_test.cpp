@@ -54,6 +54,13 @@ int main() {
     invalid=valid_record;
     invalid[0]="id-b";
     rejected_without_mutation(make_snapshot({valid_record,invalid})); // Duplicate filename.
+    invalid=valid_record;
+    invalid[0]="id-c";
+    invalid[2]="A.PKG";
+    rejected_without_mutation(make_snapshot({valid_record,invalid})); // Case-insensitive filename collision.
+    invalid=valid_record;
+    invalid[0]=std::string("id") + static_cast<char>(10);
+    rejected_without_mutation(make_snapshot({invalid})); // Control byte in ID.
     rejected_without_mutation("HUBQ1\n1\n4\nid"); // Truncated field.
 
     auto invalid_restore = restored.items();
