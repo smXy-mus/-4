@@ -27,4 +27,7 @@ int main() {
     assert(q.finish("2"));
     assert(q.items()[1].total == 12);
     assert(!q.fail("2"));
+    assert(q.remove("2"));
+    assert(!q.remove("2"));
+    assert(q.remove("1"));
 }
