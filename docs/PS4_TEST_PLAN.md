@@ -24,11 +24,13 @@ Record the exact error text and whether the console returns to the home screen. 
 
 ## Gate B — DualShock 4 input
 
-- [ ] D-pad moves the selected row exactly one item per press.
-- [ ] Cross activates the selected action.
-- [ ] Circle returns/exits according to the agreed UI mapping.
+- [ ] D-pad moves the selected row exactly one item per press (OpenOrbis SDL-PS4 exposes it as hat 0).
+- [ ] Cross activates the selected action (SDL joystick button 0).
+- [ ] Circle exits the prototype cleanly (button 1).
+- [ ] Square removes the selected inactive queue row (button 2).
+- [ ] L1/R1 switch focus between catalog and queue (buttons 4/5).
 - [ ] Options opens settings when implemented.
-- [ ] Left/right changes tabs or focus without losing the selection.
+- [ ] Controller disconnect/reconnect does not crash the app.
 - [ ] Controller disconnect/reconnect does not crash the app.
 - [ ] No input repeats uncontrollably; analog stick dead zone is usable if analog navigation is enabled.
 
