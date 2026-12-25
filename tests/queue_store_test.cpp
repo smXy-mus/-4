@@ -20,11 +20,11 @@ int main() {
 
     auto encode_field=[](std::string& out, const std::string& value) {
         out += std::to_string(value.size());
-        out.push_back('\\n');
+        out.push_back('\n');
         out += value;
     };
     auto make_snapshot=[&](const std::vector<std::vector<std::string>>& records) {
-        std::string out="HUBQ1\\n"+std::to_string(records.size())+"\\n";
+        std::string out="HUBQ1\n"+std::to_string(records.size())+"\n";
         for (const auto& record : records)
             for (const auto& value : record) encode_field(out,value);
         return out;
@@ -37,9 +37,9 @@ int main() {
         assert(hub::serialize_queue(restored)==before);
     };
 
-    assert(!hub::deserialize_queue("HUBQ9\\n",restored));
+    assert(!hub::deserialize_queue("HUBQ9\n",restored));
     rejected_without_mutation(saved+"garbage");
-    rejected_without_mutation("HUBQ1\\n10001\\n");
+    rejected_without_mutation("HUBQ1\n10001\n");
     auto invalid=valid_record;
     invalid[5]="5"; // Unknown queue state.
     rejected_without_mutation(make_snapshot({invalid}));
@@ -54,7 +54,7 @@ int main() {
     invalid=valid_record;
     invalid[0]="id-b";
     rejected_without_mutation(make_snapshot({valid_record,invalid})); // Duplicate filename.
-    rejected_without_mutation("HUBQ1\\n1\\n4\\nid"); // Truncated field.
+    rejected_without_mutation("HUBQ1\n1\n4\nid"); // Truncated field.
 
     auto invalid_restore = restored.items();
     invalid_restore.push_back({"", "https://example.org/x", "x.pkg"});
