@@ -36,7 +36,7 @@ PS4_OBJECTS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(PS4_SOURCES))
 
 PS4_CFLAGS  := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
                -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include \
-               -I$(SDL2_INCLUDE_DIR) -D_POSIX_C_SOURCE=200809L \
+               -I$(SDL2_INCLUDE_DIR) -D_POSIX_C_SOURCE=200809L -DPS4=1 \
                -Isrc/app -Isrc/core
 PS4_CXXFLAGS:= $(PS4_CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1
 PS4_LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
