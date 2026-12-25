@@ -44,7 +44,10 @@ hub::CatalogSource source{
     "https://my-site.example/api/catalog-v1.json"
 };
 
-hub::CatalogFetch fetch = [](const std::string& url, std::size_t max_bytes, std::string& body) {\n    // Stream HTTPS response into body; abort before appending beyond max_bytes.\n    return platform_https_get(url, max_bytes, body);\n};
+hub::CatalogFetch fetch = [](const std::string& url, std::size_t max_bytes, std::string& body) {
+    // Stream HTTPS response into body; abort before appending beyond max_bytes.
+    return platform_https_get(url, max_bytes, body);
+};
 hub::Catalog catalog;
 hub::CatalogRefreshError error;
 if (!hub::refresh_catalog_from_source(source, fetch, catalog, &error)) {
