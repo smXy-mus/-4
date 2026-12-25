@@ -18,6 +18,10 @@ int main() {
     assert(!hub::deserialize_queue(saved+"garbage",restored));
     assert(hub::serialize_queue(restored)==before);
     assert(!hub::deserialize_queue("HUBQ1\n10001\n",restored));
+    auto invalid = restored.items();
+    invalid.push_back({"", "https://example.org/x", "x.pkg"});
+    assert(!restored.restore(invalid));
+    assert(restored.items().empty());
     hub::Queue empty;
     assert(hub::deserialize_queue(hub::serialize_queue(empty),restored));
     assert(restored.items().empty());
