@@ -12,9 +12,9 @@
 #endif
 
 int main(int argc, char** argv) {
+    bool save_directory_ready = true;
 #if defined(__ORBIS__) || defined(PS4)
     const std::string queue_path = argc > 1 ? argv[1] : "/data/ps4-game-hub/queue.snapshot";
-    bool save_directory_ready = true;
     if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST)
         save_directory_ready = false;
     struct stat save_dir_info {};
