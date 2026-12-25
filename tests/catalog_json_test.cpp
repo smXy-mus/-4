@@ -7,8 +7,8 @@ int main() {
     const std::string valid = R"json({
       "schema_version": 1,
       "games": [
-        {"id":"homebrew-demo","title":"Homebrew Demo","description":"A \\"safe\\" test","cover_url":"","download_url":"https://example.org/demo.pkg","kind":"homebrew"},
-        {"id":"ps4-demo","title":"Pripyat \\u041f\\u0440\\u043e\\u0431\\u0430","download_url":"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","kind":"ps4"}
+        {"id":"homebrew-demo","title":"Homebrew Demo","description":"A \"safe\" test","cover_url":"","download_url":"https://example.org/demo.pkg","kind":"homebrew"},
+        {"id":"ps4-demo","title":"Pripyat \u041f\u0440\u043e\u0431\u0430","download_url":"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","kind":"ps4"}
       ]
     })json";
     assert(hub::parse_catalog_json(valid, catalog));
