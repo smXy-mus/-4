@@ -147,7 +147,7 @@ void Ps4TorrentEngine::process_job(const Download& job, Ps4TorrentDownloadWorker
     const std::string metainfo_path = metainfo_directory_ + "/" + hash + ".torrent";
     TorrentMeta meta;
     if (!load_torrent_metainfo_file(metainfo_path, meta, nullptr) || meta.info_hash_hex != hash ||
-        meta.total_size == 0 || meta.piece_hashes.empty() ||
+        meta.total_size == 0 || meta.piece_hashes.empty() || meta.announce_urls.empty() ||
         (job.total != 0 && job.total != meta.total_size) || job.received > meta.total_size) {
         fail_job(job.id);
         return;
