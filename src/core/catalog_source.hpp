@@ -1,4 +1,6 @@
 #pragma once
+#include "catalog.hpp"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -14,8 +16,7 @@ struct CatalogSource {
     bool enabled = true;
 };
 
-// Registry is a configuration model only. It does not fetch remote content.
-// A source becomes pinned only after the user verifies and pins its publisher key.
+// Registry is configuration only; it does not open sockets.
 bool valid_catalog_source(const CatalogSource& source);
 class CatalogSourceRegistry {
 public:
@@ -26,4 +27,24 @@ public:
 private:
     std::vector<CatalogSource> sources_;
 };
+
+// The platform layer supplies HTTPS GET. The callback must enforce TLS
+// certificate validation, redirect policy, timeout and a bounded response.
+using CatalogFetch = std::function<bool(const std::string& url, std::string& body)>;
+enum class CatalogRefreshError {
+    none,
+    source_disabled,
+    invalid_source,
+    unsupported_format,
+    transport_failed,
+    response_too_large,
+    invalid_catalog
+};
+
+// Fetches and parses one source. The visible catalog is changed only after
+// the entire response passes the v1 parser and catalog validation.
+bool refresh_catalog_from_source(const CatalogSource& source,
+                                 const CatalogFetch& fetch,
+                                 Catalog& destination,
+                                 CatalogRefreshError* error = nullptr);
 }
