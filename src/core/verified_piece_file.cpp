@@ -26,7 +26,16 @@ bool VerifiedPieceFile::open(const std::string& directory, const TorrentMeta& me
     std::string base = directory;
     if (base.back() != '/') base.push_back('/');
     const std::string target = base + meta.name;
-    const int fd = ::open(target.c_str(), O_CREAT | O_TRUNC | O_RDWR, 0600);
+    // A new torrent must never silently truncate an existing file or follow
+    // a symlink planted at the target path. Existing downloads use open_existing().
+    int flags = O_CREAT | O_EXCL | O_RDWR;
+#ifdef O_NOFOLLOW
+    flags |= O_NOFOLLOW;
+#endif
+#ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+#endif
+    const int fd = ::open(target.c_str(), flags, 0600);
     if (fd < 0) return false;
     if (::ftruncate(fd, static_cast<off_t>(meta.total_size)) != 0) {
         ::close(fd);
