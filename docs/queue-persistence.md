@@ -17,7 +17,7 @@ limit is checked before writing.
 `load_queue_file(path, queue)` rejects missing, unreadable, malformed, or
 oversized snapshots. The 2 MiB file limit is checked while reading.
 Deserialization validates all entries before committing them, so a failed load
-leaves the in-memory queue unchanged. In-flight entries are restored as queued;
+leaves the in-memory queue unchanged. If a snapshot already exists but fails to load, the SDL app blocks automatic writes for that session rather than replacing potentially recoverable data. In-flight entries are restored as queued;
 this does not claim that a network transfer has resumed.
 
 The SDL app restores the snapshot at startup and saves after queue mutations
