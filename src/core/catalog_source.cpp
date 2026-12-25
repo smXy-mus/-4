@@ -84,7 +84,7 @@ bool refresh_catalog_from_source(const CatalogSource& source,
         return false;
     }
     std::string body;
-    if (!fetch(source.endpoint, body)) {
+    if (!fetch(source.endpoint, kMaxCatalogResponseBytes, body)) {
         set_error(error, CatalogRefreshError::transport_failed);
         return false;
     }
