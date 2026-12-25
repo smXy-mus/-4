@@ -40,6 +40,11 @@ int main(int, char**) {
         if (d.state==hub::State::paused || d.state==hub::State::failed) queue.resume(d.id);
         else queue.pause(d.id);
     };
+    auto erase_selected = [&]() {
+        if (!queue_focus || queue_index>=queue.items().size()) return;
+        const auto id=queue.items()[queue_index].id;
+        if (queue.remove(id) && queue_index>=queue.items().size() && queue_index>0) --queue_index;
+    };
     auto switch_focus = [&]() { queue_focus=!queue_focus; };
     auto enqueue = [&]() {
         if (auto* g=browser.selected()) queue.add({g->id,g->download_url,g->id+".pkg"});
@@ -47,7 +52,7 @@ int main(int, char**) {
     auto button = [&](int b) {
         if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) move(-1);
         if (b==SDL_CONTROLLER_BUTTON_DPAD_DOWN) move(1);
-        if (b==SDL_CONTROLLER_BUTTON_A) { if (queue_focus) toggle(); else enqueue(); }
+        if (b==SDL_CONTROLLER_BUTTON_A) { if (queue_focus) toggle(); else enqueue(); }\n        if (b==SDL_CONTROLLER_BUTTON_X) erase_selected();
         if (b==SDL_CONTROLLER_BUTTON_DPAD_LEFT || b==SDL_CONTROLLER_BUTTON_DPAD_RIGHT) switch_focus();
         if (b==SDL_CONTROLLER_BUTTON_B) running=false;
     };
@@ -66,7 +71,7 @@ int main(int, char**) {
             if (e.type==SDL_KEYDOWN && !e.key.repeat) {
                 if (e.key.keysym.sym==SDLK_UP) move(-1);
                 if (e.key.keysym.sym==SDLK_DOWN) move(1);
-                if (e.key.keysym.sym==SDLK_RETURN) { if (queue_focus) toggle(); else enqueue(); }
+                if (e.key.keysym.sym==SDLK_RETURN) { if (queue_focus) toggle(); else enqueue(); }\n                if (e.key.keysym.sym==SDLK_DELETE) erase_selected();
                 if (e.key.keysym.sym==SDLK_LEFT || e.key.keysym.sym==SDLK_RIGHT) switch_focus();
                 if (e.key.keysym.sym==SDLK_ESCAPE) running=false;
             }
@@ -95,7 +100,7 @@ int main(int, char**) {
             SDL_SetRenderDrawColor(r,90,175,125,255);
         }
         SDL_SetRenderDrawColor(r,235,240,248,255);
-        hubui::text(r,80,650,"LEFT RIGHT FOCUS A ADD OR TOGGLE B EXIT",3);
+        hubui::text(r,80,650,"LEFT RIGHT FOCUS A ADD/TOGGLE X REMOVE DELETE BACK",3);
         SDL_RenderPresent(r); SDL_Delay(16);
     }
     if (pad) SDL_GameControllerClose(pad);
