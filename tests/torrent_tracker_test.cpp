@@ -30,5 +30,7 @@ int main() {
 
     assert(!hub::parse_torrent_tracker_response(bytes("d8:intervali0e5:peers0:e"),parsed));
     assert(!hub::parse_torrent_tracker_response(bytes("d8:intervali1800e5:peers5:abcdee"),parsed));
-    assert(!hub::parse_torrent_tracker_response(bytes("d14:failure reason11:deniede"),parsed));
+    assert(!hub::parse_torrent_tracker_response(bytes("d14:failure reason6:deniede"),parsed));
+    assert(!hub::parse_torrent_tracker_response(bytes("d8:intervali01800e5:peers0:e"),parsed));
+    assert(!hub::parse_torrent_tracker_response(bytes("d8:intervali1800e8:intervali1800e5:peers0:e"),parsed));
 }
