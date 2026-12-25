@@ -16,6 +16,9 @@ struct Download {
 bool safe_filename(const std::string& name);
 bool supported_http_url(const std::string& url);
 bool supported_url(const std::string& url);
+// Internal queue reference to an imported v1 torrent, not a network URL.
+bool is_torrent_job_url(const std::string& url);
+std::string torrent_job_info_hash(const std::string& url);
 class Queue {
 public:
     bool add(Download item);
