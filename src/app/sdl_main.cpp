@@ -1,0 +1,74 @@
+#include "browser.hpp"
+#include "download.hpp"
+#include <SDL.h>
+#include <cstdio>
+#include <string>
+
+int main(int, char**) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) return 1;
+    SDL_Window* w = SDL_CreateWindow("PS4 Game Hub", SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED, 1280, 720, SDL_WINDOW_SHOWN);
+    SDL_Renderer* r = w ? SDL_CreateRenderer(w, -1, SDL_RENDERER_ACCELERATED) : nullptr;
+    if (!r) { if (w) SDL_DestroyWindow(w); SDL_Quit(); return 1; }
+    SDL_RenderSetLogicalSize(r, 1280, 720);
+    SDL_GameController* pad = nullptr;
+    auto open_pad = [&]() {
+        if (pad) return;
+        for (int i=0; i<SDL_NumJoysticks(); ++i)
+            if (SDL_IsGameController(i) && (pad=SDL_GameControllerOpen(i))) break;
+    };
+    open_pad();
+    hub::Catalog catalog;
+    catalog.replace({
+        {"demo1","Homebrew demo","","","https://example.org/demo.pkg","homebrew"},
+        {"demo2","PS4 demo","","","https://example.org/demo2.pkg","ps4"}
+    });
+    hub::Browser browser(catalog);
+    hub::Queue queue;
+    bool running=true;
+    auto enqueue = [&]() {
+        if (auto* g=browser.selected()) queue.add({g->id,g->download_url,g->id+".pkg"});
+    };
+    auto button = [&](int b) {
+        if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) browser.up();
+        if (b==SDL_CONTROLLER_BUTTON_DPAD_DOWN) browser.down();
+        if (b==SDL_CONTROLLER_BUTTON_A) enqueue();
+        if (b==SDL_CONTROLLER_BUTTON_B) running=false;
+    };
+    while (running) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type==SDL_QUIT) running=false;
+            if (e.type==SDL_CONTROLLERDEVICEADDED) open_pad();
+            if (e.type==SDL_CONTROLLERDEVICEREMOVED && pad &&
+                SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))==e.cdevice.which) {
+                SDL_GameControllerClose(pad); pad=nullptr; open_pad();
+            }
+            if (e.type==SDL_CONTROLLERBUTTONDOWN && pad &&
+                SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))==e.cbutton.which)
+                button(e.cbutton.button);
+            if (e.type==SDL_KEYDOWN && !e.key.repeat) {
+                if (e.key.keysym.sym==SDLK_UP) browser.up();
+                if (e.key.keysym.sym==SDLK_DOWN) browser.down();
+                if (e.key.keysym.sym==SDLK_RETURN) enqueue();
+                if (e.key.keysym.sym==SDLK_ESCAPE) running=false;
+            }
+        }
+        SDL_SetRenderDrawColor(r,18,22,30,255); SDL_RenderClear(r);
+        const auto& games=browser.games();
+        for (std::size_t i=0;i<games.size();++i) {
+            SDL_Rect row{80,100+int(i)*90,700,70};
+            if (i==browser.index()) SDL_SetRenderDrawColor(r,52,115,180,255);
+            else SDL_SetRenderDrawColor(r,42,49,60,255);
+            SDL_RenderFillRect(r,&row);
+        }
+        // Queue count represented by bars; text rendering is not yet integrated.
+        SDL_SetRenderDrawColor(r,90,175,125,255);
+        for (std::size_t i=0;i<queue.items().size() && i<10;++i) {
+            SDL_Rect bar{850,100+int(i)*40,300,24}; SDL_RenderFillRect(r,&bar);
+        }
+        SDL_RenderPresent(r); SDL_Delay(16);
+    }
+    if (pad) SDL_GameControllerClose(pad);
+    SDL_DestroyRenderer(r); SDL_DestroyWindow(w); SDL_Quit(); return 0;
+}
