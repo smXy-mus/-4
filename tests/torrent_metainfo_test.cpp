@@ -11,7 +11,7 @@ int main(){
     std::string torrent="d4:info"+info+"e";
     hub::TorrentMeta meta; std::string error;
     assert(hub::parse_torrent_metainfo(bytes(torrent),meta,&error));
-    assert(meta.name=="demo.bin" && meta.total_size==4 && meta.piece_length==4);
+    assert(meta.name=="demo.bin" && meta.total_size==4 && meta.piece_length==4 && !meta.multi_file);
     assert(meta.piece_hashes.size()==20 && meta.info_hash_hex=="4e348ea89cf9835c3f7eb450c931d9b3738ae8eb");
     const std::string tracker = "https://tracker.example/announce";
     const std::string tracked_torrent = "d8:announce" + std::to_string(tracker.size()) +
@@ -36,7 +36,7 @@ int main(){
         "e4:name4:root12:piece lengthi4e6:pieces20:"+hash+"e";
     std::string multi="d4:info"+multi_info+"e";
     assert(hub::parse_torrent_metainfo(bytes(multi),meta,&error));
-    assert(meta.name=="root" && meta.total_size==4 && meta.files.size()==2);
+    assert(meta.name=="root" && meta.total_size==4 && meta.files.size()==2 && meta.multi_file);
     assert(meta.files[0].path=="a" && meta.files[0].length==2);
     assert(meta.files[1].path=="b" && meta.files[1].length==2);
     std::string unsafe_multi_info="d5:filesld6:lengthi2e4:pathl2:..ee"
