@@ -44,4 +44,4 @@ Peer availability and throughput are properties of the swarm and network, not gu
 
 ## Current implementation status
 
-As of the current repository state, the queue accepts magnet URI syntax but there is no .torrent parser, tracker client, peer-wire engine, DHT, piece storage, or piece verification. Do not describe the application as a working BitTorrent client until all required gates pass.
+Current implementation status:\n\n- The bounded bencode parser accepts BitTorrent v1 single-file metainfo only.\n- It preserves the exact raw `info` dictionary span and calculates the v1 SHA-1 info-hash.\n- It validates filename safety, total length, piece length, and the expected 20-byte piece-hash count.\n- Multi-file torrents and v2/hybrid torrents are explicitly rejected.\n- This parser does not download data. Tracker announce, peer-wire, piece transfer, piece SHA-1 verification, resume/recheck, and UI integration are still absent.\n\nDo not describe the application as a working BitTorrent client until the remaining implementation gates pass and authorized swarm tests succeed.
