@@ -28,7 +28,7 @@ int main(){
     assert(meta.name=="root" && meta.total_size==4 && meta.files.size()==2);
     assert(meta.files[0].path=="a" && meta.files[0].length==2);
     assert(meta.files[1].path=="b" && meta.files[1].length==2);
-    std::string unsafe_multi_info="d5:filesld6:lengthi2e4:pathl3:..ee"
+    std::string unsafe_multi_info="d5:filesld6:lengthi2e4:pathl2:..ee"
         "4:name4:root12:piece lengthi4e6:pieces20:"+hash+"e";
     assert(!hub::parse_torrent_metainfo(bytes("d4:info"+unsafe_multi_info+"e"),meta,&error));
     std::string collision_info="d5:filesld6:lengthi1e4:pathl1:aee"
