@@ -1,11 +1,9 @@
 #pragma once
 #include "torrent_metainfo.hpp"
-#include <fstream>
 #include <string>
 
 namespace hub {
-// A single-file sink that writes only pieces whose v1 SHA-1 matches metainfo.
-// The destination directory must already exist and be writable.
+// Writes only complete v1 pieces that pass their metainfo SHA-1 check.
 class VerifiedPieceFile {
 public:
     VerifiedPieceFile() = default;
@@ -18,11 +16,11 @@ public:
                      const std::vector<std::uint8_t>& piece);
     bool flush();
     void close();
-    bool is_open() const { return file_.is_open(); }
+    bool is_open() const { return fd_ >= 0; }
     const std::string& path() const { return path_; }
 
 private:
-    std::fstream file_;
+    int fd_ = -1;
     std::string path_;
     std::uint64_t total_size_ = 0;
 };
