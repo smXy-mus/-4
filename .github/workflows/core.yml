@@ -1,10 +1,17 @@
-name: Core tests
+name: Core and SDL tests
 on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-      - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
+      - name: Install SDL2 development package
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libsdl2-dev
+      - name: Configure core and SDL targets
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DHUB_SDL=ON
+      - name: Build all targets
+        run: cmake --build build --parallel
+      - name: Run core tests
+        run: ctest --test-dir build --output-on-failure
