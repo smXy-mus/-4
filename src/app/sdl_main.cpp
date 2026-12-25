@@ -9,7 +9,8 @@
 #include "ps4_catalog_http.hpp"
 #endif
 #include <SDL.h>
-#include <cstdio>\n#include <cstring>
+#include <cstdio>
+#include <cstring>
 #include <fcntl.h>
 #include <string>
 #include <mutex>
