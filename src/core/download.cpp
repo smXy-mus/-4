@@ -6,6 +6,21 @@
 #include <unordered_set>
 
 namespace hub {
+namespace {
+std::string filename_key(const std::string& value) {
+    std::string key = value;
+    for (char& c : key)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return key;
+}
+bool valid_queue_id(const std::string& id) {
+    if (id.empty() || id.size() > 200) return false;
+    for (unsigned char c : id)
+        if (c < 0x20 || c == 0x7f) return false;
+    return true;
+}
+constexpr std::size_t kMaxQueueItems = 256;
+}
 bool safe_filename(const std::string& n) {
     if (n.empty() || n.size() > 200 || n == "." || n == "..") return false;
     for (unsigned char c : n)
@@ -87,12 +102,13 @@ bool supported_url(const std::string& u) {
     return supported_http_url(u);
 }
 bool Queue::restore(std::vector<Download> snapshot) {
+    if (snapshot.size() > kMaxQueueItems) return false;
     std::unordered_set<std::string> ids, names;
     for (auto& d : snapshot) {
-        if (d.id.empty() || d.id.size() > 200 || !safe_filename(d.filename) ||
+        if (!valid_queue_id(d.id) || !safe_filename(d.filename) ||
             !supported_url(d.url) || (d.total && d.received > d.total) ||
             static_cast<unsigned>(d.state) > static_cast<unsigned>(State::failed)) return false;
-        if (!ids.insert(d.id).second || !names.insert(d.filename).second) return false;
+        if (!ids.insert(d.id).second || !names.insert(filename_key(d.filename)).second) return false;
         if (d.state == State::active) d.state = State::queued;
         if (d.state == State::complete && d.total && d.received != d.total) return false;
     }
@@ -104,8 +120,10 @@ Download* Queue::find(const std::string& id) {
     return it == items_.end() ? nullptr : &*it;
 }
 bool Queue::add(Download d) {
-    if (d.id.empty() || d.id.size() > 200 || find(d.id) || !safe_filename(d.filename) || !supported_url(d.url)) return false;
-    for (const auto& x : items_) if (x.filename == d.filename) return false;
+    if (items_.size() >= kMaxQueueItems || !valid_queue_id(d.id) || find(d.id) ||
+        !safe_filename(d.filename) || !supported_url(d.url)) return false;
+    const auto key = filename_key(d.filename);
+    for (const auto& x : items_) if (filename_key(x.filename) == key) return false;
     d.received = 0; d.total = 0; d.state = State::queued;
     items_.push_back(std::move(d)); return true;
 }
