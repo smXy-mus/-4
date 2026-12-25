@@ -9,6 +9,7 @@ Target: PS4 firmware 14.05 with GoldHEN. A successful host build is not proof of
 - SHA-256: `3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526`
 - Target triple: `x86_64-pc-freebsd12-elf`
 - SDL2 and PS4 system link flags follow the official OpenOrbis `samples/SDL2/Makefile`.
+- SDL2 headers are pinned separately to OpenOrbis' SDL-PS4 mirror commit `7774cf3e7d04448c44d569c50d1f9a4532a2efe7`.
 
 The release metadata publishes the archive digest; CI verifies it before extraction. Do not silently substitute a moving toolchain branch or an unverified archive.
 
@@ -25,6 +26,9 @@ Extract the official release so that `link.x`, `include/`, `lib/` and `bin/linux
 
 ```sh
 export OO_PS4_TOOLCHAIN="$HOME/opt/openorbis"
+git clone https://github.com/OpenOrbis/SDL-PS4.git "$HOME/opt/SDL-PS4"
+git -C "$HOME/opt/SDL-PS4" checkout --detach 7774cf3e7d04448c44d569c50d1f9a4532a2efe7
+export SDL2_INCLUDE_DIR="$HOME/opt/SDL-PS4/include"
 make ps4
 ```
 
@@ -34,7 +38,7 @@ Expected outputs on a successful build:
 - `eboot.bin` — converted Orbis executable.
 - `IV0000-HUBS00001_00-PS4GAMEHUB000001.pkg` — installable package candidate.
 
-The Makefile builds the existing SDL2 interface and core model. It stages the official sample's `right.sprx`, `libc.prx`, and `libSceFios2.prx`; the icon is generated from the repository's base64 PNG source. The generated package is a development artifact, not a claim of tested firmware compatibility.
+The Makefile builds the existing SDL2 interface and core model. SDL2 headers are fetched from the pinned OpenOrbis SDL-PS4 mirror commit `7774cf3e7d04448c44d569c50d1f9a4532a2efe7`; the static SDL2 library comes from the pinned toolchain archive. For a local build, clone that exact commit and set `SDL2_INCLUDE_DIR` to its `include/` directory. It stages the official sample's `right.sprx`, `libc.prx`, and `libSceFios2.prx`; the icon is generated from the repository's base64 PNG source. The generated package is a development artifact, not a claim of tested firmware compatibility.
 
 ## CI
 
