@@ -3,7 +3,7 @@
 int main() {
     hub::Catalog c;
     hub::Game a{"a","Demo Game","","","https://example.org/demo.pkg","ps4"};
-    hub::Game b{"b","Homebrew Demo","","","magnet:?xt=urn:btih:012345","homebrew"};
+    hub::Game b{"b","Homebrew Demo","","","magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","homebrew"};
     assert(c.replace({a,b}));
     assert(c.search("demo").size() == 2);
     assert(c.search("DEMO","homebrew").size() == 1);
