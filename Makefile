@@ -8,18 +8,17 @@ TITLE_ID    := HUBS00001
 CONTENT_ID  := IV0000-HUBS00001_00-PS4GAMEHUB000001
 
 TOOLCHAIN   := $(OO_PS4_TOOLCHAIN)
+SDL2_INCLUDE_DIR ?= $(TOOLCHAIN)/include
 ifeq ($(strip $(TOOLCHAIN)),)
 $(error Set OO_PS4_TOOLCHAIN to the extracted OpenOrbis v0.5.4 toolchain root)
 endif
 
 UNAME_S     := $(shell uname -s)
 ifeq ($(UNAME_S),Linux)
-PS4_CC      ?= clang-18
 PS4_CXX     ?= clang++-18
 PS4_LD      ?= ld.lld-18
 PKG_DIR     := linux
 else ifeq ($(UNAME_S),Darwin)
-PS4_CC      ?= clang
 PS4_CXX     ?= clang++
 PS4_LD      ?= ld.lld
 PKG_DIR     := macos
@@ -37,8 +36,9 @@ PS4_OBJECTS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(PS4_SOURCES))
 
 PS4_CFLAGS  := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
                -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include \
+               -I$(SDL2_INCLUDE_DIR) -D_POSIX_C_SOURCE=200809L \
                -Isrc/app -Isrc/core
-PS4_CXXFLAGS:= $(PS4_CFLAGS) -std=c++17 -isystem $(TOOLCHAIN)/include/c++/v1
+PS4_CXXFLAGS:= $(PS4_CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1
 PS4_LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
                -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceUserService \
                -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule -lSDL2 \
@@ -53,6 +53,9 @@ ps4: $(CONTENT_ID).pkg
 
 check-toolchain:
 	@test -x "$(TOOLCHAIN)/bin/$(PKG_DIR)/create-fself" || (echo "Missing OpenOrbis create-fself tool"; exit 1)
+	@test -x "$(PKGTOOL)" || (echo "Missing OpenOrbis PkgTool.Core"; exit 1)
+	@test -x "$(CREATE_GP4)" || (echo "Missing OpenOrbis create-gp4 tool"; exit 1)
+	@test -f "$(SDL2_INCLUDE_DIR)/SDL.h" || (echo "Missing SDL2 headers; set SDL2_INCLUDE_DIR to the OpenOrbis SDL-PS4 include directory"; exit 1)
 	@test -f "$(TOOLCHAIN)/lib/crt1.o" || (echo "Missing OpenOrbis crt1.o"; exit 1)
 	@test -f "$(TOOLCHAIN)/lib/libSDL2.a" -o -f "$(TOOLCHAIN)/lib/libSDL2.so" || (echo "Missing OpenOrbis SDL2 library in toolchain/lib"; exit 1)
 
