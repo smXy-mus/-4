@@ -58,7 +58,7 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         return false;
     }
     const std::uint64_t left=meta.total_size-verified_bytes;
-    constexpr std::uint16_t kAnnouncePort=6881; // outgoing-only v1 worker for now
+    constexpr std::uint16_t kAnnouncePort=0; // zero advertises that this client has no inbound listener yet
     std::size_t trackers_tried=0;
     for(const auto& tracker:meta.announce_urls) {
         if(trackers_tried++>=8u) break;
