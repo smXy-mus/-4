@@ -14,11 +14,11 @@ int main() {
     assert(!c.replace({long_title}));
     auto long_description = a; long_description.description = std::string(4097, 'd');
     assert(!c.replace({long_description}));
-    auto control_id = a; control_id.id = std::string("bad\\x00id", 6);
+    auto control_id = a; control_id.id = std::string("bad") + static_cast<char>(0) + "id";
     assert(!c.replace({control_id}));
-    auto control_title = a; control_title.title = "Bad\\nTitle";
+    auto control_title = a; control_title.title = std::string("Bad") + static_cast<char>(10) + "Title";
     assert(!c.replace({control_title}));
-    auto delete_title = a; delete_title.title = std::string("Bad\\x7fTitle", 9);
+    auto delete_title = a; delete_title.title = std::string("Bad") + static_cast<char>(127) + "Title";
     assert(!c.replace({delete_title}));
     assert(c.items().size() == 2);
     b.download_url = "file:///tmp/x";
