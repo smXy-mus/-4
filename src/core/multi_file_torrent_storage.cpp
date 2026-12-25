@@ -19,7 +19,9 @@ bool valid_layout(const TorrentMeta& meta) {
         meta.piece_hashes.empty() || meta.piece_hashes.size() % 20u != 0) return false;
     std::uint64_t total = 0;
     for (const auto& file : meta.files) {
-        if (file.path.empty() || file.length > std::numeric_limits<std::uint64_t>::max() - total)
+        if (file.path.empty() || file.path.front() == '/' || file.path.back() == '/' ||
+            file.path.find("//") != std::string::npos ||
+            file.length > std::numeric_limits<std::uint64_t>::max() - total)
             return false;
         total += file.length;
         std::size_t start = 0;
