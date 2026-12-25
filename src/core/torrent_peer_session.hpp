@@ -36,6 +36,7 @@ public:
     bool ready() const { return ready_; }
     bool choked() const { return remote_choking_; }
     std::size_t outstanding_requests() const { return outstanding_.size(); }
+    std::size_t buffered_bytes() const { return decoder_.buffered_bytes(); }
 
 private:
     struct Request { std::uint32_t begin = 0; std::uint32_t length = 0; };
