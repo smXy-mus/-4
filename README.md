@@ -6,9 +6,10 @@ Native homebrew catalog and download client planned for PS4 firmware 14.05 with 
 
 - **PS4-target compilation and PKG packaging pass in GitHub Actions** using the pinned OpenOrbis v0.5.4 toolchain.
 - The generated PKG is a development candidate. It has **not** yet been installed or launched on a physical PS4.
-- The core now parses a strict, versioned JSON catalog (schema v1) with bounds, Unicode escape handling and atomic replacement; the SDL screen parses a bundled placeholder catalog through this parser, but external file/remote source loading is not wired yet.
+- The core parses a strict, versioned JSON catalog (schema v1) with bounds, Unicode escape handling and atomic replacement; the SDL screen parses a bundled placeholder catalog through this parser, but external file/remote source loading is not wired yet.
 - The current UI contains a demo catalog and queue model with queue snapshot persistence.
-- HTTP(S) and BitTorrent transfer engines, live catalog adapters, and the local library are not implemented yet.
+- HTTP(S) and BitTorrent transfer engines, live catalog adapters, and the local library are not implemented yet. Magnet URI syntax validation is not a torrent engine.
+- BitTorrent security, source trust levels, and implementation acceptance gates are documented in [TORRENT_SECURITY.md](docs/TORRENT_SECURITY.md). Piece hashes can detect corrupted transfers; they cannot prove downloaded content is malware-free.
 
 See the [roadmap](docs/ROADMAP.md), [catalog format](docs/catalog.md), [PS4 build guide](docs/BUILD_PS4.md), and [console test plan](docs/PS4_TEST_PLAN.md).
 
