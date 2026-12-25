@@ -19,7 +19,10 @@ bool map_torrent_piece_files(const TorrentMeta& meta, std::size_t piece_index,
     if (sum != meta.total_size) return false;
 
     const std::size_t piece_count = meta.piece_hashes.size() / 20u;
-    if (piece_index >= piece_count ||
+    const std::uint64_t expected_piece_count =
+        meta.total_size / meta.piece_length +
+        ((meta.total_size % meta.piece_length) != 0u ? 1u : 0u);
+    if (expected_piece_count != piece_count || piece_index >= piece_count ||
         piece_index > std::numeric_limits<std::uint64_t>::max() / meta.piece_length)
         return false;
 
