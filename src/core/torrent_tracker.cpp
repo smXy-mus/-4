@@ -43,19 +43,24 @@ public:
             } else if (key == "failure reason") {
                 if (!string(out.failure_reason) || out.failure_reason.size() > 1024u) return false;
             } else if (key == "peers") {
-                std::string compact;
-                if (!string(compact) || compact.size() % 6u != 0 ||
-                    compact.size() / 6u > kMaxPeers) return false;
                 out.peers.clear();
-                for (std::size_t i = 0; i < compact.size(); i += 6u) {
-                    TorrentTrackerPeer peer;
-                    for (std::size_t b = 0; b < 4; ++b)
-                        peer.address[b] = static_cast<std::uint8_t>(compact[i + b]);
-                    peer.port = static_cast<std::uint16_t>(
-                        (static_cast<unsigned char>(compact[i + 4]) << 8) |
-                         static_cast<unsigned char>(compact[i + 5]));
-                    if (peer.port == 0) return false;
-                    out.peers.push_back(peer);
+                if (peek() >= '0' && peek() <= '9') {
+                    // BEP 3 compact IPv4 peer list.
+                    std::string compact;
+                    if (!string(compact) || compact.size() % 6u != 0 ||
+                        compact.size() / 6u > kMaxPeers) return false;
+                    for (std::size_t i = 0; i < compact.size(); i += 6u) {
+                        TorrentTrackerPeer peer;
+                        for (std::size_t b = 0; b < 4; ++b)
+                            peer.address[b] = static_cast<std::uint8_t>(compact[i + b]);
+                        peer.port = static_cast<std::uint16_t>(
+                            (static_cast<unsigned char>(compact[i + 4]) << 8) |
+                             static_cast<unsigned char>(compact[i + 5]));
+                        if (peer.port == 0) return false;
+                        out.peers.push_back(peer);
+                    }
+                } else if (!peer_dictionary_list(out.peers)) {
+                    return false;
                 }
                 got_peers = true;
             } else {
@@ -66,6 +71,59 @@ public:
         return out.failure_reason.empty() && out.interval >= 1u;
     }
 private:
+    bool parse_ipv4(const std::string& text, std::array<std::uint8_t,4>& address) {
+        std::size_t pos = 0;
+        for (std::size_t part = 0; part < 4; ++part) {
+            if (pos >= text.size()) return false;
+            unsigned value = 0;
+            std::size_t digits = 0;
+            while (pos < text.size() && text[pos] >= '0' && text[pos] <= '9') {
+                value = value * 10u + static_cast<unsigned>(text[pos++] - '0');
+                if (++digits > 3u || value > 255u) return false;
+            }
+            if (digits == 0) return false;
+            address[part] = static_cast<std::uint8_t>(value);
+            if (part != 3) {
+                if (pos >= text.size() || text[pos++] != '.') return false;
+            }
+        }
+        return pos == text.size();
+    }
+    bool peer_dictionary_list(std::vector<TorrentTrackerPeer>& peers) {
+        if (!take('l')) return false;
+        while (peek() != 'e') {
+            if (pos_ >= data_.size() || peers.size() >= kMaxPeers || ++nodes_ > 4096u)
+                return false;
+            if (!take('d')) return false;
+            std::unordered_set<std::string> keys;
+            std::string ip;
+            std::uint64_t port = 0;
+            bool got_ip = false, got_port = false;
+            while (peek() != 'e') {
+                std::string key;
+                if (pos_ >= data_.size() || !string(key) || !keys.insert(key).second)
+                    return false;
+                if (key == "ip") {
+                    if (!string(ip) || ip.size() > 64u) return false;
+                    got_ip = true;
+                } else if (key == "port") {
+                    if (!integer(port) || port == 0 || port > 65535u) return false;
+                    got_port = true;
+                } else if (key == "peer id") {
+                    std::string ignored;
+                    if (!string(ignored) || ignored.size() != 20u) return false;
+                } else if (!skip(0)) {
+                    return false;
+                }
+            }
+            if (!take('e') || !got_ip || !got_port) return false;
+            TorrentTrackerPeer peer;
+            if (!parse_ipv4(ip, peer.address)) continue; // IPv6/hostnames are not supported by this transport.
+            peer.port = static_cast<std::uint16_t>(port);
+            peers.push_back(peer);
+        }
+        return take('e');
+    }
     char peek() const { return pos_ < data_.size() ? static_cast<char>(data_[pos_]) : '\0'; }
     bool take(char c) {
         if (peek() != c) return false;
