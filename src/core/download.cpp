@@ -83,6 +83,20 @@ bool supported_url(const std::string& u) {
     }
     return supported_http_url(u);
 }
+bool Queue::restore(std::vector<Download> snapshot) {
+    std::vector<std::string> ids, names;
+    for (auto& d : snapshot) {
+        if (d.id.empty() || !safe_filename(d.filename) || !supported_url(d.url) ||
+            d.received > d.total && d.total != 0) return false;
+        if (std::find(ids.begin(), ids.end(), d.id) != ids.end() ||
+            std::find(names.begin(), names.end(), d.filename) != names.end()) return false;
+        ids.push_back(d.id); names.push_back(d.filename);
+        if (d.state == State::active) d.state = State::queued;
+        if (d.state == State::complete && d.total && d.received != d.total) return false;
+    }
+    items_ = std::move(snapshot);
+    return true;
+}
 Download* Queue::find(const std::string& id) {
     auto it = std::find_if(items_.begin(), items_.end(), [&](const Download& d) { return d.id == id; });
     return it == items_.end() ? nullptr : &*it;
