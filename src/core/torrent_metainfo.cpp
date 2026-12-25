@@ -158,6 +158,31 @@ bool parse_torrent_metainfo(const std::vector<std::uint8_t>& bytes, TorrentMeta&
     TorrentMeta tmp;
     tmp.name=root_name;
     tmp.piece_length=std::uint32_t(piece_len->integer);
+    auto add_tracker = [&](const std::string& url) {
+        if (!supported_http_url(url)) return true; // UDP and unknown schemes are not supported yet.
+        if (std::find(tmp.announce_urls.begin(), tmp.announce_urls.end(), url) == tmp.announce_urls.end()) {
+            if (tmp.announce_urls.size() >= 32u) return false;
+            tmp.announce_urls.push_back(url);
+        }
+        return true;
+    };
+    if (const Node* announce = get(root, "announce")) {
+        if (announce->type != Node::Type::string ||
+            !add_tracker(std::string(announce->string)))
+            return fail(error, "invalid or excessive announce URL");
+    }
+    if (const Node* announce_list = get(root, "announce-list")) {
+        if (announce_list->type != Node::Type::list || announce_list->list.size() > 32u)
+            return fail(error, "invalid announce-list");
+        for (const Node& tier : announce_list->list) {
+            if (tier.type != Node::Type::list) return fail(error, "invalid announce-list tier");
+            for (const Node& tracker : tier.list) {
+                if (tracker.type != Node::Type::string ||
+                    !add_tracker(std::string(tracker.string)))
+                    return fail(error, "invalid or excessive announce URL");
+            }
+        }
+    }
     std::uint64_t total=0;
     if (files) {
         if (files->type!=Node::Type::list || files->list.empty() || files->list.size()>4096)
