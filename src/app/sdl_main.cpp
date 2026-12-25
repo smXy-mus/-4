@@ -168,22 +168,24 @@ int main(int argc, char** argv) {
     const bool persistence_blocked = snapshot_exists && !restored;
     std::size_t imported_torrents = 0;
     std::string torrent_import_error;
+    bool torrent_queue_save_failed = false;
     if (save_directory_ready && torrent_directories_ready && !persistence_blocked) {
         if (hub::import_torrent_inbox(torrent_inbox_path, torrent_metainfo_path,
                                       queue, imported_torrents, &torrent_import_error) &&
             imported_torrents > 0) {
-            (void)hub::save_queue_file(queue_path, queue);
+            torrent_queue_save_failed = !hub::save_queue_file(queue_path, queue);
         }
     }
-    bool storage_warning = !save_directory_ready || persistence_blocked;
+    bool storage_warning = !save_directory_ready || !torrent_directories_ready || persistence_blocked || torrent_queue_save_failed;
     std::string status_message = persistence_blocked
         ? "SAVE BLOCKED - EXISTING SNAPSHOT INVALID"
-        : (storage_warning ? "SAVE DIRECTORY UNAVAILABLE - CHECK /DATA"
+        : (torrent_queue_save_failed ? "TORRENT IMPORTED - QUEUE SAVE FAILED"
+          : (storage_warning ? "STORAGE DIRECTORY UNAVAILABLE"
           : (!catalog_file_found ? "CATALOG.JSON NOT FOUND"
              : (!catalog_loaded ? "CATALOG.JSON INVALID"
                 : (catalog.items().empty() ? "CATALOG EMPTY"
-                   : "CATALOG LOADED - TORRENT ENGINE PENDING"))));
-    if (imported_torrents > 0)
+                   : "CATALOG LOADED - TORRENT ENGINE PENDING")))));
+    if (imported_torrents > 0 && !torrent_queue_save_failed)
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S) - ENGINE PENDING";
     else if (!torrent_import_error.empty())
         status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
