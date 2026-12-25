@@ -104,7 +104,7 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         return false;
     }
 
-    const std::size_t peer_end=std::min<std::size_t>(peers_.size(),next_peer_+4u);
+    const std::size_t peer_end=std::min<std::size_t>(peers_.size(),next_peer_+1u);
     for(;next_peer_<peer_end;++next_peer_) {
         const auto candidate=peers_[next_peer_];
         Ps4TorrentPeerConnection peer;
@@ -122,7 +122,7 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         const std::size_t max_pumps = std::min<std::size_t>(
             1024u, std::max<std::size_t>(16u, block_count * 2u + 16u));
         const auto peer_deadline = std::chrono::steady_clock::now() +
-            std::chrono::seconds(30);
+            std::chrono::seconds(15);
         for(std::size_t attempt=0;attempt<max_pumps &&
             std::chrono::steady_clock::now()<peer_deadline;++attempt) {
             std::size_t piece_index=static_cast<std::size_t>(-1);
