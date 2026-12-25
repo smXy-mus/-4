@@ -20,7 +20,24 @@ int main() {
 
     const std::string path = "demo.bin";
     std::remove(path.c_str());
+    // Starting a new transfer must not truncate an unrelated existing file.
+    {
+        std::FILE* existing = std::fopen(path.c_str(), "wb");
+        assert(existing != nullptr);
+        assert(std::fwrite("keep", 1, 4, existing) == 4);
+        assert(std::fclose(existing) == 0);
+    }
     hub::VerifiedPieceFile output;
+    assert(!output.open(".", meta));
+    {
+        char preserved[5]{};
+        std::FILE* existing = std::fopen(path.c_str(), "rb");
+        assert(existing != nullptr);
+        assert(std::fread(preserved, 1, 4, existing) == 4);
+        assert(std::fclose(existing) == 0);
+        assert(std::string(preserved, 4) == "keep");
+    }
+    std::remove(path.c_str());
     assert(output.open(".", meta));
     const std::vector<std::uint8_t> good(4, static_cast<std::uint8_t>('x'));
     const std::vector<std::uint8_t> bad(4, static_cast<std::uint8_t>('y'));
