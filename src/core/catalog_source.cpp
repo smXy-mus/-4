@@ -13,8 +13,10 @@ void set_error(CatalogRefreshError* out, CatalogRefreshError value) {
 }
 
 bool valid_catalog_source(const CatalogSource& s) {
-    if (s.id.empty() || s.id.size() > 64 || s.name.empty() || s.name.size() > 128)
-        return false;
+    if (s.id.empty() || s.id.size() > 64 || s.name.empty() || s.name.size() > 128 ||
+        s.endpoint.empty() || s.endpoint.size() > 2048) return false;
+    for (unsigned char c : s.name)
+        if (c < 0x20 || c == 0x7f) return false;
     for (unsigned char c : s.id) {
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
               (c >= '0' && c <= '9') || c == '-' || c == '_')) return false;
