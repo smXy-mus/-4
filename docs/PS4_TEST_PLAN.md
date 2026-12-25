@@ -25,8 +25,8 @@ Record the exact error text and whether the console returns to the home screen. 
 ## Gate B — DualShock 4 input
 
 - [ ] D-pad moves the selected row exactly one item per press (OpenOrbis SDL-PS4 exposes it as hat 0).
-- [ ] Cross activates the selected action (SDL joystick button 0).
-- [ ] Circle returns focus to the catalog/root view without terminating the process (button 1).
+- [ ] Cross on a sample catalog row displays an informational message and does not add a fake download to the queue (SDL joystick button 0).
+- [ ] Circle returns focus to the catalog/root view without terminating the process (button 1); repeat from both catalog and queue focus.
 - [ ] Square removes the selected inactive queue row (button 2).
 - [ ] L1/R1 switch focus between catalog and queue (buttons 4/5).
 - [ ] Options opens settings when implemented.
