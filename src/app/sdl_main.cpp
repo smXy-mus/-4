@@ -282,7 +282,7 @@ int main(int argc, char** argv) {
     bool remote_catalog_failed = false;
     // Optional HTTPS catalog endpoint configured by the user. A user-created local
     // catalog.json wins; the auto-generated empty first-run seed is a placeholder.
-    if ((!catalog_file_found || catalog_seeded) && save_directory_ready) {
+    if (!catalog_file_found || catalog_seeded) {
         const std::string source_path = "/user/data/PS4GameHub/catalog-url.txt";
         int source_fd = ::open(source_path.c_str(), O_RDONLY
 #ifdef O_CLOEXEC
