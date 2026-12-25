@@ -140,7 +140,7 @@ void Ps4TorrentEngine::process_job(const Download& job, Ps4TorrentDownloadWorker
     const std::string resume_path = job_directory + "/resume.dat";
     TorrentStorageSession storage;
     bool opened = false;
-    if (meta.files.size() == 1u) {
+    if (!meta.multi_file) {
         const std::string payload_path = job_directory + "/" + meta.name;
         struct stat payload_info {};
         if (::lstat(payload_path.c_str(), &payload_info) == 0)
