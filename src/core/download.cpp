@@ -11,13 +11,27 @@ bool safe_filename(const std::string& n) {
     return true;
 }
 bool supported_url(const std::string& u) {
-    const auto starts = [&](const char* p) { return u.rfind(p, 0) == 0; };
-    if (starts("magnet:?xt=urn:btih:")) return u.size() > 19;
-    if (!starts("https://") && !starts("http://")) return false;
-    auto pos = u.find("://") + 3;
+    for (unsigned char c : u) if (c <= 32 || c == 127) return false;
+    const std::string prefix = "magnet:?xt=urn:btih:";
+    if (u.rfind(prefix, 0) == 0) {
+        const auto end = u.find('&', prefix.size());
+        const auto hash = u.substr(prefix.size(), end == std::string::npos ? end : end - prefix.size());
+        if (hash.size() == 40)
+            return std::all_of(hash.begin(), hash.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
+        if (hash.size() == 32)
+            return std::all_of(hash.begin(), hash.end(), [](unsigned char c) {
+                c = static_cast<unsigned char>(std::toupper(c));
+                return (c >= 'A' && c <= 'Z') || (c >= '2' && c <= '7');
+            });
+        return false;
+    }
+    std::size_t pos;
+    if (u.rfind("https://", 0) == 0) pos = 8;
+    else if (u.rfind("http://", 0) == 0) pos = 7;
+    else return false;
     auto end = u.find_first_of("/?#", pos);
     if (end == std::string::npos) end = u.size();
-    return end > pos && u.find_first_of(" \t\r\n") == std::string::npos;
+    return end > pos && u.find('@', pos) >= end && u.find('\\\\', pos) == std::string::npos;
 }
 Download* Queue::find(const std::string& id) {
     auto it = std::find_if(items_.begin(), items_.end(), [&](const Download& d) { return d.id == id; });
