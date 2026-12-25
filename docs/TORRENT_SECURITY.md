@@ -52,6 +52,7 @@ Peer availability and throughput are properties of the swarm and network, not gu
 - Multi-file torrents and v2/hybrid torrents are explicitly rejected.
 - Verified-piece storage, positional reads, and full on-disk piece recheck primitives exist.
 - Resume sidecars are bound to torrent identity and layout, with CRC32 corruption detection. Persisted bits are not trusted until disk recheck.
+- `TorrentStorageSession` ties piece acceptance, disk recheck, and atomic resume checkpointing into one local lifecycle. It intentionally has no network discovery or peer transfer.
 - No peer transfer, tracker announce, DHT, network resume orchestration, or torrent UI exists yet.
 
 Do not describe the application as a working BitTorrent client until the remaining implementation gates pass and authorized swarm tests succeed.
