@@ -14,3 +14,13 @@ endif()
 
 add_executable(hub_cli src/app/main.cpp)
 target_link_libraries(hub_cli PRIVATE hub_core)
+
+option(HUB_SDL "Build SDL desktop prototype" OFF)
+if(HUB_SDL)
+  find_package(SDL2 REQUIRED)
+  add_executable(hub_sdl src/app/sdl_main.cpp)
+  target_link_libraries(hub_sdl PRIVATE hub_core SDL2::SDL2)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(hub_sdl PRIVATE SDL2::SDL2main)
+  endif()
+endif()
