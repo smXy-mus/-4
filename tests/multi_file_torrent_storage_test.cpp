@@ -48,6 +48,13 @@ int main() {
     assert(storage.recheck(meta, bits) && bits[0] == 1);
     storage.close();
 
+    // Simulate an interrupted multi-file creation: reuse existing files and
+    // create only the missing payload instead of leaving the job unrecoverable.
+    assert(::unlink((directory + "/nested/second.bin").c_str()) == 0);
+    assert(storage.create(directory, meta));
+    assert(::access((directory + "/nested/second.bin").c_str(), F_OK) == 0);
+    storage.close();
+
     // A symlink in a torrent-controlled directory component must not be followed.
     const std::string outside = directory + "-outside";
     assert(::mkdir(outside.c_str(), 0700) == 0);
