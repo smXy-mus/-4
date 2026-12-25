@@ -31,7 +31,7 @@ CREATE_FSELF:= $(TOOLCHAIN)/bin/$(PKG_DIR)/create-fself
 CREATE_GP4  := $(TOOLCHAIN)/bin/$(PKG_DIR)/create-gp4
 
 BUILD_DIR   := build/ps4
-PS4_SOURCES := src/app/sdl_main.cpp src/core/download.cpp src/core/catalog.cpp src/core/catalog_json.cpp src/core/queue_store.cpp src/core/queue_file.cpp
+PS4_SOURCES := src/app/sdl_main.cpp src/core/download.cpp src/core/catalog.cpp src/core/catalog_json.cpp src/core/catalog_source.cpp src/core/queue_store.cpp src/core/queue_file.cpp
 PS4_OBJECTS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(PS4_SOURCES))
 
 PS4_CFLAGS  := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
