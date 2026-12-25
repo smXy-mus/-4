@@ -32,7 +32,7 @@ CREATE_GP4  := $(TOOLCHAIN)/bin/$(PKG_DIR)/create-gp4
 
 BUILD_DIR   := build/ps4
 # Keep the PS4 target aligned with the host-tested resume/recheck core.
-PS4_SOURCES := src/app/sdl_main.cpp src/core/download.cpp src/core/catalog.cpp src/core/catalog_json.cpp src/core/catalog_source.cpp src/core/torrent_metainfo.cpp src/core/torrent_metainfo_file.cpp src/core/torrent_queue.cpp src/core/torrent_inbox.cpp src/core/torrent_peer_wire.cpp src/core/verified_piece_file.cpp src/core/torrent_resume.cpp src/core/torrent_storage_session.cpp src/core/torrent_piece_map.cpp src/core/multi_file_torrent_storage.cpp src/core/torrent_tracker.cpp src/core/torrent_peer_session.cpp src/core/queue_store.cpp src/core/queue_file.cpp src/platform/ps4_catalog_http.cpp src/platform/ps4_torrent_tcp.cpp src/platform/ps4_torrent_peer.cpp src/platform/ps4_torrent_download.cpp
+PS4_SOURCES := src/app/sdl_main.cpp src/core/download.cpp src/core/catalog.cpp src/core/catalog_json.cpp src/core/catalog_source.cpp src/core/torrent_metainfo.cpp src/core/torrent_metainfo_file.cpp src/core/torrent_queue.cpp src/core/torrent_inbox.cpp src/core/torrent_peer_wire.cpp src/core/verified_piece_file.cpp src/core/torrent_resume.cpp src/core/torrent_storage_session.cpp src/core/torrent_piece_map.cpp src/core/multi_file_torrent_storage.cpp src/core/torrent_tracker.cpp src/core/torrent_peer_session.cpp src/core/queue_store.cpp src/core/queue_file.cpp src/platform/ps4_catalog_http.cpp src/platform/ps4_torrent_tcp.cpp src/platform/ps4_torrent_peer.cpp src/platform/ps4_torrent_download.cpp src/platform/ps4_torrent_engine.cpp
 PS4_OBJECTS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(PS4_SOURCES))
 
 PS4_CFLAGS  := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
