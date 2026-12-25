@@ -18,6 +18,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang-18 lld-18 make libicu-dev
+      - name: Install legacy OpenSSL runtime required by PkgTool.Core
+        run: |
+          echo "deb [arch=amd64] http://security.ubuntu.com/ubuntu focal-security main" | sudo tee /etc/apt/sources.list.d/focal-security.list
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libssl1.1
       - name: Download pinned OpenOrbis toolchain
         shell: bash
         run: |
