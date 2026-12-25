@@ -7,7 +7,7 @@ int main() {
     assert(safe_filename("game.pkg"));
     assert(!supported_url("file:///tmp/x"));
     assert(!supported_url("https://"));
-    assert(supported_url("magnet:?xt=urn:btih:012345"));
+    assert(supported_url("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"));
     Queue q;
     assert(q.add({"1","https://example.org/game.pkg","game.pkg"}));
     assert(!q.add({"2","https://example.org/other","game.pkg"}));
