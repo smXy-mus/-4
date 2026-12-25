@@ -22,9 +22,17 @@ int main() {
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"X","download_url":"file:///tmp/x","kind":"ps4"}]})", catalog));
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[],"extra":true})", catalog));
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[]} trailing)", catalog));
-    assert(!hub::parse_catalog_json(R"({"schema_version":1.0,"games":[]})", catalog));
+    assert(!hub::parse_catalog_json(R"({"schema_version":1.0,"games":[]})", catalog));\n    assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"bad \\ud800","download_url":"https://example.org/x","kind":"ps4"}]})", catalog));\n    assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","download_url":"https://example.org/x","kind":"ps4"}]})", catalog));
     assert(!hub::parse_catalog_json(R"({"schema_version":1,"games":[{"id":"x","title":"X","download_url":"https://example.org/x","kind":"ps4","unknown":1}]})", catalog));
     assert(catalog.items().size() == original_size);
+
+    std::string too_many = R"({"schema_version":1,"games":[)";
+    for (int i = 0; i < 501; ++i) {
+        if (i) too_many += ",";
+        too_many += R"({"id":"x","title":"X","download_url":"https://example.org/x","kind":"ps4"})";
+    }
+    too_many += "]}";
+    assert(!hub::parse_catalog_json(too_many, catalog));
 
     std::string too_large(1024u * 1024u + 1u, ' ');
     assert(!hub::parse_catalog_json(too_large, catalog));
