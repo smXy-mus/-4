@@ -11,3 +11,6 @@ if(BUILD_TESTING)
     add_test(NAME ${test} COMMAND ${test})
   endforeach()
 endif()
+
+add_executable(hub_cli src/app/main.cpp)
+target_link_libraries(hub_cli PRIVATE hub_core)
