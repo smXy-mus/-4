@@ -220,8 +220,47 @@ int main(int argc, char** argv) {
                         if (n <= 0) { read_ok = false; break; }
                         offset += static_cast<std::size_t>(n);
                     }
-                    if (read_ok && offset == document.size())
+                    if (read_ok && offset == document.size()) {
                         catalog_loaded = hub::parse_catalog_json(document, catalog);
+#if defined(__ORBIS__) || defined(PS4)
+                        // Recover only the exact empty manifest emitted by the
+                        // earlier broken seed (literal backslash-n sequences).
+                        // Never rewrite a user-supplied catalog.
+                        const std::string legacy_seed =
+                            "{\\n  \"schema_version\": 1,\\n  \"games\": []\\n}\\n";
+                        if (!catalog_loaded && document == legacy_seed) {
+                            const char* repaired =
+                                "{\n  \"schema_version\": 1,\n  \"games\": []\n}\n";
+                            int repair_flags = O_WRONLY | O_TRUNC;
+#ifdef O_CLOEXEC
+                            repair_flags |= O_CLOEXEC;
+#endif
+#ifdef O_NOFOLLOW
+                            repair_flags |= O_NOFOLLOW;
+#endif
+                            const int repair_fd = ::open(catalog_path.c_str(), repair_flags);
+                            if (repair_fd >= 0) {
+                                const std::size_t repair_size = std::strlen(repaired);
+                                std::size_t repair_offset = 0;
+                                while (repair_offset < repair_size) {
+                                    const auto written = ::write(repair_fd, repaired + repair_offset,
+                                                                 repair_size - repair_offset);
+                                    if (written < 0 && errno == EINTR) continue;
+                                    if (written <= 0) break;
+                                    repair_offset += static_cast<std::size_t>(written);
+                                }
+                                const bool repair_ok = repair_offset == repair_size &&
+                                                       ::fsync(repair_fd) == 0;
+                                ::close(repair_fd);
+                                if (repair_ok) {
+                                    hub::Catalog recovered;
+                                    catalog_loaded = hub::parse_catalog_json(repaired, recovered);
+                                    if (catalog_loaded) catalog = std::move(recovered);
+                                }
+                            }
+                        }
+#endif
+                    }
                 }
             }
             ::close(catalog_fd);
