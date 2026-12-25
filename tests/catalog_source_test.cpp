@@ -48,9 +48,10 @@ int main() {
     ]})json";
 
     bool requested = false;
-    CatalogFetch good_fetch = [&](const std::string& url, std::string& body) {
+    CatalogFetch good_fetch = [&](const std::string& url, std::size_t limit, std::string& body) {
         requested = true;
         assert(url == source.endpoint);
+        assert(limit == 1024u * 1024u);
         body = valid;
         return true;
     };
@@ -59,7 +60,7 @@ int main() {
     assert(requested && error == CatalogRefreshError::none);
     assert(catalog.items().size() == 1 && catalog.items()[0].id == "demo");
 
-    CatalogFetch malformed = [](const std::string&, std::string& body) {
+    CatalogFetch malformed = [](const std::string&, std::size_t, std::string& body) {
         body = R"({"schema_version":2,"games":[]})";
         return true;
     };
@@ -67,12 +68,13 @@ int main() {
     assert(error == CatalogRefreshError::invalid_catalog);
     assert(catalog.items().size() == 1 && catalog.items()[0].id == "demo");
 
-    CatalogFetch failed = [](const std::string&, std::string&) { return false; };
+    CatalogFetch failed = [](const std::string&, std::size_t, std::string&) { return false; };
     assert(!refresh_catalog_from_source(source, failed, catalog, &error));
     assert(error == CatalogRefreshError::transport_failed);
 
-    CatalogFetch huge = [](const std::string&, std::string& body) {
-        body.assign(1024u * 1024u + 1u, ' ');
+    CatalogFetch huge = [](const std::string&, std::size_t limit, std::string& body) {
+        assert(limit == 1024u * 1024u);
+        body.assign(limit + 1u, ' ');
         return true;
     };
     assert(!refresh_catalog_from_source(source, huge, catalog, &error));
@@ -80,7 +82,7 @@ int main() {
 
     source.enabled = false;
     bool should_not_fetch = false;
-    CatalogFetch forbidden = [&](const std::string&, std::string&) {
+    CatalogFetch forbidden = [&](const std::string&, std::size_t, std::string&) {
         should_not_fetch = true;
         return true;
     };
