@@ -4,6 +4,7 @@
 #include <iterator>
 #include <utility>
 #include <unordered_set>
+#include <unordered_map>
 
 namespace hub {
 namespace {
@@ -113,12 +114,20 @@ bool supported_url(const std::string& u) {
 }
 bool Queue::restore(std::vector<Download> snapshot) {
     if (snapshot.size() > kMaxQueueItems) return false;
-    std::unordered_set<std::string> ids, names;
+    std::unordered_set<std::string> ids;
+    std::unordered_map<std::string, bool> names_are_torrent_jobs;
     for (auto& d : snapshot) {
         if (!valid_queue_id(d.id) || !safe_filename(d.filename) ||
             !supported_url(d.url) || (d.total && d.received > d.total) ||
             static_cast<unsigned>(d.state) > static_cast<unsigned>(State::failed)) return false;
-        if (!ids.insert(d.id).second || !names.insert(filename_key(d.filename)).second) return false;
+        if (!ids.insert(d.id).second) return false;
+        const auto key = filename_key(d.filename);
+        const auto name = names_are_torrent_jobs.find(key);
+        if (name != names_are_torrent_jobs.end()) {
+            if (!name->second || !is_torrent_job_url(d.url)) return false;
+        } else {
+            names_are_torrent_jobs.emplace(key, is_torrent_job_url(d.url));
+        }
         if (d.state == State::active) d.state = State::queued;
         if (d.state == State::complete && d.total && d.received != d.total) return false;
     }
@@ -133,7 +142,9 @@ bool Queue::add(Download d) {
     if (items_.size() >= kMaxQueueItems || !valid_queue_id(d.id) || find(d.id) ||
         !safe_filename(d.filename) || !supported_url(d.url)) return false;
     const auto key = filename_key(d.filename);
-    for (const auto& x : items_) if (filename_key(x.filename) == key) return false;
+    for (const auto& x : items_)
+        if (filename_key(x.filename) == key &&
+            !(is_torrent_job_url(x.url) && is_torrent_job_url(d.url))) return false;
     d.received = 0; d.total = 0; d.state = State::queued;
     items_.push_back(std::move(d)); return true;
 }
