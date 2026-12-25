@@ -27,15 +27,15 @@ int main(int argc, char** argv) {
     std::string torrent_inbox_path;
     std::string torrent_metainfo_path;
 #if defined(__ORBIS__) || defined(PS4)
-    const std::string queue_path = argc > 1 ? argv[1] : "/data/ps4-game-hub/queue.snapshot";
-    torrent_inbox_path = "/data/ps4-game-hub/inbox";
-    torrent_metainfo_path = "/data/ps4-game-hub/torrents";
-    if (mkdir("/data/ps4-game-hub", 0777) != 0 && errno != EEXIST) {
-        storage_error("MKDIR ROOT", errno);
+    const std::string queue_path = argc > 1 ? argv[1] : "/user/data/PS4GameHub/queue.snapshot";
+    torrent_inbox_path = "/user/data/PS4GameHub/inbox";
+    torrent_metainfo_path = "/user/data/PS4GameHub/torrents";
+    if (mkdir("/user/data/PS4GameHub", 0777) != 0 && errno != EEXIST) {
+        storage_error("MKDIR DATA", errno);
         save_directory_ready = false;
     }
     struct stat save_dir_info {};
-    if (stat("/data/ps4-game-hub", &save_dir_info) != 0) {
+    if (stat("/user/data/PS4GameHub", &save_dir_info) != 0) {
         storage_error("STAT ROOT", errno);
         save_directory_ready = false;
     } else if (!S_ISDIR(save_dir_info.st_mode)) {
@@ -43,7 +43,7 @@ int main(int argc, char** argv) {
         save_directory_ready = false;
     }
     if (!save_directory_ready)
-        std::fprintf(stderr, "Save directory unavailable: /data/ps4-game-hub (errno=%d)\\n", errno);
+        std::fprintf(stderr, "Save directory unavailable: /user/data/PS4GameHub (errno=%d)\\n", errno);
     auto prepare_dir = [&](const std::string& path, const char* label) {
         if (mkdir(path.c_str(), 0777) != 0 && errno != EEXIST) {
             storage_error((std::string(label) + " MKDIR").c_str(), errno);
@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
 
     hub::Catalog catalog;
 #if defined(__ORBIS__) || defined(PS4)
-    const std::string catalog_path = "/data/ps4-game-hub/catalog.json";
+    const std::string catalog_path = "/user/data/PS4GameHub/catalog.json";
 #else
     const std::string catalog_path = argc > 2 ? argv[2] : "catalog.json";
 #endif
@@ -323,7 +323,7 @@ int main(int argc, char** argv) {
     }
     hub::Ps4TorrentEngine torrent_engine(
         queue, queue_mutex, queue_path, torrent_metainfo_path,
-        "/data/ps4-game-hub/downloads");
+        "/user/data/PS4GameHub/downloads");
     if (has_torrent_jobs && !torrent_engine.start())
         status_message = "TORRENT ENGINE START FAILED - QUEUE KEPT";
 #endif
@@ -441,7 +441,7 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-        if (!catalog_file_found) hubui::text(r, 105, 125, "ADD /DATA/PS4-GAME-HUB/CATALOG.JSON", 2);
+        if (!catalog_file_found) hubui::text(r, 105, 125, "ADD /USER/DATA/PS4GAMEHUB/CATALOG.JSON", 2);
         else if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG JSON INVALID", 2);
         else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
         std::vector<hub::Download> queue_items;
