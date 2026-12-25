@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdio>
 #include <string>
+#include <cstdlib>
 #include <vector>
 #include <unistd.h>
 
@@ -69,4 +70,35 @@ int main() {
     std::remove(payload.c_str());
     std::remove(resume.c_str());
     std::remove(sentinel.c_str());
+
+    // Multi-file session uses the same verified-piece and resume lifecycle.
+    hub::TorrentMeta multi;
+    multi.name = "multi-session";
+    multi.files = {{"one.bin", 2}, {"empty.bin", 0}, {"sub/two.bin", 2}};
+    multi.total_size = 4;
+    multi.piece_length = 4;
+    multi.piece_hashes.assign(hash.begin(), hash.end());
+    multi.info_hash_hex = "0123456789abcdef0123456789abcdef01234567";
+    char root_template[] = "/tmp/hub-session-multi-XXXXXX";
+    char* root_ptr = ::mkdtemp(root_template);
+    assert(root_ptr != nullptr);
+    const std::string root(root_ptr);
+    const std::string multi_resume = root + "/multi.resume";
+
+    hub::TorrentStorageSession multi_session;
+    assert(multi_session.create_multi(root, multi_resume, multi));
+    assert(multi_session.accept_piece(0, good));
+    assert(multi_session.checkpoint());
+    multi_session.close();
+
+    hub::TorrentStorageSession multi_recovered;
+    assert(multi_recovered.recover_multi(root, multi_resume, multi));
+    assert(multi_recovered.verified_piece_count() == 1);
+    multi_recovered.close();
+    ::unlink((root + "/one.bin").c_str());
+    ::unlink((root + "/empty.bin").c_str());
+    ::unlink((root + "/sub/two.bin").c_str());
+    ::unlink(multi_resume.c_str());
+    ::rmdir((root + "/sub").c_str());
+    ::rmdir(root.c_str());
 }
