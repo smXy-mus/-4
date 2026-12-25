@@ -1,0 +1,46 @@
+name: PS4 OpenOrbis package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Makefile"
+      - "assets/**"
+      - "src/**"
+      - "docs/BUILD_PS4.md"
+      - ".github/workflows/ps4-build.yml"
+jobs:
+  build-ps4:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 lld-18 make libicu-dev
+      - name: Download pinned OpenOrbis toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/toolchain-llvm-18.tar.gz"
+          curl --fail --location --retry 3 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            --output "$archive"
+          echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/openorbis"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/openorbis"
+          root="$(find "$RUNNER_TEMP/openorbis" -name link.x -type f -printf '%h\n' | head -n1)"
+          test -n "$root"
+          echo "OO_PS4_TOOLCHAIN=$root" >> "$GITHUB_ENV"
+          echo "OpenOrbis root: $root"
+      - name: Build PS4 PKG
+        run: make ps4
+      - name: Upload package and debug outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-game-hub-openorbis-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            IV0000-HUBS00001_00-PS4GAMEHUB000001.pkg
+            eboot.bin
+            build/ps4/hub.elf
