@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <unistd.h>
 
 static std::vector<std::uint8_t> bytes(const std::string& s) { return {s.begin(), s.end()}; }
 
@@ -18,6 +19,28 @@ int main() {
     std::remove(payload.c_str());
     std::remove(resume.c_str());
     std::remove((resume + ".tmp").c_str());
+
+    // A pre-existing target (including a symlink) must not be truncated.
+    const std::string sentinel = "session-sentinel.txt";
+    {
+        std::FILE* f = std::fopen(sentinel.c_str(), "wb");
+        assert(f != nullptr);
+        assert(std::fwrite("keep", 1, 4, f) == 4);
+        assert(std::fclose(f) == 0);
+    }
+    assert(::symlink(sentinel.c_str(), payload.c_str()) == 0);
+    hub::TorrentStorageSession rejected;
+    assert(!rejected.create(".", resume, meta));
+    {
+        char contents[5]{};
+        std::FILE* f = std::fopen(sentinel.c_str(), "rb");
+        assert(f != nullptr);
+        assert(std::fread(contents, 1, 4, f) == 4);
+        assert(std::fclose(f) == 0);
+        assert(std::string(contents, 4) == "keep");
+    }
+    std::remove(payload.c_str());
+    std::remove(sentinel.c_str());
 
     hub::TorrentStorageSession first;
     assert(first.create(".", resume, meta));
@@ -45,4 +68,5 @@ int main() {
 
     std::remove(payload.c_str());
     std::remove(resume.c_str());
+    std::remove(sentinel.c_str());
 }
