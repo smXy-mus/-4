@@ -20,6 +20,18 @@ int main() {
     assert(loaded.items()[0].received == 128);
     assert(loaded.items()[0].state == hub::State::paused);
     const auto before = hub::serialize_queue(loaded);
+
+    // Oversized snapshots must not replace the last valid file.
+    hub::Queue large;
+    const std::string long_url = "https://example.org/" + std::string(4000, 'x');
+    for (int i = 0; i < 600; ++i) {
+        const auto suffix = std::to_string(i);
+        assert(large.add({"large-" + suffix, long_url, "large-" + suffix + ".pkg"}));
+    }
+    assert(!hub::save_queue_file(path, large));
+    hub::Queue on_disk;
+    assert(hub::load_queue_file(path, on_disk));
+    assert(hub::serialize_queue(on_disk) == before);
     {
         std::ofstream corrupt(path, std::ios::binary | std::ios::trunc);
         corrupt << "not a queue";
