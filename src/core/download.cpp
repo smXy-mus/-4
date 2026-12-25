@@ -3,6 +3,7 @@
 #include <cctype>
 #include <iterator>
 #include <utility>
+#include <unordered_set>
 
 namespace hub {
 bool safe_filename(const std::string& n) {
@@ -84,13 +85,12 @@ bool supported_url(const std::string& u) {
     return supported_http_url(u);
 }
 bool Queue::restore(std::vector<Download> snapshot) {
-    std::vector<std::string> ids, names;
+    std::unordered_set<std::string> ids, names;
     for (auto& d : snapshot) {
-        if (d.id.empty() || !safe_filename(d.filename) || !supported_url(d.url) ||
-            d.received > d.total && d.total != 0) return false;
-        if (std::find(ids.begin(), ids.end(), d.id) != ids.end() ||
-            std::find(names.begin(), names.end(), d.filename) != names.end()) return false;
-        ids.push_back(d.id); names.push_back(d.filename);
+        if (d.id.empty() || d.id.size() > 200 || !safe_filename(d.filename) ||
+            !supported_url(d.url) || (d.total && d.received > d.total) ||
+            static_cast<unsigned>(d.state) > static_cast<unsigned>(State::failed)) return false;
+        if (!ids.insert(d.id).second || !names.insert(d.filename).second) return false;
         if (d.state == State::active) d.state = State::queued;
         if (d.state == State::complete && d.total && d.received != d.total) return false;
     }
