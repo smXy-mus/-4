@@ -10,6 +10,7 @@ int main() {
     assert(!supported_url("https://user@example.org/file"));
     assert(!supported_url("https://example.org:abc/file"));
     assert(!supported_url("https://example.org:65536/file"));
+    assert(!supported_url("https://example.org:999999999999999999999/file"));
     assert(!supported_url("https://-bad.example/file"));
     assert(supported_url("https://example.org:443/file"));
     assert(supported_url("http://127.0.0.1:8080/file"));
