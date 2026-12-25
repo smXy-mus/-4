@@ -93,7 +93,7 @@ bool Ps4CatalogHttp::fetch(const std::string& url, std::size_t max_response_byte
                            std::string& body) {
     body.clear();
     if (max_response_bytes == 0 || max_response_bytes > 1024u * 1024u ||
-        url.rfind("https://", 0) != 0 || !supported_http_url(url) || !initialize()) {
+        !supported_http_url(url) || !initialize()) {
         return false;
     }
 
@@ -106,7 +106,10 @@ bool Ps4CatalogHttp::fetch(const std::string& url, std::size_t max_response_byte
                                         ORBIS_HTTP_VERSION_1_1, 1);
     if (template_id < 0) goto cleanup;
 
-    if (sceHttpsSetSslCallback(template_id, verify_tls_certificate, nullptr) < 0)
+    // Tracker announces may use HTTP or HTTPS. Catalog callers independently
+    // require HTTPS; when HTTPS is used, certificate errors remain fatal.
+    if (url.rfind("https://", 0) == 0 &&
+        sceHttpsSetSslCallback(template_id, verify_tls_certificate, nullptr) < 0)
         goto cleanup;
     if (sceHttpSetConnectTimeOut(template_id, kConnectTimeoutUs) < 0 ||
         sceHttpSetResolveTimeOut(template_id, kResolveTimeoutUs) < 0 ||
