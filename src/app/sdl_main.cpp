@@ -6,14 +6,10 @@
 #include <SDL.h>
 #include <cstdio>
 #include <fcntl.h>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <unistd.h>
-#if defined(__ORBIS__) || defined(PS4)
 #include <sys/stat.h>
 #include <cerrno>
-#endif
 
 int main(int argc, char** argv) {
     bool save_directory_ready = true;
@@ -120,17 +116,33 @@ int main(int argc, char** argv) {
     bool catalog_loaded = false;
     bool catalog_file_found = false;
     {
-        std::ifstream input(catalog_path.c_str(), std::ios::binary);
-        if (input) {
-            catalog_file_found = true;
-            input.seekg(0, std::ios::end);
-            const std::streamoff length = input.tellg();
-            if (length >= 0 && length <= 1024 * 1024) {
-                input.seekg(0, std::ios::beg);
-                std::string document(static_cast<std::size_t>(length), '\0');
-                if (length == 0 || input.read(&document[0], length))
-                    catalog_loaded = hub::parse_catalog_json(document, catalog);
+        int flags = O_RDONLY;
+#ifdef O_CLOEXEC
+        flags |= O_CLOEXEC;
+#endif
+#ifdef O_NOFOLLOW
+        flags |= O_NOFOLLOW;
+#endif
+        const int catalog_fd = ::open(catalog_path.c_str(), flags);
+        if (catalog_fd >= 0) {
+            struct stat catalog_info {};
+            if (::fstat(catalog_fd, &catalog_info) == 0 && S_ISREG(catalog_info.st_mode)) {
+                catalog_file_found = true;
+                if (catalog_info.st_size >= 0 && catalog_info.st_size <= 1024 * 1024) {
+                    std::string document(static_cast<std::size_t>(catalog_info.st_size), '\0');
+                    std::size_t offset = 0;
+                    bool read_ok = true;
+                    while (offset < document.size()) {
+                        const auto n = ::read(catalog_fd, &document[offset], document.size() - offset);
+                        if (n < 0 && errno == EINTR) continue;
+                        if (n <= 0) { read_ok = false; break; }
+                        offset += static_cast<std::size_t>(n);
+                    }
+                    if (read_ok && offset == document.size())
+                        catalog_loaded = hub::parse_catalog_json(document, catalog);
+                }
             }
+            ::close(catalog_fd);
         }
     }
     hub::Browser browser(catalog);
