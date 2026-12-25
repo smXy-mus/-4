@@ -30,6 +30,13 @@ std::string ipv4_text(const std::array<std::uint8_t,4>& ip) {
 }
 void set_error(std::string* error,const char* value) { if(error)*error=value; }
 }
+void Ps4TorrentDownloadWorker::reset() {
+    active_info_hash_.clear();
+    started_announced_ = false;
+    peers_.clear();
+    next_peer_ = 0;
+}
+
 bool Ps4TorrentDownloadWorker::download_one_piece(
     Ps4CatalogHttp& network,const TorrentMeta& meta,TorrentStorageSession& storage,
     const std::array<std::uint8_t,20>& local_peer_id,std::string* error) {
@@ -44,6 +51,14 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         set_error(error,"invalid torrent info hash");
         return false;
     }
+
+    // A worker can be reused by the queue for several torrents. Never carry
+    // started-event state or peer addresses from one info-hash into another.
+    if(active_info_hash_ != meta.info_hash_hex) {
+        reset();
+        active_info_hash_ = meta.info_hash_hex;
+    }
+
     const auto& bits=storage.verified_bits();
     const std::size_t piece_count=meta.piece_hashes.size()/20u;
     std::uint64_t verified_bytes=0;
@@ -58,47 +73,62 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         return false;
     }
     const std::uint64_t left=meta.total_size-verified_bytes;
-    constexpr std::uint16_t kAnnouncePort=0; // zero advertises that this client has no inbound listener yet
-    std::size_t trackers_tried=0;
-    for(const auto& tracker:meta.announce_urls) {
-        if(trackers_tried++>=8u) break;
-        std::string url;
-        if(!build_torrent_tracker_announce_url(tracker,info_hash,local_peer_id,
-             kAnnouncePort,0,verified_bytes,left,!started_announced_,url)) continue;
-        std::string response_body;
-        if(!network.fetch(url,256u*1024u,response_body)) continue;
-        std::vector<std::uint8_t> response_bytes(response_body.begin(),response_body.end());
-        TorrentTrackerResponse response;
-        if(!parse_torrent_tracker_response(response_bytes,response,nullptr)) continue;
-        started_announced_=true;
-        const std::size_t peer_limit=std::min<std::size_t>(response.peers.size(),4u);
-        for(std::size_t p=0;p<peer_limit;++p) {
-            const auto& candidate=response.peers[p];
-            Ps4TorrentPeerConnection peer;
-            if(!peer.connect(network,ipv4_text(candidate.address),candidate.port,meta,local_peer_id))
-                continue;
-            bool peer_done=false;
-            for(unsigned attempt=0;attempt<3u;++attempt) {
-                std::size_t piece_index=static_cast<std::size_t>(-1);
-                std::vector<std::uint8_t> piece;
-                const auto event=peer.pump(storage.verified_bits(),piece_index,piece);
-                if(event==TorrentPeerEvent::piece_verified) {
-                    if(!storage.accept_piece(piece_index,piece)||!storage.checkpoint()) {
-                        set_error(error,"verified piece could not be committed to storage");
-                        peer.close();
-                        return false;
-                    }
-                    peer_done=true;
-                    break;
-                }
-                if(event==TorrentPeerEvent::protocol_error||event==TorrentPeerEvent::piece_rejected)
-                    break;
-            }
-            peer.close();
-            if(peer_done) return true;
+    constexpr std::uint16_t kAnnouncePort=0;
+
+    // Announce only when the current peer batch is exhausted. This prevents
+    // one HTTP tracker request per piece and avoids retrying the same peers
+    // forever across successive UI/worker ticks.
+    if(next_peer_ >= peers_.size()) {
+        peers_.clear();
+        next_peer_=0;
+        std::size_t trackers_tried=0;
+        for(const auto& tracker:meta.announce_urls) {
+            if(trackers_tried++>=8u) break;
+            std::string url;
+            if(!build_torrent_tracker_announce_url(tracker,info_hash,local_peer_id,
+                 kAnnouncePort,0,verified_bytes,left,!started_announced_,url)) continue;
+            std::string response_body;
+            if(!network.fetch(url,256u*1024u,response_body)) continue;
+            std::vector<std::uint8_t> response_bytes(response_body.begin(),response_body.end());
+            TorrentTrackerResponse response;
+            if(!parse_torrent_tracker_response(response_bytes,response,nullptr)) continue;
+            started_announced_=true;
+            peers_=std::move(response.peers);
+            if(!peers_.empty()) break;
         }
     }
-    set_error(error,"no tracker peer supplied a verified piece");
+    if(peers_.empty() || next_peer_ >= peers_.size()) {
+        set_error(error,"trackers returned no usable peers");
+        return false;
+    }
+
+    const std::size_t peer_end=std::min<std::size_t>(peers_.size(),next_peer_+4u);
+    for(;next_peer_<peer_end;++next_peer_) {
+        const auto candidate=peers_[next_peer_];
+        Ps4TorrentPeerConnection peer;
+        if(!peer.connect(network,ipv4_text(candidate.address),candidate.port,meta,local_peer_id))
+            continue;
+        bool peer_done=false;
+        for(unsigned attempt=0;attempt<3u;++attempt) {
+            std::size_t piece_index=static_cast<std::size_t>(-1);
+            std::vector<std::uint8_t> piece;
+            const auto event=peer.pump(storage.verified_bits(),piece_index,piece);
+            if(event==TorrentPeerEvent::piece_verified) {
+                if(!storage.accept_piece(piece_index,piece)||!storage.checkpoint()) {
+                    set_error(error,"verified piece could not be committed to storage");
+                    peer.close();
+                    return false;
+                }
+                peer_done=true;
+                break;
+            }
+            if(event==TorrentPeerEvent::protocol_error||event==TorrentPeerEvent::piece_rejected)
+                break;
+        }
+        peer.close();
+        if(peer_done) return true;
+    }
+    set_error(error,"current peer batch exhausted without a verified piece");
     return false;
 }
 }
