@@ -50,6 +50,14 @@ jobs:
           echo "SDL2_INCLUDE_DIR=$RUNNER_TEMP/SDL-PS4/include" >> "$GITHUB_ENV"
       - name: Build PS4 PKG
         run: make ps4
+      - name: Verify generated package outputs
+        run: |
+          test -s build/ps4/hub.elf
+          test -s build/ps4/hub.oelf
+          test -s eboot.bin
+          test -s IV0000-HUBS00001_00-PS4GAMEHUB000001.pkg
+          file build/ps4/hub.elf build/ps4/hub.oelf eboot.bin IV0000-HUBS00001_00-PS4GAMEHUB000001.pkg
+          sha256sum eboot.bin IV0000-HUBS00001_00-PS4GAMEHUB000001.pkg
       - name: Upload package and debug outputs
         uses: actions/upload-artifact@v4
         with:
