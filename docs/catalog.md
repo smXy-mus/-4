@@ -30,4 +30,4 @@ Parser limits: 1 MiB per document, 500 games, 16 object fields, 16 nesting level
 
 The URL check is preliminary, not a security boundary: network adapters must validate schemes, redirects, host policy and size limits before fetching. Never use a remote title or ID as a filesystem path. A catalog entry does not imply package compatibility or installation support.
 
-The parser does not fetch remote sources, cache cover art, or implement Unicode-aware search. The SDL prototype is not yet wired to load a catalog file; it still displays local demo entries. Only use authorized sources and project-owned test payloads.
+The parser does not fetch remote sources, cache cover art, or implement Unicode-aware search. The SDL prototype parses a bundled placeholder JSON catalog at startup; external file/remote source loading is not wired yet. Only use authorized sources and project-owned test payloads.
