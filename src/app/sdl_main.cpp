@@ -1,11 +1,13 @@
 #include "browser.hpp"
 #include "download.hpp"
 #include "pixel_text.hpp"
+#include "queue_file.hpp"
 #include <SDL.h>
 #include <cstdio>
 #include <string>
 
-int main(int, char**) {
+int main(int argc, char** argv) {
+    const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) return 1;
     SDL_Window* w = SDL_CreateWindow("PS4 Game Hub", SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED, 1280, 720, SDL_WINDOW_SHOWN);
@@ -26,6 +28,11 @@ int main(int, char**) {
     });
     hub::Browser browser(catalog);
     hub::Queue queue;
+    const bool restored = hub::load_queue_file(queue_path, queue);
+    bool storage_warning = false;
+    auto persist = [&]() {
+        if (!hub::save_queue_file(queue_path, queue)) storage_warning = true;
+    };
     bool running=true;
     bool queue_focus=false;
     std::size_t queue_index=0;
@@ -37,17 +44,22 @@ int main(int, char**) {
     auto toggle = [&]() {
         if (!queue_focus || queue_index>=queue.items().size()) return;
         const auto d=queue.items()[queue_index];
-        if (d.state==hub::State::paused || d.state==hub::State::failed) queue.resume(d.id);
-        else if (d.state==hub::State::queued || d.state==hub::State::active) queue.pause(d.id);
+        bool changed = false;
+        if (d.state==hub::State::paused || d.state==hub::State::failed) changed = queue.resume(d.id);
+        else if (d.state==hub::State::queued || d.state==hub::State::active) changed = queue.pause(d.id);
+        if (changed) persist();
     };
     auto erase_selected = [&]() {
         if (!queue_focus || queue_index>=queue.items().size()) return;
         const auto id=queue.items()[queue_index].id;
-        if (queue.remove(id) && queue_index>=queue.items().size() && queue_index>0) --queue_index;
+        if (queue.remove(id)) {
+            if (queue_index>=queue.items().size() && queue_index>0) --queue_index;
+            persist();
+        }
     };
     auto switch_focus = [&]() { queue_focus=!queue_focus; };
     auto enqueue = [&]() {
-        if (auto* g=browser.selected()) queue.add({g->id,g->download_url,g->id+".pkg"});
+        if (auto* g=browser.selected() && queue.add({g->id,g->download_url,g->id+".pkg"})) persist();
     };
     auto button = [&](int b) {
         if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) move(-1);
@@ -83,6 +95,10 @@ int main(int, char**) {
         SDL_SetRenderDrawColor(r,235,240,248,255);
         hubui::text(r,80,30,"PS4 GAME HUB",4);
         hubui::text(r,850,45,"QUEUE",3);
+        if (games.empty()) hubui::text(r,105,125,"NO GAMES IN CATALOG",2);
+        if (queue.items().empty()) hubui::text(r,850,105,"QUEUE EMPTY",2);
+        if (restored) hubui::text(r,850,75,"QUEUE RESTORED",2);
+        if (storage_warning) hubui::text(r,850,600,"SAVE FAILED",2);
         for (std::size_t i=0;i<games.size();++i) {
             SDL_Rect row{80,100+int(i)*90,700,70};
             if (!queue_focus && i==browser.index()) SDL_SetRenderDrawColor(r,52,115,180,255);
@@ -105,6 +121,7 @@ int main(int, char**) {
         hubui::text(r,80,650,"LEFT RIGHT FOCUS A ADD/TOGGLE X REMOVE DELETE BACK",3);
         SDL_RenderPresent(r); SDL_Delay(16);
     }
+    persist();
     if (pad) SDL_GameControllerClose(pad);
     SDL_DestroyRenderer(r); SDL_DestroyWindow(w); SDL_Quit(); return 0;
 }
