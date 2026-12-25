@@ -36,12 +36,20 @@ int main(int argc, char** argv) {
     if ((mkdir(torrent_inbox_path.c_str(), 0777) != 0 && errno != EEXIST) ||
         (mkdir(torrent_metainfo_path.c_str(), 0777) != 0 && errno != EEXIST))
         torrent_directories_ready = false;
+    struct stat inbox_info {}, metainfo_info {};
+    if (::lstat(torrent_inbox_path.c_str(), &inbox_info) != 0 || !S_ISDIR(inbox_info.st_mode) ||
+        ::lstat(torrent_metainfo_path.c_str(), &metainfo_info) != 0 || !S_ISDIR(metainfo_info.st_mode))
+        torrent_directories_ready = false;
 #else
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
     torrent_inbox_path = argc > 3 ? argv[3] : "torrents-inbox";
     torrent_metainfo_path = argc > 4 ? argv[4] : "torrent-store";
     if ((mkdir(torrent_inbox_path.c_str(), 0700) != 0 && errno != EEXIST) ||
         (mkdir(torrent_metainfo_path.c_str(), 0700) != 0 && errno != EEXIST))
+        torrent_directories_ready = false;
+    struct stat inbox_info {}, metainfo_info {};
+    if (::lstat(torrent_inbox_path.c_str(), &inbox_info) != 0 || !S_ISDIR(inbox_info.st_mode) ||
+        ::lstat(torrent_metainfo_path.c_str(), &metainfo_info) != 0 || !S_ISDIR(metainfo_info.st_mode))
         torrent_directories_ready = false;
 #endif
     // Probe the exact target directory before showing the app as writable.
