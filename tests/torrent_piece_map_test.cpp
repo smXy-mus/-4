@@ -35,4 +35,9 @@ int main() {
     meta.total_size = 12; // inconsistent file table
     assert(!hub::map_torrent_piece_files(meta, 0, spans));
     assert(spans.empty());
+
+    meta.total_size = 11;
+    meta.piece_hashes.resize(40); // incomplete hash table for this payload
+    assert(!hub::map_torrent_piece_files(meta, 0, spans));
+    assert(spans.empty());
 }
