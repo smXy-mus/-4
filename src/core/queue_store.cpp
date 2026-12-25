@@ -38,7 +38,8 @@ bool deserialize_queue(const std::string& data, Queue& queue) {
     if (data.rfind("HUBQ1\n", 0) != 0) return false;
     std::size_t pos = 6;
     std::uint64_t count;
-    if (!number(data, pos, count) || count > 10000) return false;
+    // Match Queue::restore limits before reserving memory or parsing records.
+    if (!number(data, pos, count) || count > 512) return false;
     std::vector<Download> items; items.reserve(static_cast<std::size_t>(count));
     for (std::uint64_t i = 0; i < count; ++i) {
         Download d; std::string total, received, state;
