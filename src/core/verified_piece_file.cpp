@@ -5,6 +5,7 @@
 #include <limits>
 #include <sys/types.h>
 #include <unistd.h>
+#include <algorithm>
 
 namespace hub {
 namespace {
@@ -53,6 +54,46 @@ bool VerifiedPieceFile::write_piece(const TorrentMeta& meta, std::size_t piece_i
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) return false;
         written += static_cast<std::size_t>(n);
+    }
+    return true;
+}
+
+bool VerifiedPieceFile::read_piece(const TorrentMeta& meta, std::size_t piece_index,
+                                   std::vector<std::uint8_t>& piece) const {
+    piece.clear();
+    if (fd_ < 0 || meta.total_size != total_size_ || meta.piece_length == 0 ||
+        meta.piece_hashes.size() % 20u != 0 ||
+        piece_index >= meta.piece_hashes.size() / 20u ||
+        piece_index > std::numeric_limits<std::uint64_t>::max() / meta.piece_length) return false;
+    const std::uint64_t offset = static_cast<std::uint64_t>(piece_index) * meta.piece_length;
+    if (offset >= total_size_ || offset > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max())) return false;
+    const std::uint64_t remaining = total_size_ - offset;
+    const std::size_t expected = static_cast<std::size_t>(
+        std::min<std::uint64_t>(meta.piece_length, remaining));
+    piece.resize(expected);
+    std::size_t read = 0;
+    while (read < expected) {
+        const auto n = ::pread(fd_, piece.data() + read, expected - read,
+                               static_cast<off_t>(offset + read));
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { piece.clear(); return false; }
+        read += static_cast<std::size_t>(n);
+    }
+    return true;
+}
+
+bool VerifiedPieceFile::recheck(const TorrentMeta& meta,
+                                std::vector<std::uint8_t>& verified_bits) const {
+    verified_bits.clear();
+    if (fd_ < 0 || meta.total_size != total_size_ || meta.piece_length == 0 ||
+        meta.piece_hashes.empty() || meta.piece_hashes.size() % 20u != 0) return false;
+    const std::size_t count = meta.piece_hashes.size() / 20u;
+    verified_bits.assign((count + 7u) / 8u, 0);
+    for (std::size_t i = 0; i < count; ++i) {
+        std::vector<std::uint8_t> piece;
+        if (!read_piece(meta, i, piece)) return false;
+        if (verify_torrent_piece(meta, i, piece))
+            verified_bits[i / 8u] |= static_cast<std::uint8_t>(1u << (i % 8u));
     }
     return true;
 }
