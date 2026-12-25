@@ -73,12 +73,35 @@ private:
         }
         return true;
     }
+    static bool valid_utf8(const std::string& s) {
+        for (std::size_t i = 0; i < s.size();) {
+            const unsigned char c = static_cast<unsigned char>(s[i]);
+            if (c <= 0x7f) { ++i; continue; }
+            std::uint32_t cp = 0;
+            std::size_t count = 0;
+            if (c >= 0xc2 && c <= 0xdf) { cp = c & 0x1f; count = 1; }
+            else if (c >= 0xe0 && c <= 0xef) { cp = c & 0x0f; count = 2; }
+            else if (c >= 0xf0 && c <= 0xf4) { cp = c & 0x07; count = 3; }
+            else return false;
+            if (s.size() - i <= count) return false;
+            for (std::size_t j = 1; j <= count; ++j) {
+                const unsigned char next = static_cast<unsigned char>(s[i + j]);
+                if ((next & 0xc0) != 0x80) return false;
+                cp = (cp << 6) | (next & 0x3f);
+            }
+            if ((count == 1 && cp < 0x80) || (count == 2 && cp < 0x800) ||
+                (count == 3 && cp < 0x10000) || cp > 0x10ffff ||
+                (cp >= 0xd800 && cp <= 0xdfff)) return false;
+            i += count + 1;
+        }
+        return true;
+    }
     bool string(std::string& out) {
         if (!take('"')) return false;
         out.clear();
         while (pos_ < input_.size()) {
             const unsigned char c = static_cast<unsigned char>(input_[pos_++]);
-            if (c == '"') return true;
+            if (c == '"') return valid_utf8(out);
             if (c < 0x20) return false;
             if (c != '\\') { out.push_back(static_cast<char>(c)); continue; }
             if (pos_ >= input_.size()) return false;
