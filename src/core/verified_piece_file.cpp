@@ -38,6 +38,30 @@ bool VerifiedPieceFile::open(const std::string& directory, const TorrentMeta& me
     return true;
 }
 
+bool VerifiedPieceFile::open_existing(const std::string& path, const TorrentMeta& meta) {
+    close();
+    if (path.empty() || meta.total_size > kMaxStoredTorrentBytes ||
+        meta.total_size > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
+        meta.piece_length == 0 || meta.piece_hashes.empty() ||
+        meta.piece_hashes.size() % 20u != 0) return false;
+    int flags = O_RDWR;
+#ifdef O_NOFOLLOW
+    flags |= O_NOFOLLOW;
+#endif
+    const int fd = ::open(path.c_str(), flags);
+    if (fd < 0) return false;
+    struct stat st {};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
+        st.st_size != static_cast<off_t>(meta.total_size)) {
+        ::close(fd);
+        return false;
+    }
+    fd_ = fd;
+    path_ = path;
+    total_size_ = meta.total_size;
+    return true;
+}
+
 bool VerifiedPieceFile::write_piece(const TorrentMeta& meta, std::size_t piece_index,
                                     const std::vector<std::uint8_t>& piece) {
     if (fd_ < 0 || meta.total_size != total_size_ ||
