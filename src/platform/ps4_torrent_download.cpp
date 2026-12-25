@@ -71,14 +71,14 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         TorrentTrackerResponse response;
         if(!parse_torrent_tracker_response(response_bytes,response,nullptr)) continue;
         started_announced_=true;
-        const std::size_t peer_limit=std::min<std::size_t>(response.peers.size(),8u);
+        const std::size_t peer_limit=std::min<std::size_t>(response.peers.size(),4u);
         for(std::size_t p=0;p<peer_limit;++p) {
             const auto& candidate=response.peers[p];
             Ps4TorrentPeerConnection peer;
             if(!peer.connect(network,ipv4_text(candidate.address),candidate.port,meta,local_peer_id))
                 continue;
             bool peer_done=false;
-            for(unsigned attempt=0;attempt<6u;++attempt) {
+            for(unsigned attempt=0;attempt<3u;++attempt) {
                 std::size_t piece_index=static_cast<std::size_t>(-1);
                 std::vector<std::uint8_t> piece;
                 const auto event=peer.pump(storage.verified_bits(),piece_index,piece);
