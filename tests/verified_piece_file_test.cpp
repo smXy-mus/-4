@@ -27,6 +27,7 @@ int main() {
     assert(!output.write_piece(meta, 0, bad));
     assert(output.write_piece(meta, 0, good));
     assert(output.flush());
+    std::vector<std::uint8_t> checked;
     assert(output.recheck(meta, checked));
     assert(checked.size() == 1 && checked[0] == 1);
     std::vector<std::uint8_t> read_back;
@@ -43,7 +44,6 @@ int main() {
     assert(std::fputc('y', corrupt) != EOF);
     assert(std::fclose(corrupt) == 0);
     assert(output.open_existing(written_path, meta));
-    std::vector<std::uint8_t> checked;
     assert(output.recheck(meta, checked));
     assert(checked.size() == 1 && checked[0] == 0);
     assert(output.write_piece(meta, 0, good));
