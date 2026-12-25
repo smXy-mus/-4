@@ -36,7 +36,19 @@ int main() {
     auto duplicate_id = source;
     duplicate_id.name = "Changed name";
     assert(!registry.replace({source, duplicate_id}));
+    auto same_endpoint = source;
+    same_endpoint.id = "different-id";
+    assert(!registry.replace({source, same_endpoint}));
     assert(registry.items().size() == 1);
+    std::vector<CatalogSource> exactly_limit;
+    for (int i = 0; i < 32; ++i) {
+        exactly_limit.push_back({"allowed-" + std::to_string(i), "Allowed",
+                                 "https://allowed" + std::to_string(i) + ".example.org/catalog.json"});
+    }
+    assert(registry.replace(exactly_limit));
+    assert(registry.items().size() == 32);
+    assert(!registry.add(source));
+    assert(registry.replace({source}));
 
     Catalog catalog;
     assert(catalog.replace({{"old-entry", "Old entry", "", "", 
