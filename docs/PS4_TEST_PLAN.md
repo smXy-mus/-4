@@ -37,7 +37,7 @@ Record each button mapping and any difference between USB and Bluetooth operatio
 
 ## Gate C — writable storage and persistence
 
-The current PS4 build attempts to use `/data/ps4-game-hub/queue.snapshot`, creates `/data/ps4-game-hub`, checks that it is a directory, and runs a write/flush probe at startup. Confirm this exact path is writable on the target console; do not treat the path probe as proof that persistence survives a reboot.
+The current PS4 build attempts to use `/user/data/PS4GameHub/queue.snapshot`, creates `/user/data/PS4GameHub`, checks that it is a directory, and runs a write/flush probe at startup. Confirm this exact path is writable on the target console; do not treat the path probe as proof that persistence survives a reboot.
 
 - [ ] App can create its data directory and a small test file.
 - [ ] Startup write/flush probe succeeds; then app can write, flush, close, reopen and read a real snapshot.
@@ -71,7 +71,7 @@ Start with HTTP on the isolated home LAN to validate basic TCP and file I/O. The
 
 Use tiny test payloads created by the project team and a private LAN seed. Do not use copyrighted game content.
 
-- [ ] Copy one project-owned .torrent file into /data/ps4-game-hub/inbox before launching the app.
+- [ ] Copy one project-owned .torrent file into /user/data/PS4GameHub/inbox before launching the app.
 - [ ] Confirm startup imports the file, creates one queue row, and persists the queue snapshot.
 - [ ] Confirm the PS4 engine starts when at least one valid torrent job exists and leaves the UI responsive.
 - [ ] Test two independent test torrents at once; confirm no more than two rows become ACTIVE and both make verified-byte progress.
