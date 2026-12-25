@@ -231,7 +231,7 @@ int main(int argc, char** argv) {
         if (delta > 0 && queue_index + 1 < queue.items().size()) ++queue_index;
     };
     auto toggle = [&]() {
-        if (!queue_focus || queue_index >= queue.items().size()) return;
+        if (!queue_focus) return;
         bool changed = false;
         {
             std::lock_guard<std::mutex> queue_lock(queue_mutex);
