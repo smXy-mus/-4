@@ -16,6 +16,7 @@ public:
 
     bool initialize();
     void shutdown();
+    int network_pool_id() const { return net_pool_id_; }
     bool fetch(const std::string& url, std::size_t max_response_bytes,
                std::string& body);
     CatalogFetch callback();
