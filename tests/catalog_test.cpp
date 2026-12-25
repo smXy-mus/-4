@@ -5,6 +5,8 @@ int main() {
     hub::Game a{"a","Demo Game","","","https://example.org/demo.pkg","ps4"};
     hub::Game b{"b","Homebrew Demo","","","magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","homebrew"};
     assert(c.replace({a,b}));
+    auto bad_cover = a; bad_cover.cover_url = "https://";
+    assert(!c.replace({bad_cover}));
     assert(c.search("demo").size() == 2);
     assert(c.search("DEMO","homebrew").size() == 1);
     assert(!c.replace({a,a}));
