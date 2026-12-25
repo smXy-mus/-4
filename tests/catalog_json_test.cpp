@@ -34,11 +34,11 @@ int main() {
     const std::string json_prefix = R"({"schema_version":1,"games":[{"id":"x","title":")";
     const std::string json_suffix = R"(","download_url":"https://example.org/x","kind":"ps4"}]})";
     const std::string invalid_utf8[] = {
-        std::string("\\xc0\\xaf", 2),
-        std::string("\\x80", 1),
-        std::string("\\xe2\\x82", 2),
-        std::string("\\xed\\xa0\\x80", 3),
-        std::string("\\xf4\\x90\\x80\\x80", 4)
+        std::string("\xc0\xaf", 2),
+        std::string("\x80", 1),
+        std::string("\xe2\x82", 2),
+        std::string("\xed\xa0\x80", 3),
+        std::string("\xf4\x90\x80\x80", 4)
     };
     for (const auto& bytes : invalid_utf8)
         assert(!hub::parse_catalog_json(json_prefix + bytes + json_suffix, catalog));
