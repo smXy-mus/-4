@@ -3,6 +3,7 @@
 #include "ps4_torrent_peer.hpp"
 #include "../core/torrent_tracker.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -110,7 +111,20 @@ bool Ps4TorrentDownloadWorker::download_one_piece(
         if(!peer.connect(network,ipv4_text(candidate.address),candidate.port,meta,local_peer_id))
             continue;
         bool peer_done=false;
-        for(unsigned attempt=0;attempt<3u;++attempt) {
+        // A normal 256 KiB piece needs sixteen 16 KiB blocks. Three pump
+        // cycles could never finish it. Bound work by the piece block count,
+        // with a hard wall-clock deadline so a slow/stalled peer cannot pin
+        // the application indefinitely.
+        const std::uint64_t piece_bytes = std::min<std::uint64_t>(
+            meta.piece_length, meta.total_size);
+        const std::size_t block_count = static_cast<std::size_t>(
+            (piece_bytes + 16u*1024u - 1u) / (16u*1024u));
+        const std::size_t max_pumps = std::min<std::size_t>(
+            1024u, std::max<std::size_t>(16u, block_count * 2u + 16u));
+        const auto peer_deadline = std::chrono::steady_clock::now() +
+            std::chrono::seconds(30);
+        for(std::size_t attempt=0;attempt<max_pumps &&
+            std::chrono::steady_clock::now()<peer_deadline;++attempt) {
             std::size_t piece_index=static_cast<std::size_t>(-1);
             std::vector<std::uint8_t> piece;
             const auto event=peer.pump(storage.verified_bits(),piece_index,piece);
