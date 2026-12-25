@@ -16,6 +16,12 @@ int main() {
     assert(supported_url("https://example.org:443/file"));
     assert(supported_url("http://127.0.0.1:8080/file"));
     assert(supported_url("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"));
+    const std::string torrent_job = "torrent://0123456789abcdef0123456789abcdef01234567";
+    assert(supported_url(torrent_job));
+    assert(is_torrent_job_url(torrent_job));
+    assert(torrent_job_info_hash(torrent_job) == "0123456789abcdef0123456789abcdef01234567");
+    assert(!supported_url("torrent://0123456789abcdef0123456789abcdef0123456g"));
+    assert(!is_torrent_job_url("torrent://0123456789abcdef0123456789abcdef01234567/extra"));
     Queue q;
     assert(q.add({"1","https://example.org/game.pkg","game.pkg"}));
     assert(!q.add({"2","https://example.org/other","game.pkg"}));
