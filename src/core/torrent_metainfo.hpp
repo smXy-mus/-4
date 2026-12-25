@@ -20,8 +20,8 @@ struct TorrentMeta {
     std::string info_hash_hex;
 };
 
-// Parses bounded BitTorrent v1, single-file metainfo. Multi-file and v2
-// torrents are rejected until their path and hashing rules are implemented.
+// Parses bounded BitTorrent v1 single-file and multi-file metainfo. v2/hybrid
+// torrents remain unsupported until their separate hashing rules are implemented.
 bool parse_torrent_metainfo(const std::vector<std::uint8_t>& bytes,
                             TorrentMeta& out,
                             std::string* error = nullptr);
