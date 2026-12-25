@@ -27,13 +27,28 @@ int main(int, char**) {
     hub::Browser browser(catalog);
     hub::Queue queue;
     bool running=true;
+    bool queue_focus=false;
+    std::size_t queue_index=0;
+    auto move = [&](int delta) {
+        if (!queue_focus) { if (delta<0) browser.up(); else browser.down(); return; }
+        if (delta<0 && queue_index>0) --queue_index;
+        if (delta>0 && queue_index+1<queue.items().size()) ++queue_index;
+    };
+    auto toggle = [&]() {
+        if (!queue_focus || queue_index>=queue.items().size()) return;
+        const auto d=queue.items()[queue_index];
+        if (d.state==hub::State::paused || d.state==hub::State::failed) queue.resume(d.id);
+        else queue.pause(d.id);
+    };
+    auto switch_focus = [&]() { queue_focus=!queue_focus; };
     auto enqueue = [&]() {
         if (auto* g=browser.selected()) queue.add({g->id,g->download_url,g->id+".pkg"});
     };
     auto button = [&](int b) {
-        if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) browser.up();
-        if (b==SDL_CONTROLLER_BUTTON_DPAD_DOWN) browser.down();
-        if (b==SDL_CONTROLLER_BUTTON_A) enqueue();
+        if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) move(-1);
+        if (b==SDL_CONTROLLER_BUTTON_DPAD_DOWN) move(1);
+        if (b==SDL_CONTROLLER_BUTTON_A) { if (queue_focus) toggle(); else enqueue(); }
+        if (b==SDL_CONTROLLER_BUTTON_DPAD_LEFT || b==SDL_CONTROLLER_BUTTON_DPAD_RIGHT) switch_focus();
         if (b==SDL_CONTROLLER_BUTTON_B) running=false;
     };
     while (running) {
@@ -49,9 +64,10 @@ int main(int, char**) {
                 SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))==e.cbutton.which)
                 button(e.cbutton.button);
             if (e.type==SDL_KEYDOWN && !e.key.repeat) {
-                if (e.key.keysym.sym==SDLK_UP) browser.up();
-                if (e.key.keysym.sym==SDLK_DOWN) browser.down();
-                if (e.key.keysym.sym==SDLK_RETURN) enqueue();
+                if (e.key.keysym.sym==SDLK_UP) move(-1);
+                if (e.key.keysym.sym==SDLK_DOWN) move(1);
+                if (e.key.keysym.sym==SDLK_RETURN) { if (queue_focus) toggle(); else enqueue(); }
+                if (e.key.keysym.sym==SDLK_LEFT || e.key.keysym.sym==SDLK_RIGHT) switch_focus();
                 if (e.key.keysym.sym==SDLK_ESCAPE) running=false;
             }
         }
@@ -62,7 +78,7 @@ int main(int, char**) {
         hubui::text(r,850,45,"QUEUE",3);
         for (std::size_t i=0;i<games.size();++i) {
             SDL_Rect row{80,100+int(i)*90,700,70};
-            if (i==browser.index()) SDL_SetRenderDrawColor(r,52,115,180,255);
+            if (!queue_focus && i==browser.index()) SDL_SetRenderDrawColor(r,52,115,180,255);
             else SDL_SetRenderDrawColor(r,42,49,60,255);
             SDL_RenderFillRect(r,&row);
             SDL_SetRenderDrawColor(r,245,245,245,255);
@@ -71,13 +87,14 @@ int main(int, char**) {
         // Queue entries are displayed as labels.
         SDL_SetRenderDrawColor(r,90,175,125,255);
         for (std::size_t i=0;i<queue.items().size() && i<10;++i) {
+            if (queue_focus && i==queue_index) SDL_SetRenderDrawColor(r,52,115,180,255);
             SDL_Rect bar{850,100+int(i)*40,300,32}; SDL_RenderFillRect(r,&bar);
             SDL_SetRenderDrawColor(r,18,22,30,255);
-            hubui::text(r,860,108+int(i)*40,queue.items()[i].id,2);
+            hubui::text(r,860,108+int(i)*40,queue.items()[i].id + (queue.items()[i].state==hub::State::paused ? " PAUSED" : " QUEUED"),2);
             SDL_SetRenderDrawColor(r,90,175,125,255);
         }
         SDL_SetRenderDrawColor(r,235,240,248,255);
-        hubui::text(r,80,650,"UP DOWN SELECT BACK",3);
+        hubui::text(r,80,650,"LEFT RIGHT FOCUS A ADD OR TOGGLE B EXIT",3);
         SDL_RenderPresent(r); SDL_Delay(16);
     }
     if (pad) SDL_GameControllerClose(pad);
