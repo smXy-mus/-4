@@ -21,7 +21,7 @@ int main() {
     auto invalid = restored.items();
     invalid.push_back({"", "https://example.org/x", "x.pkg"});
     assert(!restored.restore(invalid));
-    assert(restored.items().empty());
+    assert(hub::serialize_queue(restored)==before);
     hub::Queue empty;
     assert(hub::deserialize_queue(hub::serialize_queue(empty),restored));
     assert(restored.items().empty());
