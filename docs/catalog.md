@@ -24,7 +24,7 @@ A site adapter serves one HTTPS JSON document:
 
 Required fields per game: `id`, `title`, `download_url`, and `kind`. Optional fields: `description` and `cover_url`. Download URL accepts validated HTTP(S) or magnet syntax. Cover URL must be HTTP(S). Unknown or duplicate keys are rejected.
 
-Parser limits: 1 MiB per document, 500 games, 16 object fields, 16 nesting levels and 6,000 parsed JSON values. Version must be integer `1`. Strings support standard JSON escapes and UTF-16 surrogate pairs encoded as UTF-8.
+Parser limits: 1 MiB per document, 500 games, 16 object fields, 16 nesting levels and 6,000 parsed JSON values. Version must be integer `1`. Strings support standard JSON escapes and UTF-16 surrogate pairs encoded as UTF-8. Raw string bytes are validated as UTF-8; overlong encodings, isolated continuation bytes, truncated sequences, surrogate encodings and code points above U+10FFFF are rejected.
 
 ## Site source registry and refresh adapter
 
