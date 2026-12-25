@@ -180,7 +180,7 @@ int main(int argc, char** argv) {
         // First launch has no user catalog yet. Seed a valid empty schema so
         // the UI reports an empty catalog rather than CATALOG.JSON NOT FOUND.
         if (catalog_fd < 0 && errno == ENOENT) {
-            const char* initial_catalog = "{\\n  \\"schema_version\\": 1,\\n  \\"games\\": []\\n}\\n";
+            const char* initial_catalog = "{\n  \"schema_version\": 1,\n  \"games\": []\n}\n";
             int create_flags = O_WRONLY | O_CREAT | O_EXCL;
 #ifdef O_CLOEXEC
             create_flags |= O_CLOEXEC;
