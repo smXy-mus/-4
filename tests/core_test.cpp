@@ -20,7 +20,9 @@ int main() {
     assert(q.items()[0].state == State::complete);
     assert(!q.resume("1"));
     assert(q.add({"2","https://example.org/other","other.pkg"}));
+
     assert(q.progress("2", 12, 0));
+    assert(!q.remove("2")); // active downloads cannot be removed
     assert(q.fail("2"));
     assert(!q.finish("2"));
     assert(q.resume("2"));
