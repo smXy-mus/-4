@@ -22,6 +22,12 @@ int main() {
     assert(torrent_job_info_hash(torrent_job) == "0123456789abcdef0123456789abcdef01234567");
     assert(!supported_url("torrent://0123456789abcdef0123456789abcdef0123456g"));
     assert(!is_torrent_job_url("torrent://0123456789abcdef0123456789abcdef01234567/extra"));
+    Queue same_named_torrents;
+    assert(same_named_torrents.add({"a","torrent://0123456789abcdef0123456789abcdef01234567","same-root"}));
+    assert(same_named_torrents.add({"b","torrent://1123456789abcdef0123456789abcdef01234567","same-root"}));
+    assert(!same_named_torrents.add({"c","https://example.org/file","same-root"}));
+    Queue restored_torrents;
+    assert(restored_torrents.restore(same_named_torrents.items()));
     Queue q;
     assert(q.add({"1","https://example.org/game.pkg","game.pkg"}));
     assert(!q.add({"2","https://example.org/other","game.pkg"}));
