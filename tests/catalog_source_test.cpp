@@ -15,7 +15,7 @@ int main() {
     assert(!registry.add({"bad id", "Bad", "https://catalog.example.org/catalog.json"}));
     assert(!registry.add({"plain-http", "Insecure", "http://catalog.example.org/catalog.json"}));
     assert(!registry.add({"file-url", "Local", "file:///etc/passwd"}));
-    assert(!registry.add({"linebreak", "Bad\\nName", "https://catalog.example.org/catalog.json"}));
+    assert(!registry.add({"linebreak", "Bad\nName", "https://catalog.example.org/catalog.json"}));
     assert(!registry.add({"oversized", "Oversized", "https://catalog.example.org/" + std::string(2050, 'a')}));
     assert(!registry.remove("missing"));
     assert(registry.remove("community-homebrew"));
