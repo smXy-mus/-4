@@ -28,6 +28,14 @@ int main() {
     assert(!same_named_torrents.add({"c","https://example.org/file","same-root"}));
     Queue restored_torrents;
     assert(restored_torrents.restore(same_named_torrents.items()));
+    Queue torrent_recheck;
+    assert(torrent_recheck.add({"recheck","torrent://0123456789abcdef0123456789abcdef01234567","payload"}));
+    assert(torrent_recheck.progress("recheck", 8, 16));
+    assert(torrent_recheck.progress("recheck", 4, 16)); // Disk recheck may revoke previously recorded bytes.
+    Queue http_monotonic;
+    assert(http_monotonic.add({"http","https://example.org/file","file.bin"}));
+    assert(http_monotonic.progress("http", 8, 16));
+    assert(!http_monotonic.progress("http", 4, 16));
     Queue q;
     assert(q.add({"1","https://example.org/game.pkg","game.pkg"}));
     assert(!q.add({"2","https://example.org/other","game.pkg"}));
