@@ -13,6 +13,8 @@ public:
     VerifiedPieceFile& operator=(const VerifiedPieceFile&) = delete;
 
     bool open(const std::string& directory, const TorrentMeta& meta);
+    // Opens an existing payload without truncation for restart recovery.
+    bool open_existing(const std::string& path, const TorrentMeta& meta);
     bool write_piece(const TorrentMeta& meta, std::size_t piece_index,
                      const std::vector<std::uint8_t>& piece);
     bool read_piece(const TorrentMeta& meta, std::size_t piece_index,
