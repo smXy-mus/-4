@@ -166,4 +166,17 @@ bool parse_torrent_metainfo(const std::vector<std::uint8_t>& bytes, TorrentMeta&
     for(auto b:digest){tmp.info_hash_hex.push_back(hex[b>>4]);tmp.info_hash_hex.push_back(hex[b&15]);}
     out=std::move(tmp); if(error)error->clear(); return true;
 }
+
+bool verify_torrent_piece(const TorrentMeta& meta, std::size_t piece_index,
+                          const std::vector<std::uint8_t>& piece) {
+    if (meta.piece_length == 0 || piece_index >= meta.piece_hashes.size()/20u ||
+        meta.piece_hashes.size()%20u != 0) return false;
+    const std::uint64_t offset = std::uint64_t(piece_index) * meta.piece_length;
+    if (offset >= meta.total_size) return false;
+    const std::uint64_t expected = std::min<std::uint64_t>(meta.piece_length, meta.total_size-offset);
+    if (piece.size() != expected) return false;
+    const auto digest = sha1(piece.data(), piece.size());
+    const std::size_t hash_offset = piece_index*20u;
+    return std::equal(digest.begin(), digest.end(), meta.piece_hashes.begin()+hash_offset);
+}
 }
