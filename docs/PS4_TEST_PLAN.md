@@ -67,7 +67,7 @@ Use a PC on the same local network to host a small, harmless test file (for exam
 
 Start with HTTP on the isolated home LAN to validate basic TCP and file I/O. Then test HTTPS with a trusted certificate. Do not expose a test server to the public internet.
 
-## Gate E — BitTorrent (only after the engine is ported)
+## Gate E — BitTorrent (controlled LAN validation)
 
 Use tiny test payloads created by the project team and a private LAN seed. Do not use copyrighted game content.
 
