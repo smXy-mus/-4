@@ -49,7 +49,7 @@ int main() {
                                 "https://example.org/c","other.pkg"}));
 
     Queue bounded;
-    for (int i = 0; i < 256; ++i) {
+    for (int i = 0; i < 512; ++i) {
         const auto id = "item-" + std::to_string(i);
         const auto name = "item-" + std::to_string(i) + ".pkg";
         assert(bounded.add({id,"https://example.org/" + name,name}));
