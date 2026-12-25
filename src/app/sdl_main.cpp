@@ -52,7 +52,8 @@ int main(int, char**) {
     auto button = [&](int b) {
         if (b==SDL_CONTROLLER_BUTTON_DPAD_UP) move(-1);
         if (b==SDL_CONTROLLER_BUTTON_DPAD_DOWN) move(1);
-        if (b==SDL_CONTROLLER_BUTTON_A) { if (queue_focus) toggle(); else enqueue(); }\n        if (b==SDL_CONTROLLER_BUTTON_X) erase_selected();
+        if (b==SDL_CONTROLLER_BUTTON_A) { if (queue_focus) toggle(); else enqueue(); }
+        if (b==SDL_CONTROLLER_BUTTON_X) erase_selected();
         if (b==SDL_CONTROLLER_BUTTON_DPAD_LEFT || b==SDL_CONTROLLER_BUTTON_DPAD_RIGHT) switch_focus();
         if (b==SDL_CONTROLLER_BUTTON_B) running=false;
     };
@@ -71,7 +72,8 @@ int main(int, char**) {
             if (e.type==SDL_KEYDOWN && !e.key.repeat) {
                 if (e.key.keysym.sym==SDLK_UP) move(-1);
                 if (e.key.keysym.sym==SDLK_DOWN) move(1);
-                if (e.key.keysym.sym==SDLK_RETURN) { if (queue_focus) toggle(); else enqueue(); }\n                if (e.key.keysym.sym==SDLK_DELETE) erase_selected();
+                if (e.key.keysym.sym==SDLK_RETURN) { if (queue_focus) toggle(); else enqueue(); }
+                if (e.key.keysym.sym==SDLK_DELETE) erase_selected();
                 if (e.key.keysym.sym==SDLK_LEFT || e.key.keysym.sym==SDLK_RIGHT) switch_focus();
                 if (e.key.keysym.sym==SDLK_ESCAPE) running=false;
             }
