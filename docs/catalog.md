@@ -67,7 +67,7 @@ Never use remote titles or IDs as filesystem paths. A catalog entry does not imp
 ## Loading a user catalog in the PS4 app
 
 The SDL/PS4 UI no longer inserts fake sample entries. On PS4 it reads
-`/data/ps4-game-hub/catalog.json` at startup. On the desktop prototype the
+`/user/data/PS4GameHub/catalog.json` at startup. On the desktop prototype the
 path is the second command-line argument, defaulting to `catalog.json` in the
 working directory. The file must use the schema v1 format above and be no
 larger than 1 MiB. An absent, oversized or invalid file leaves the catalog
