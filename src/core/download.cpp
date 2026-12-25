@@ -13,6 +13,7 @@ bool safe_filename(const std::string& n) {
     return true;
 }
 bool supported_http_url(const std::string& u) {
+    if (u.empty() || u.size() > 4096) return false;
     for (unsigned char c : u) if (c <= 32 || c == 127) return false;
     std::size_t pos;
     if (u.rfind("https://", 0) == 0) pos = 8;
@@ -69,6 +70,7 @@ bool supported_http_url(const std::string& u) {
     return true;
 }
 bool supported_url(const std::string& u) {
+    if (u.empty() || u.size() > 4096) return false;
     const std::string prefix = "magnet:?xt=urn:btih:";
     if (u.rfind(prefix, 0) == 0) {
         const auto end = u.find('&', prefix.size());
@@ -102,7 +104,7 @@ Download* Queue::find(const std::string& id) {
     return it == items_.end() ? nullptr : &*it;
 }
 bool Queue::add(Download d) {
-    if (d.id.empty() || find(d.id) || !safe_filename(d.filename) || !supported_url(d.url)) return false;
+    if (d.id.empty() || d.id.size() > 200 || find(d.id) || !safe_filename(d.filename) || !supported_url(d.url)) return false;
     for (const auto& x : items_) if (x.filename == d.filename) return false;
     d.received = 0; d.total = 0; d.state = State::queued;
     items_.push_back(std::move(d)); return true;
