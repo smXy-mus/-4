@@ -7,6 +7,7 @@
 #include <limits>
 #include <map>
 #include <string_view>
+#include <utility>
 
 namespace hub {
 namespace {
@@ -57,12 +58,14 @@ private:
         }
         if (c >= '0' && c <= '9') {
             std::size_t len = 0;
+            const std::size_t digits_begin = pos_;
             while (pos_ < data_.size() && data_[pos_] >= '0' && data_[pos_] <= '9') {
                 unsigned d = unsigned(data_[pos_++]-'0');
                 if (len > (kMaxString-d)/10u) return false;
                 len = len*10u+d;
             }
-            if (pos_ >= data_.size() || data_[pos_++] != ':' ||
+            if ((pos_ - digits_begin > 1 && data_[digits_begin] == '0') ||
+                pos_ >= data_.size() || data_[pos_++] != ':' ||
                 len > kMaxString || len > data_.size()-pos_) return false;
             n.type = Node::Type::string;
             n.string = std::string_view(reinterpret_cast<const char*>(data_.data()+pos_), len);
@@ -80,11 +83,12 @@ private:
         if (c == 'd') {
             ++pos_; n.type = Node::Type::dict;
             std::string previous;
+            bool have_previous = false;
             while (pos_ < data_.size() && data_[pos_] != 'e') {
                 Node key; if (!value(key, depth+1) || key.type != Node::Type::string) return false;
                 std::string k(key.string);
-                if (!previous.empty() && k <= previous) return false;
-                previous = k;
+                if (have_previous && k <= previous) return false;
+                previous = k; have_previous = true;
                 Node child; if (!value(child, depth+1)) return false;
                 if (!n.dict.emplace(std::move(k), std::move(child)).second) return false;
                 if (n.dict.size() > 10000) return false;
