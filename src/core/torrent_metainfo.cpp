@@ -157,6 +157,7 @@ bool parse_torrent_metainfo(const std::vector<std::uint8_t>& bytes, TorrentMeta&
         return fail(error,"invalid piece length");
     TorrentMeta tmp;
     tmp.name=root_name;
+    tmp.multi_file = files != nullptr;
     tmp.piece_length=std::uint32_t(piece_len->integer);
     auto add_tracker = [&](const std::string& url) {
         if (!supported_http_url(url)) return true; // UDP and unknown schemes are not supported yet.
