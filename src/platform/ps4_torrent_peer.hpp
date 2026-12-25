@@ -1,7 +1,9 @@
 #pragma once
 #include "ps4_torrent_tcp.hpp"
 #include "../core/torrent_peer_session.hpp"
+#include <array>
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 #include <string>
 #include <vector>
