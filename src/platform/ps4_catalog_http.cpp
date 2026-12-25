@@ -76,7 +76,7 @@ void Ps4CatalogHttp::shutdown() {
         http_context_id_ = -1;
     }
     if (ssl_context_id_ >= 0) {
-        sceSslTerm(ssl_context_id_);
+        sceSslTerm();
         ssl_context_id_ = -1;
     }
     if (net_pool_id_ >= 0) {
