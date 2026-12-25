@@ -54,6 +54,6 @@ Peer availability and throughput are properties of the swarm and network, not gu
 - Regression tests cover symlink attacks against resume temporary files and new payload paths, including preservation of the symlink target. They also verify that attempting to start a new payload at an existing regular-file path fails without changing its contents.
 - Resume sidecars are bound to torrent identity and layout, with CRC32 corruption detection. Checkpoint writes use a process-specific exclusive temporary file, reject symlinks where supported, fsync the file, atomically rename, and sync the containing directory. Persisted bits are not trusted until disk recheck.
 - `TorrentStorageSession` ties piece acceptance, disk recheck, and atomic resume checkpointing into one local lifecycle. It intentionally has no network discovery or peer transfer.
-- No peer transfer, tracker announce, DHT, network resume orchestration, or torrent UI exists yet.
+- A bounded BitTorrent v1 peer-wire codec now builds 68-byte handshakes, validates protocol/info-hash/self-peer identity, and incrementally decodes length-prefixed messages with a strict frame-size limit. Host tests cover split frames, keep-alive, malformed handshakes, oversized frames, and message encoding.\n- The codec is not yet connected to PS4 TCP sockets; no live peer transfer, tracker announce, DHT, network resume orchestration, or torrent UI exists yet.
 
 Do not describe the application as a working BitTorrent client until the remaining implementation gates pass and authorized swarm tests succeed.
