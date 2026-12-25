@@ -12,7 +12,7 @@ constexpr std::size_t kMaxGames = 500;
 constexpr unsigned kMaxDepth = 16;
 
 struct Value {
-    enum class Type { string, number, array, object } type;
+    enum class Type { string, number, boolean, null_value, array, object } type;
     std::string text;
     std::vector<Value> array;
     std::vector<std::pair<std::string, Value>> object;
@@ -31,6 +31,7 @@ public:
 private:
     const std::string& input_;
     std::size_t pos_ = 0;
+    std::size_t nodes_ = 0;
 
     void skip() {
         while (pos_ < input_.size() &&
@@ -110,7 +111,7 @@ private:
         return false;
     }
     bool value(Value& out, unsigned depth) {
-        if (depth > kMaxDepth) return false;
+        if (depth > kMaxDepth || ++nodes_ > 6000) return false;
         skip();
         if (pos_ >= input_.size()) return false;
         if (input_[pos_] == '"') {
@@ -122,6 +123,7 @@ private:
             ++pos_; skip();
             if (take(']')) return true;
             while (true) {
+                if (out.array.size() >= kMaxGames) return false;
                 Value item;
                 if (!value(item, depth + 1)) return false;
                 out.array.push_back(std::move(item));
@@ -135,6 +137,7 @@ private:
             ++pos_; skip();
             if (take('}')) return true;
             while (true) {
+                if (out.object.size() >= 16) return false;
                 std::string key;
                 if (!string(key) || !take(':')) return false;
                 for (const auto& member : out.object) if (member.first == key) return false;
@@ -145,6 +148,15 @@ private:
                 if (take('}')) return true;
                 if (!take(',')) return false;
             }
+        }
+        if (input_.compare(pos_, 4, "true") == 0) {
+            pos_ += 4; out.type = Value::Type::boolean; out.text = "true"; return true;
+        }
+        if (input_.compare(pos_, 5, "false") == 0) {
+            pos_ += 5; out.type = Value::Type::boolean; out.text = "false"; return true;
+        }
+        if (input_.compare(pos_, 4, "null") == 0) {
+            pos_ += 4; out.type = Value::Type::null_value; return true;
         }
         if (input_[pos_] == '-' || (input_[pos_] >= '0' && input_[pos_] <= '9')) {
             const std::size_t start = pos_;
