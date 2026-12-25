@@ -1,0 +1,11 @@
+# Host and PS4 build outputs
+/build/
+/*.pkg
+/eboot.bin
+/pkg.gp4
+/sce_sys/param.sfo
+/sce_sys/icon0.png
+/sce_sys/about/right.sprx
+/sce_module/libc.prx
+/sce_module/libSceFios2.prx
+/queue.snapshot
