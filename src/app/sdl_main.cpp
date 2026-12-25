@@ -187,7 +187,7 @@ int main(int argc, char** argv) {
                    : "CATALOG LOADED - TORRENT ENGINE PENDING")))));
     if (imported_torrents > 0 && !torrent_queue_save_failed)
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S) - ENGINE PENDING";
-    else if (!torrent_import_error.empty())
+    else if (!torrent_queue_save_failed && !torrent_import_error.empty())
         status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
     auto persist = [&]() {
         if (persistence_blocked) {
