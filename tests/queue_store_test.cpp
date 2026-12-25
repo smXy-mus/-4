@@ -9,11 +9,13 @@ int main() {
     assert(q.progress("a",25,100));
     assert(q.pause("a"));
     assert(q.add({"b","magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567","b.pkg"}));
+    assert(q.add({"torrent-a","torrent://0123456789abcdef0123456789abcdef01234567","archive"}));
     assert(q.fail("b"));
     const auto saved = hub::serialize_queue(q);
     hub::Queue restored;
     assert(hub::deserialize_queue(saved,restored));
-    assert(restored.items().size()==2);
+    assert(restored.items().size()==3);
+    assert(hub::is_torrent_job_url(restored.items()[2].url));
     assert(restored.items()[0].received==25 && restored.items()[0].state==hub::State::paused);
     assert(restored.items()[1].state==hub::State::failed);
     const auto before=hub::serialize_queue(restored);
