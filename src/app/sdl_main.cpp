@@ -25,6 +25,20 @@ int main(int argc, char** argv) {
 #else
     const std::string queue_path = argc > 1 ? argv[1] : "queue.snapshot";
 #endif
+    // Probe the exact target directory before showing the app as writable.
+    // This catches sandbox/path failures before the first queue mutation.
+    if (save_directory_ready) {
+        const std::string probe_path = queue_path + ".write-test";
+        std::FILE* probe = std::fopen(probe_path.c_str(), "wb");
+        if (!probe) {
+            save_directory_ready = false;
+        } else {
+            bool probe_ok = std::fputc('1', probe) != EOF && std::fflush(probe) == 0;
+            if (std::fclose(probe) != 0) probe_ok = false;
+            std::remove(probe_path.c_str());
+            if (!probe_ok) save_directory_ready = false;
+        }
+    }
     std::setvbuf(stdout, nullptr, _IONBF, 0);
 #if defined(__ORBIS__) || defined(PS4)
     const Uint32 init_flags = SDL_INIT_VIDEO | SDL_INIT_JOYSTICK;
