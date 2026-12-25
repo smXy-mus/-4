@@ -6,6 +6,8 @@
 #include <SDL.h>
 #include <cstdio>
 #include <fcntl.h>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <unistd.h>
 #if defined(__ORBIS__) || defined(PS4)
@@ -108,31 +110,29 @@ int main(int argc, char** argv) {
     open_pad();
 
     hub::Catalog catalog;
-    // Bundled placeholder entries exercise the same strict schema parser used
-    // by future source adapters. These URLs are documentation-only examples;
-    // no transfer backend is connected yet.
-    static const char* kBundledCatalog = R"json({
-      "schema_version": 1,
-      "games": [
-        {
-          "id": "sample-homebrew",
-          "title": "Sample Homebrew Entry",
-          "description": "UI placeholder; no download backend is connected.",
-          "cover_url": "",
-          "download_url": "https://example.org/sample-homebrew.pkg",
-          "kind": "homebrew"
-        },
-        {
-          "id": "sample-ps4",
-          "title": "Sample PS4 Entry",
-          "description": "Schema and navigation test entry only.",
-          "cover_url": "",
-          "download_url": "https://example.org/sample-ps4.pkg",
-          "kind": "ps4"
+#if defined(__ORBIS__) || defined(PS4)
+    const std::string catalog_path = "/data/ps4-game-hub/catalog.json";
+#else
+    const std::string catalog_path = argc > 2 ? argv[2] : "catalog.json";
+#endif
+    // Load only a user-provided manifest. Never display fake entries or
+    // pretend that a documentation URL is a downloadable package.
+    bool catalog_loaded = false;
+    bool catalog_file_found = false;
+    {
+        std::ifstream input(catalog_path.c_str(), std::ios::binary);
+        if (input) {
+            catalog_file_found = true;
+            input.seekg(0, std::ios::end);
+            const std::streamoff length = input.tellg();
+            if (length >= 0 && length <= 1024 * 1024) {
+                input.seekg(0, std::ios::beg);
+                std::string document(static_cast<std::size_t>(length), '\\0');
+                if (length == 0 || input.read(&document[0], length))
+                    catalog_loaded = hub::parse_catalog_json(document, catalog);
+            }
         }
-      ]
-    })json";
-    const bool catalog_loaded = hub::parse_catalog_json(kBundledCatalog, catalog);
+    }
     hub::Browser browser(catalog);
     hub::Queue queue;
     const bool snapshot_exists = ::access(queue_path.c_str(), F_OK) == 0;
@@ -144,7 +144,10 @@ int main(int argc, char** argv) {
     std::string status_message = persistence_blocked
         ? "SAVE BLOCKED - EXISTING SNAPSHOT INVALID"
         : (storage_warning ? "SAVE DIRECTORY UNAVAILABLE - CHECK /DATA"
-                           : "SAMPLE CATALOG - DOWNLOADS NOT CONNECTED");
+          : (!catalog_file_found ? "CATALOG.JSON NOT FOUND"
+             : (!catalog_loaded ? "CATALOG.JSON INVALID"
+                : (catalog.items().empty() ? "CATALOG EMPTY"
+                   : "CATALOG LOADED - DOWNLOAD ENGINE NOT CONNECTED"))));
     auto persist = [&]() {
         if (persistence_blocked) {
             storage_warning = true;
@@ -190,7 +193,9 @@ int main(int argc, char** argv) {
     auto switch_focus = [&]() { queue_focus = !queue_focus; };
     auto enqueue = [&]() {
         if (const auto* g = browser.selected())
-            status_message = g->title + " IS A SAMPLE - NO DOWNLOAD SOURCE";
+            status_message = g->title + " - DOWNLOAD ENGINE NOT IMPLEMENTED";
+        else
+            status_message = "NO CATALOG ENTRY SELECTED";
     };
     auto button = [&](int b) {
         if (b == SDL_CONTROLLER_BUTTON_DPAD_UP) move(-1);
@@ -262,7 +267,8 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-        if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG PARSE ERROR", 2);
+        if (!catalog_file_found) hubui::text(r, 105, 125, "ADD /DATA/PS4-GAME-HUB/CATALOG.JSON", 2);
+        else if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG JSON INVALID", 2);
         else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
         if (queue.items().empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
@@ -295,7 +301,7 @@ int main(int argc, char** argv) {
             hubui::text(r, 860, 108 + row * 40, item.id + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
-        hubui::text(r, 80, 650, "SAMPLE ENTRIES ONLY - CROSS INFO - CIRCLE BACK", 2);
+        hubui::text(r, 80, 650, "USER CATALOG - CROSS SELECT - CIRCLE BACK", 2);
         SDL_RenderPresent(r);
 #if defined(__ORBIS__) || defined(PS4)
         if (SDL_UpdateWindowSurface(w) != 0)
