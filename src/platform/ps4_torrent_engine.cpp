@@ -169,18 +169,11 @@ void Ps4TorrentEngine::process_job(const Download& job, Ps4TorrentDownloadWorker
         if (ensure_directory(payload_root)) {
             struct stat root_info {};
             if (::lstat(payload_root.c_str(), &root_info) == 0 && S_ISDIR(root_info.st_mode)) {
-                // A directory with every expected file is recoverable; a new
-                // directory has no files yet and must be created instead.
+                // Recover a complete payload first. If a previous create was
+                // interrupted, create_multi reuses correctly-sized regular files
+                // and fills only missing files without following symlinks.
                 opened = storage.recover_multi(payload_root, resume_path, meta);
-                if (!opened) {
-                    bool any_expected = false;
-                    for (const auto& file : meta.files) {
-                        if (::access((payload_root + "/" + file.path).c_str(), F_OK) == 0) {
-                            any_expected = true; break;
-                        }
-                    }
-                    if (!any_expected) opened = storage.create_multi(payload_root, resume_path, meta);
-                }
+                if (!opened) opened = storage.create_multi(payload_root, resume_path, meta);
             }
         }
     }
