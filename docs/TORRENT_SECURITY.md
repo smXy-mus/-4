@@ -20,7 +20,7 @@ A source is not called “verified” merely because it has peers, a working tra
 ## Integrity and safety checks
 
 - Parse BitTorrent v1 metainfo with bounded bencode parsing and preserve the exact raw info dictionary bytes for the SHA-1 info-hash.
-- Verify every completed piece against the piece hash from metainfo before marking it complete or exposing it in the library.
+- Verify every completed piece against the piece hash from metainfo before marking it complete or exposing it in the library. The current core exposes a bounded v1 piece verifier; it is not yet connected to a network transfer or persistent file writer.
 - Reject unsupported/ambiguous hybrid metadata until v1/v2 behavior is explicitly implemented and tested.
 - Enforce limits for metainfo bytes, nesting depth, string length, file count, path depth, piece length, total payload size, peer count, connections, and tracker response size.
 - Reject absolute paths, parent traversal, separators in path components, control characters, reserved device names, and collisions after normalization.
