@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <unistd.h>
 
 static std::vector<std::uint8_t> bytes(const std::string& s) { return {s.begin(), s.end()}; }
 
@@ -16,7 +17,28 @@ int main() {
     const std::vector<std::uint8_t> hints{1};
     const std::string path = "resume-test.bin";
     std::remove(path.c_str());
-    std::remove((path + ".tmp").c_str());
+    const std::string temporary = path + ".tmp-" + std::to_string(::getpid());
+    const std::string sentinel = "resume-sentinel.txt";
+    std::remove(temporary.c_str());
+    std::remove(sentinel.c_str());
+    {
+        std::FILE* f = std::fopen(sentinel.c_str(), "wb");
+        assert(f != nullptr);
+        assert(std::fwrite("preserve", 1, 8, f) == 8);
+        assert(std::fclose(f) == 0);
+    }
+    assert(::symlink(sentinel.c_str(), temporary.c_str()) == 0);
+    assert(!hub::save_torrent_resume(path, meta, hints));
+    {
+        char contents[9]{};
+        std::FILE* f = std::fopen(sentinel.c_str(), "rb");
+        assert(f != nullptr);
+        assert(std::fread(contents, 1, 8, f) == 8);
+        assert(std::fclose(f) == 0);
+        assert(std::string(contents, 8) == "preserve");
+    }
+    std::remove(temporary.c_str());
+    std::remove(sentinel.c_str());
     assert(hub::save_torrent_resume(path, meta, hints));
     std::vector<std::uint8_t> loaded;
     assert(hub::load_torrent_resume(path, meta, loaded));
