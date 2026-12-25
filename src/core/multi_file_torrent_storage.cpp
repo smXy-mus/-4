@@ -135,16 +135,37 @@ bool MultiFileTorrentStorage::create(const std::string& root_directory, const To
 #ifdef O_CLOEXEC
         file_flags |= O_CLOEXEC;
 #endif
-        const int fd = ::openat(parent, leaf.c_str(), file_flags, 0600);
-        const bool parent_synced = fd >= 0 && ::fsync(parent) == 0;
+        int fd = ::openat(parent, leaf.c_str(), file_flags, 0600);
+        bool created = fd >= 0;
+        if (fd < 0 && errno == EEXIST) {
+            // Recover a partially-created multi-file payload without truncating
+            // files that were already created by an earlier interrupted run.
+            int existing_flags = O_RDWR;
+#ifdef O_NOFOLLOW
+            existing_flags |= O_NOFOLLOW;
+#endif
+#ifdef O_CLOEXEC
+            existing_flags |= O_CLOEXEC;
+#endif
+            fd = ::openat(parent, leaf.c_str(), existing_flags);
+            struct stat existing_info {};
+            if (fd >= 0 && (::fstat(fd, &existing_info) != 0 ||
+                !S_ISREG(existing_info.st_mode) ||
+                existing_info.st_size != static_cast<off_t>(entry.length))) {
+                ::close(fd);
+                fd = -1;
+            }
+        }
+        const bool parent_synced = fd >= 0 && (!created || ::fsync(parent) == 0);
         ::close(parent);
         if (fd < 0 || !parent_synced) {
             if (fd >= 0) ::close(fd);
             close();
             return false;
         }
-        if (entry.length > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
-            ::ftruncate(fd, static_cast<off_t>(entry.length)) != 0) {
+        if (created &&
+            (entry.length > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
+             ::ftruncate(fd, static_cast<off_t>(entry.length)) != 0)) {
             ::close(fd); close(); return false;
         }
         files_.push_back(fd);
