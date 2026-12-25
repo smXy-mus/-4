@@ -10,7 +10,8 @@ static std::string lower(std::string s) {
     return s;
 }
 bool valid_game(const Game& g) {
-    if (g.id.empty() || g.title.empty() || (g.kind != "ps4" && g.kind != "homebrew")) return false;
+    if (g.id.empty() || g.id.size() > 200 || g.title.empty() || g.title.size() > 256 ||
+        g.description.size() > 4096 || (g.kind != "ps4" && g.kind != "homebrew")) return false;
     if (!supported_url(g.download_url)) return false;
     if (!g.cover_url.empty() && !supported_http_url(g.cover_url)) return false;
     return true;
