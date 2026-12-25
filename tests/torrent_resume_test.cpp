@@ -44,6 +44,28 @@ int main() {
     assert(hub::load_torrent_resume(path, meta, loaded));
     assert(loaded == hints);
 
+    // Resume readers must reject symlinked sidecars instead of following them.
+    const std::string sidecar_link = path + ".link";
+    const std::string sentinel = "resume-reader-sentinel.txt";
+    {
+        std::FILE* f = std::fopen(sentinel.c_str(), "wb");
+        assert(f != nullptr);
+        assert(std::fwrite("safe", 1, 4, f) == 4);
+        assert(std::fclose(f) == 0);
+    }
+    assert(::symlink(sentinel.c_str(), sidecar_link.c_str()) == 0);
+    assert(!hub::load_torrent_resume(sidecar_link, meta, loaded));
+    {
+        char contents[5]{};
+        std::FILE* f = std::fopen(sentinel.c_str(), "rb");
+        assert(f != nullptr);
+        assert(std::fread(contents, 1, 4, f) == 4);
+        assert(std::fclose(f) == 0);
+        assert(std::string(contents, 4) == "safe");
+    }
+    std::remove(sidecar_link.c_str());
+    std::remove(sentinel.c_str());
+
     hub::TorrentMeta other = meta;
     other.info_hash_hex[0] = other.info_hash_hex[0] == '0' ? '1' : '0';
     assert(!hub::load_torrent_resume(path, other, loaded));
