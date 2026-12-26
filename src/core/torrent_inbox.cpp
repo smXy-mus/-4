@@ -22,8 +22,11 @@ bool import_torrent_inbox(const std::string& inbox_directory,
     std::size_t inspected = 0;
     while (dirent* entry = ::readdir(directory)) {
         const std::string name(entry->d_name);
-        if (name == "." || name == ".." || name.size() < 8u ||
-            name.compare(name.size() - 8u, 8u, ".torrent") != 0) continue;
+        if (name == "." || name == ".." || name.size() < 8u) continue;
+        std::string extension = name.substr(name.size() - 8u);
+        for (char& ch : extension)
+            if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
+        if (extension != ".torrent") continue;
         if (++inspected > 128u) {
             if (error) *error = "torrent inbox limit reached (128 files per scan)";
             break;
