@@ -369,7 +369,9 @@ int main(int argc, char** argv) {
     if (imported_torrents > 0 && !torrent_queue_save_failed)
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S)";
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
-        status_message = "TORRENT IMPORT SKIPPED - CHECK INBOX FILES";
+        status_message = "TORRENT REJECTED: " + torrent_import_error.substr(0, 64);
+    else if (!storage_warning && imported_torrents == 0)
+        status_message = "INBOX READY - DROP .TORRENT";
 #if defined(__ORBIS__) || defined(PS4)
     if (remote_catalog_loaded && catalog_loaded)
         status_message = catalog.items().empty() ? "REMOTE CATALOG EMPTY" : "REMOTE CATALOG LOADED";
@@ -487,6 +489,10 @@ int main(int argc, char** argv) {
                             status_message = "TORRENT IMPORTED - QUEUE SAVE FAILED";
                         else if (!torrent_queue_save_failed)
                             status_message = "QUEUE SAVE RETRIED";
+                    } else if (!inbox_scan_ok) {
+                        status_message = "INBOX SCAN FAILED: " + scan_error.substr(0, 58);
+                    } else if (!scan_error.empty()) {
+                        status_message = "TORRENT REJECTED: " + scan_error.substr(0, 58);
                     }
                     for (const auto& item : queue.items()) {
                         if (item.state == hub::State::queued && hub::is_torrent_job_url(item.url)) {
@@ -570,7 +576,12 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-        if (games.empty()) hubui::text(r, 105, 125, "TORRENT CLIENT - USE INBOX", 2);
+        if (games.empty()) {
+            hubui::text(r, 105, 125, "TORRENT CLIENT - DROP .TORRENT INTO:", 2);
+#if defined(__ORBIS__) || defined(PS4)
+            hubui::text(r, 105, 160, "/USER/DATA/PS4GAMEHUB/INBOX", 2);
+#endif
+        }
         std::vector<hub::Download> queue_items;
         {
             std::lock_guard<std::mutex> queue_lock(queue_mutex);
