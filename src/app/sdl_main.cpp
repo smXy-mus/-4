@@ -570,7 +570,6 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
-#if defined(__ORBIS__) || defined(PS4)
         if (games.empty()) hubui::text(r, 105, 125, "TORRENT CLIENT - USE INBOX", 2);
         std::vector<hub::Download> queue_items;
         {
