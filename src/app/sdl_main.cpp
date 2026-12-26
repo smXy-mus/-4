@@ -30,15 +30,38 @@ int main(int argc, char** argv) {
     std::string torrent_inbox_path;
     std::string torrent_metainfo_path;
 #if defined(__ORBIS__) || defined(PS4)
-    const std::string queue_path = argc > 1 ? argv[1] : "/user/data/PS4GameHub/queue.snapshot";
-    torrent_inbox_path = "/user/data/PS4GameHub/inbox";
-    torrent_metainfo_path = "/user/data/PS4GameHub/torrents";
-    if (mkdir("/user/data/PS4GameHub", 0777) != 0 && errno != EEXIST) {
-        storage_error("MKDIR DATA", errno);
+    const std::string queue_path = argc > 1 ? argv[1] : "/user/data/HUBS00001/PS4GameHub/queue.snapshot";
+    torrent_inbox_path = "/user/data/HUBS00001/PS4GameHub/inbox";
+    torrent_metainfo_path = "/user/data/HUBS00001/PS4GameHub/torrents";
+    // PS4 title data belongs under /user/data/<TITLE_ID>. Create each
+    // component explicitly: mkdir() does not create missing parent folders.
+    auto ensure_directory_tree = [&](const std::string& path, const char* label) {
+        std::size_t pos = 1;
+        while (pos <= path.size()) {
+            const std::size_t slash = path.find('/', pos);
+            const std::string part = path.substr(0, slash);
+            if (!part.empty() && mkdir(part.c_str(), 0777) != 0 && errno != EEXIST) {
+                storage_error(label, errno);
+                return false;
+            }
+            if (slash == std::string::npos) break;
+            pos = slash + 1;
+        }
+        struct stat info {};
+        if (::stat(path.c_str(), &info) != 0) {
+            storage_error((std::string(label) + " STAT").c_str(), errno);
+            return false;
+        }
+        if (!S_ISDIR(info.st_mode)) {
+            storage_error(label, ENOTDIR);
+            return false;
+        }
+        return true;
+    };
+    if (!ensure_directory_tree("/user/data/HUBS00001/PS4GameHub", "MKDIR DATA"))
         save_directory_ready = false;
-    }
     struct stat save_dir_info {};
-    if (stat("/user/data/PS4GameHub", &save_dir_info) != 0) {
+    if (stat("/user/data/HUBS00001/PS4GameHub", &save_dir_info) != 0) {
         storage_error("STAT ROOT", errno);
         save_directory_ready = false;
     } else if (!S_ISDIR(save_dir_info.st_mode)) {
@@ -46,7 +69,7 @@ int main(int argc, char** argv) {
         save_directory_ready = false;
     }
     if (!save_directory_ready)
-        std::fprintf(stderr, "Save directory unavailable: /user/data/PS4GameHub (errno=%d)\\n", errno);
+        std::fprintf(stderr, "Save directory unavailable: /user/data/HUBS00001/PS4GameHub (errno=%d)\\n", errno);
     auto prepare_dir = [&](const std::string& path, const char* label) {
         if (mkdir(path.c_str(), 0777) != 0 && errno != EEXIST) {
             storage_error((std::string(label) + " MKDIR").c_str(), errno);
@@ -166,7 +189,7 @@ int main(int argc, char** argv) {
 
     hub::Catalog catalog;
 #if defined(__ORBIS__) || defined(PS4)
-    const std::string catalog_path = "/user/data/PS4GameHub/catalog.json";
+    const std::string catalog_path = "/user/data/HUBS00001/PS4GameHub/catalog.json";
 #else
     const std::string catalog_path = argc > 2 ? argv[2] : "catalog.json";
 #endif
@@ -287,7 +310,7 @@ int main(int argc, char** argv) {
     // Optional HTTPS catalog endpoint configured by the user. A user-created local
     // catalog.json wins; the auto-generated empty first-run seed is a placeholder.
     if (!catalog_file_found || catalog_seeded) {
-        const std::string source_path = "/user/data/PS4GameHub/catalog-url.txt";
+        const std::string source_path = "/user/data/HUBS00001/PS4GameHub/catalog-url.txt";
         int source_fd = ::open(source_path.c_str(), O_RDONLY
 #ifdef O_CLOEXEC
                                | O_CLOEXEC
@@ -405,7 +428,7 @@ int main(int argc, char** argv) {
     }
     hub::Ps4TorrentEngine torrent_engine(
         queue, queue_mutex, queue_path, torrent_metainfo_path,
-        "/user/data/PS4GameHub/downloads");
+        "/user/data/HUBS00001/PS4GameHub/downloads");
     if (has_torrent_jobs && !torrent_engine.start())
         status_message = "TORRENT ENGINE START FAILED - QUEUE KEPT";
 #endif
