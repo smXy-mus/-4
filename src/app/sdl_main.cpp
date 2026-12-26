@@ -210,7 +210,7 @@ int main(int argc, char** argv) {
                     if (written <= 0) break;
                     seed_offset += static_cast<std::size_t>(written);
                 }
-                const bool seed_ok = seed_offset == seed_size && ::fsync(seed_fd) == 0;
+                const bool seed_ok = seed_offset == seed_size;
                 ::close(seed_fd);
                 if (!seed_ok) { catalog_io_error = errno ? errno : EIO; ::unlink(catalog_path.c_str()); }
                 else catalog_seeded = true;
@@ -263,8 +263,7 @@ int main(int argc, char** argv) {
                                     if (written <= 0) break;
                                     repair_offset += static_cast<std::size_t>(written);
                                 }
-                                const bool repair_ok = repair_offset == repair_size &&
-                                                       ::fsync(repair_fd) == 0;
+                                const bool repair_ok = repair_offset == repair_size;
                                 ::close(repair_fd);
                                 if (repair_ok) {
                                     hub::Catalog recovered;
