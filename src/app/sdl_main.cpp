@@ -365,17 +365,7 @@ int main(int argc, char** argv) {
     std::string status_message = persistence_blocked
         ? "SAVE BLOCKED - EXISTING SNAPSHOT INVALID"
         : (torrent_queue_save_failed ? "TORRENT IMPORTED - QUEUE SAVE FAILED"
-          : (storage_warning ? "STORAGE DIRECTORY UNAVAILABLE"
-          : (!catalog_file_found
-             ? (catalog_io_error ? "CATALOG OPEN/CREATE ERRNO " + std::to_string(catalog_io_error)
-                                 : "CATALOG.JSON NOT FOUND")
-             : (!catalog_loaded ? "CATALOG.JSON INVALID"
-                : (catalog.items().empty() ? "CATALOG EMPTY"
-                   : "CATALOG LOADED - QUEUE READY")))));
-#if defined(__ORBIS__) || defined(PS4)
-    if (remote_catalog_failed)
-        status_message = "REMOTE CATALOG FAILED - CHECK URL/NETWORK";
-#endif
+          : (storage_warning ? "STORAGE DIRECTORY UNAVAILABLE" : "TORRENT CLIENT READY"));
     if (imported_torrents > 0 && !torrent_queue_save_failed)
         status_message = "IMPORTED " + std::to_string(imported_torrents) + " TORRENT(S)";
     else if (!torrent_queue_save_failed && !torrent_import_error.empty())
@@ -581,13 +571,7 @@ int main(int argc, char** argv) {
         hubui::text(r, 80, 30, "PS4 GAME HUB", 4);
         hubui::text(r, 850, 45, "QUEUE", 3);
 #if defined(__ORBIS__) || defined(PS4)
-        if ((!catalog_file_found || catalog_seeded) && !remote_catalog_loaded)
-            hubui::text(r, 105, 125, "ADD CATALOG.JSON OR CATALOG-URL.TXT", 2);
-        else
-#endif
-        if (!catalog_file_found) hubui::text(r, 105, 125, "ADD CATALOG.JSON OR CATALOG-URL.TXT", 2);
-        else if (!catalog_loaded) hubui::text(r, 105, 125, "CATALOG JSON INVALID", 2);
-        else if (games.empty()) hubui::text(r, 105, 125, "NO GAMES IN CATALOG", 2);
+        if (games.empty()) hubui::text(r, 105, 125, "TORRENT CLIENT - USE INBOX", 2);
         std::vector<hub::Download> queue_items;
         {
             std::lock_guard<std::mutex> queue_lock(queue_mutex);
@@ -648,7 +632,7 @@ int main(int argc, char** argv) {
             hubui::text(r, 860, 108 + row * 40, name + " " + progress + " " + state, 2);
         }
         SDL_SetRenderDrawColor(r, 235, 240, 248, 255);
-        hubui::text(r, 80, 650, "USER CATALOG - CROSS SELECT - CIRCLE BACK", 2);
+        hubui::text(r, 80, 650, "TORRENT CLIENT - TRIANGLE IMPORT - CIRCLE BACK", 2);
         SDL_RenderPresent(r);
 #if defined(__ORBIS__) || defined(PS4)
         if (SDL_UpdateWindowSurface(w) != 0)
