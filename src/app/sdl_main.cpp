@@ -385,15 +385,18 @@ int main(int argc, char** argv) {
         std::lock_guard<std::mutex> queue_lock(queue_mutex);
         if (persistence_blocked) {
             storage_warning = true;
-            status_message = "SAVE BLOCKED - EXISTING SNAPSHOT PRESERVED";
+            storage_detail = "SAVE BLOCKED - EXISTING SNAPSHOT INVALID";
+            status_message = storage_detail;
             return;
         }
         errno = 0;
         if (!hub::save_queue_file(queue_path, queue)) {
             storage_warning = true;
-            status_message = "SAVE FAILED (ERRNO " + std::to_string(errno) + ")";
+            storage_detail = "QUEUE SAVE ERRNO " + std::to_string(errno);
+            status_message = storage_detail;
         } else {
             storage_warning = false;
+            storage_detail.clear();
             status_message = "QUEUE SAVED";
         }
     };
@@ -588,7 +591,13 @@ int main(int argc, char** argv) {
         }
         if (queue_items.empty()) hubui::text(r, 850, 105, "QUEUE EMPTY", 2);
         if (restored) hubui::text(r, 850, 75, "QUEUE RESTORED", 2);
-        if (storage_warning) hubui::text(r, 850, 600, "STORAGE ERROR", 2);
+        if (storage_warning) {
+            hubui::text(r, 850, 565, "STORAGE ERROR", 2);
+            hubui::text(r, 80, 570, storage_detail.empty() ? "CHECK QUEUE SNAPSHOT" : storage_detail, 2);
+#if defined(__ORBIS__) || defined(PS4)
+            hubui::text(r, 80, 540, "/USER/DATA/PS4GAMEHUB", 2);
+#endif
+        }
         hubui::text(r, 80, 610, status_message, 2);
         // The catalog parser accepts up to 500 entries, but the fixed 720p
         // layout has room for five rows. Keep the current selection in view.
