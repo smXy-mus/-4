@@ -97,7 +97,11 @@ int main(int argc, char** argv) {
         } else {
             const char marker = '1';
             bool probe_ok = ::write(probe_fd, &marker, 1) == 1;
+            // Some PS4 filesystem implementations do not support fsync on probes.
+            // A successful write and close are sufficient for this capability check.
+#if !defined(__ORBIS__) && !defined(PS4)
             if (probe_ok && ::fsync(probe_fd) != 0) probe_ok = false;
+#endif
             if (::close(probe_fd) != 0) probe_ok = false;
             if (::unlink(probe_path.c_str()) != 0) probe_ok = false;
             if (!probe_ok) {
@@ -347,7 +351,7 @@ int main(int argc, char** argv) {
     // Never overwrite an existing snapshot that failed validation. It may
     // contain recoverable user data from a newer or partially damaged build.
     const bool persistence_blocked = snapshot_exists && !restored;
-    if (persistence_blocked) storage_detail = "QUEUE SNAPSHOT READ OR FORMAT ERROR";
+    if (persistence_blocked && storage_detail.empty()) storage_detail = "QUEUE SNAPSHOT READ OR FORMAT ERROR";
     std::size_t imported_torrents = 0;
     std::string torrent_import_error;
     bool torrent_queue_save_failed = false;
@@ -386,7 +390,7 @@ int main(int argc, char** argv) {
         std::lock_guard<std::mutex> queue_lock(queue_mutex);
         if (persistence_blocked) {
             storage_warning = true;
-            storage_detail = "SAVE BLOCKED - EXISTING SNAPSHOT INVALID";
+            if (storage_detail.empty()) storage_detail = "SAVE BLOCKED - EXISTING SNAPSHOT INVALID";
             status_message = storage_detail;
             return;
         }
