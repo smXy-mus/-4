@@ -347,6 +347,7 @@ int main(int argc, char** argv) {
     // Never overwrite an existing snapshot that failed validation. It may
     // contain recoverable user data from a newer or partially damaged build.
     const bool persistence_blocked = snapshot_exists && !restored;
+    if (persistence_blocked) storage_detail = "QUEUE SNAPSHOT READ OR FORMAT ERROR";
     std::size_t imported_torrents = 0;
     std::string torrent_import_error;
     bool torrent_queue_save_failed = false;
