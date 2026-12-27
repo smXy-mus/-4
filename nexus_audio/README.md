@@ -16,7 +16,7 @@ The interface follows the familiar pattern-based workflow of FL Studio while usi
 
 ## Packaging correction
 
-The previous Makefile ran `create-fself` to produce the real `eboot.bin`, then copied the intermediate OELF over it. That replaced the launchable FSELF with the intermediate executable. The current Makefile follows the OpenOrbis SDL2 sample convention: `create-fself` produces `eboot.bin` directly, while OELF remains a separate build artifact. The UI build also links SDL2 and uses the toolchain's SDL2 sample package modules.
+The previous Makefile ran `create-fself` to produce the real `eboot.bin`, then copied the intermediate OELF over it. That replaced the launchable FSELF with the intermediate executable. The current Makefile follows the OpenOrbis SDL2 sample convention: `create-fself` produces `eboot.bin` directly, while OELF remains a separate build artifact. The UI build also links SDL2 and uses the OpenOrbis toolchain's `piglet` runtime modules (`libc.prx`, `libSceFios2.prx` and `right.sprx`).
 
 ## Build
 
@@ -27,7 +27,7 @@ make -C nexus_audio/ps4 clean
 make -C nexus_audio/ps4
 ```
 
-The build requires the OpenOrbis SDL2 headers and static library. CI verifies the executable/package outputs, but a successful cross-build does not prove launch on physical hardware.
+The build requires the OpenOrbis SDL2 headers and static library, plus the toolchain's `piglet` runtime modules. CI verifies the executable/package outputs, but a successful cross-build does not prove launch on physical hardware.
 
 ## Controls
 
