@@ -12,7 +12,7 @@ Implemented in this branch:
 - per-track gain, balance pan, mute and solo;
 - master gain;
 - bounded SPSC command queue for runtime parameter handoff at audio-block boundaries;
-- deterministic host tests for mixing, parameter clamping, queued updates and queue wrap/full behavior;
+- deterministic host tests for mixing, parameter clamping, queued updates, bounded command work, all 128 tracks and zero C++ heap allocations in the render call;
 - separate GitHub Actions host-test workflow;
 - versioned NXA project-container specification;
 - minimal native PS4 AudioOut sine probe, successfully compiled with the pinned OpenOrbis v0.5.4 toolchain into ELF/OELF/eboot artifacts.
@@ -67,4 +67,4 @@ The CI artifact includes `audio_probe.elf`, `audio_probe.oelf` and `eboot.bin`. 
 - WAV streaming and project loading belong on worker threads with bounded handoff to the audio thread.
 - Native NXA plugins are a future project-specific ABI; Windows VST2/VST3 binaries are not directly loadable on PS4.
 
-See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md), [NXA project format](docs/PROJECT_FORMAT.md), and [roadmap](docs/ROADMAP.md).
+See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md), [PS4 probe notes](docs/PS4_AUDIO_PROBE.md), [NXA project format](docs/PROJECT_FORMAT.md), [test matrix](docs/TEST_MATRIX.md), and [roadmap](docs/ROADMAP.md).
