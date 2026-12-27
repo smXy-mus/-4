@@ -18,7 +18,7 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | Audible output at 48 kHz | PS4 AudioOut backend | Physical console listen/test | Not implemented |
 | AudioOut port shutdown and relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
 | NXA project serialization | NXA format specification | Parser/serializer fixtures | Not implemented |
-| DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed on `bcc3541`; physical console check pending |
+| DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed on `4cf2b06`; physical console check pending |
 
 ## Automated test commands
 
