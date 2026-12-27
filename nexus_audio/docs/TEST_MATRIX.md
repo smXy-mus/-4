@@ -14,11 +14,11 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | Bounded command work per block | 64-command application limit | 101 queued updates across two blocks | Host test |
 | SPSC queue capacity and wrap | `SpscQueue` | Full, empty, pop, wrap and reuse | Host test |
 | No C++ heap allocation in mixer block | Fixed arrays and `process()` | Global new/new[] counter around render | Host test |
-| AudioOut API link compatibility | `nexus_audio/ps4/audio_probe.cpp` | Pinned OpenOrbis v0.5.4 cross-build | GitHub Actions |
+| SDL2 UI platform link compatibility | `nexus_audio/ps4/audio_probe.cpp` + PS4 Makefile | Pinned OpenOrbis v0.5.4 cross-build | In progress; latest result pending |
 | Audible output at 48 kHz | AudioOut probe | Physical console listen/test | Not yet tested |
 | Port shutdown and relaunch stability | AudioOut probe | Repeated console runs | Not yet tested |
 | NXA project serialization | NXA format specification | Parser/serializer fixtures | Not implemented |
-| DAW panels and controller navigation | UX specification | UI interaction tests | Not implemented |
+| DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Prototype implemented; hardware check pending |
 
 ## Automated test commands
 
@@ -30,7 +30,7 @@ cmake --build nexus_audio/build --parallel 2
 ctest --test-dir nexus_audio/build --output-on-failure
 ```
 
-PS4 AudioOut cross-build:
+PS4 SDL2 UI cross-build (audio deliberately disabled):
 
 ```sh
 make -C nexus_audio/ps4
