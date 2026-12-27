@@ -2,7 +2,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
-#include <cstring>\n#include "nexus/playlist_model.hpp"
+#include <cstring>
+#include "nexus/playlist_model.hpp"
 
 namespace {
 constexpr int W=1920,H=1080;
