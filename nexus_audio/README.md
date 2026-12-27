@@ -13,7 +13,8 @@ Implemented in this branch:
 - master gain;
 - bounded SPSC command queue for runtime parameter handoff at audio-block boundaries;
 - deterministic host tests for mixing, parameter clamping, queued updates and queue wrap/full behavior;
-- separate GitHub Actions host-test workflow.
+- separate GitHub Actions host-test workflow;
+- versioned NXA project-container specification.
 
 Not implemented yet:
 - PS4 audio-device backend and confirmed callback contract;
@@ -53,4 +54,4 @@ Debug is used so the current assertion-based tests remain active.
 - WAV streaming and project loading belong on worker threads with bounded handoff to the audio thread.
 - Native NXA plugins are a future project-specific ABI; Windows VST2/VST3 binaries are not directly loadable on PS4.
 
-See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md), and [roadmap](docs/ROADMAP.md).
+See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md), [NXA project format](docs/PROJECT_FORMAT.md), and [roadmap](docs/ROADMAP.md).
