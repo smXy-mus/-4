@@ -1,0 +1,25 @@
+name: NEXUS AUDIO host tests
+on:
+  push:
+    branches: [nexus-audio]
+    paths:
+      - "nexus_audio/**"
+      - ".github/workflows/nexus-audio-host.yml"
+  pull_request:
+    branches: [nexus-audio]
+    paths:
+      - "nexus_audio/**"
+      - ".github/workflows/nexus-audio-host.yml"
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S nexus_audio -B build-nexus-audio -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-nexus-audio --parallel 2
+      - name: Test
+        run: ctest --test-dir build-nexus-audio --output-on-failure
