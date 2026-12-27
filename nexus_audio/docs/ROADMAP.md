@@ -1,0 +1,71 @@
+# NEXUS AUDIO roadmap
+
+Status labels: **not started**, **in progress**, **verified**. A task is only verified when its stated acceptance evidence exists.
+
+## Stage 0 — project isolation and design
+- [x] Create independent `nexus_audio/` directory on `nexus-audio` branch.
+- [x] Define product scope and non-goals.
+- [x] Specify FL-inspired workspace and controller model.
+- [x] Add standalone host build.
+- [x] Add first deterministic mixer tests.
+- [ ] Verify CI workflow on the branch.
+
+## Stage 1 — PS4 AudioOut proof
+- [ ] Pin exact SDK headers and inspect AudioOut signatures/constants.
+- [ ] Build a minimal native output probe without involving the Game Hub app.
+- [ ] Confirm 48 kHz and accepted grain sizes.
+- [ ] Confirm blocking behavior, port ownership and shutdown.
+- [ ] Run physical-console stability test and publish measurements.
+
+Exit criterion: reproducible audio output on the actual target with documented error handling and no unexplained dropouts.
+
+## Stage 2 — real-time engine foundation
+- [ ] Add bounded command queue for track and master parameter updates.
+- [ ] Add preallocated block pool and output conversion.
+- [ ] Add render deadline and underrun telemetry.
+- [ ] Add sample-accurate transport clock.
+- [ ] Add stereo source support and deterministic summing tests.
+
+Exit criterion: long-running engine test with zero allocations/locks in the render path and measured deadline headroom.
+
+## Stage 3 — media and arrangement
+- [ ] WAV parser and metadata validation.
+- [ ] Background decode and streaming cache.
+- [ ] Audio clip timeline and transport.
+- [ ] Versioned project save/load and autosave recovery.
+- [ ] Export/render-to-WAV path.
+
+## Stage 4 — pattern workflow
+- [ ] Pattern and Channel Rack model.
+- [ ] MIDI event model and Piano Roll editing.
+- [ ] Step Sequencer.
+- [ ] Automation lanes and undo/redo history.
+
+## Stage 5 — Mixer and DSP
+- [ ] Track insert chain and routing graph.
+- [ ] Bus and FX return model.
+- [ ] EQ, compressor, delay, reverb and saturation.
+- [ ] Master metering and optional safety limiter.
+- [ ] Performance profiling under realistic project loads.
+
+## Stage 6 — NXA plugins
+- [ ] Freeze ABI, lifecycle, parameter and state contracts.
+- [ ] Build a native example plugin and test host.
+- [ ] Validate crash containment and plugin scan isolation.
+- [ ] Add version compatibility and signing/trust policy.
+
+## Stage 7 — user interface
+- [ ] Native workspace shell and transport.
+- [ ] Playlist, Channel Rack, Piano Roll, Mixer and Browser.
+- [ ] Dock/floating window manager.
+- [ ] Keyboard/mouse shortcuts.
+- [ ] DualShock 4 focus navigation and remapping.
+
+## Release gate
+
+A release candidate requires:
+- successful clean build and automated tests;
+- physical PS4 launch and audio output verification;
+- project save/load and recovery tests;
+- long-duration playback test with telemetry;
+- documented known limitations and a reproducible build artifact.
