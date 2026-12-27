@@ -1,0 +1,21 @@
+Native UI prototype — implementation notes
+
+Direction
+A native SDL2 workspace, visually inspired by the established pattern-based DAW workflow but using original NEXUS styling and implementation. Audio is intentionally disconnected until the UI launch path is validated.
+
+Panels in the first pass
+- Persistent transport: Play/Stop UI state, Record placeholder, BPM +/- controls, pattern selector, snap and metronome toggle.
+- Playlist: bar ruler, six track lanes and colored pattern/audio clip placeholders.
+- Channel Rack: eight channel rows with a 16-step grid; clicks toggle the base pattern.
+- Piano Roll: twelve pitch lanes, sixteen time cells, note toggle and velocity visualization.
+- Mixer: twelve visible strips including Master, with insert-slot placeholders.
+- Browser: project/media categories and a content pane.
+
+Input
+Mouse clicks, Space, F1-F5, Left/Right and Enter. SDL joystick polling provides first-pass L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle and L2/R2 step movement. Validate button indices and screen coordinate mapping on the actual DualShock 4.
+
+Platform/build
+Use the OpenOrbis SDL2 port and follow the upstream SDL2 sample's link libraries and packaging layout. create-fself writes the final eboot.bin; the OELF is an intermediate artifact only. Do not copy OELF over eboot.bin.
+
+Known limitations
+The transport is UI state only. No audio thread, AudioOut calls, project serializer, functional clip operations, automation or plugin system are active. This prototype must pass CI cross-build and then physical PS4 launch verification before audio work resumes.
