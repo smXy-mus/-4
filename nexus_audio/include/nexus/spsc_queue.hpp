@@ -15,6 +15,8 @@ class SpscQueue final {
     static_assert(Capacity >= 2, "SPSC queue capacity must be at least two");
     static_assert(std::is_trivially_copyable<T>::value,
                   "SPSC queue items must be trivially copyable");
+    static_assert(std::atomic<std::size_t>::is_always_lock_free,
+                  "Audio command queue requires lock-free size_t atomics");
 
 public:
     bool try_push(const T& item) noexcept {
