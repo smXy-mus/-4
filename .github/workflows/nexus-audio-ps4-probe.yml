@@ -1,0 +1,54 @@
+name: NEXUS AUDIO PS4 probe build
+on:
+  push:
+    branches: [nexus-audio]
+    paths:
+      - "nexus_audio/ps4/**"
+      - ".github/workflows/nexus-audio-ps4-probe.yml"
+  pull_request:
+    branches: [nexus-audio]
+    paths:
+      - "nexus_audio/ps4/**"
+      - ".github/workflows/nexus-audio-ps4-probe.yml"
+  workflow_dispatch:
+
+jobs:
+  build-audio-probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install --yes clang-18 lld-18
+      - name: Download pinned OpenOrbis toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/toolchain-llvm-18.tar.gz"
+          curl --fail --location --retry 3 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            --output "$archive"
+          echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/openorbis"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/openorbis"
+          root="$(find "$RUNNER_TEMP/openorbis" -name link.x -type f -printf '%h\n' | head -n1)"
+          test -n "$root"
+          echo "OO_PS4_TOOLCHAIN=$root" >> "$GITHUB_ENV"
+          echo "OpenOrbis root: $root"
+      - name: Build native AudioOut probe
+        run: make -C nexus_audio/ps4
+      - name: Verify outputs
+        run: |
+          test -s nexus_audio/ps4/build/audio_probe.elf
+          test -s nexus_audio/ps4/build/audio_probe.oelf
+          test -s nexus_audio/ps4/build/eboot.bin
+          file nexus_audio/ps4/build/audio_probe.elf nexus_audio/ps4/build/eboot.bin
+          sha256sum nexus_audio/ps4/build/eboot.bin
+      - name: Upload probe executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-audio-ps4-audioout-probe-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            nexus_audio/ps4/build/eboot.bin
+            nexus_audio/ps4/build/audio_probe.elf
+            nexus_audio/ps4/build/audio_probe.oelf
