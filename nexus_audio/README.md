@@ -6,12 +6,12 @@ The interface follows the familiar pattern-based workflow of FL Studio while usi
 
 ## Current UI prototype
 
-Latest verified CI package: commit `5807745562f5f2bab043318c8c9e0c5bd2651455` (OpenOrbis v0.5.4, GitHub Actions run [52182540004](https://github.com/smXy-mus/-4/actions/runs/52182540004)). The PS4 package and FSELF header checks passed. Physical-console launch and controller mapping remain unverified.
+Latest verified CI package: commit `bdd6fc0253147d6b5bbf63fd08b62fd5088137de` (OpenOrbis v0.5.4, GitHub Actions run [52183471207](https://github.com/smXy-mus/-4/actions/runs/52183471207)). The PS4 package and FSELF header checks passed. A newer change set is being rebuilt; physical-console launch and controller mapping remain unverified.
 
 - Native SDL2 application shell for PS4.
 - Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
 - Transport strip with Play/Stop state, tempo adjustment, pattern selector and metronome toggle (UI state only).
-- Clickable Playlist lanes, 16-step Channel Rack, Piano Roll note grid and Browser selection.
+- Clickable Playlist lanes; eight independent 16-step Channel Rack rows; a 12-pitch × 16-step Piano Roll note matrix; selectable Mixer strips and Browser categories.
 - Original dark UI palette and built-in bitmap type; no third-party proprietary UI assets.
 - Keyboard/mouse input and initial SDL joystick navigation for DualShock 4.
 - Audio is deliberately disabled in this pass. No AudioOut initialization is performed.
@@ -37,7 +37,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 - Space: toggle UI play state (no sound).
 - F1–F5: switch workspaces.
 - Left/Right + Enter: step navigation and activation.
-- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play, L2/R2 move step focus. Button mapping must be validated on the physical controller.
+- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play, L2/R2 and D-pad navigate steps/focus. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
 
 ## Not implemented yet
 
