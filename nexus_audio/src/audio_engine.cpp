@@ -55,8 +55,13 @@ bool AudioEngine::post_master_gain(float gain) noexcept {
 }
 
 void AudioEngine::apply_pending_commands() noexcept {
+    // Hard upper bound: a producer cannot keep this loop alive indefinitely
+    // by posting while the audio thread is draining the queue.
+    constexpr std::size_t kMaxCommandsPerBlock = 64;
     Command command;
-    while (commands_.try_pop(command)) {
+    for (std::size_t applied = 0;
+         applied < kMaxCommandsPerBlock && commands_.try_pop(command);
+         ++applied) {
         if (command.type == CommandType::track && command.track < kMaxTracks) {
             tracks_[command.track] = command.controls;
         } else if (command.type == CommandType::master) {
