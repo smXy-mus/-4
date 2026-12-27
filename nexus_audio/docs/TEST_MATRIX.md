@@ -14,7 +14,7 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | Bounded command work per block | 64-command application limit | 101 queued updates across two blocks | Host test |
 | SPSC queue capacity and wrap | `SpscQueue` | Full, empty, pop, wrap and reuse | Host test |
 | No C++ heap allocation in mixer block | Fixed arrays and `process()` | Global new/new[] counter around render | Host test |
-| SDL2 UI platform link compatibility | `nexus_audio/ps4/audio_probe.cpp` + PS4 Makefile | Pinned OpenOrbis v0.5.4 cross-build and FSELF header check | Passed on commit `bcc3541` (run [52183524939](https://github.com/smXy-mus/-4/actions/runs/52183524939)); newer button-index refactor rebuild pending |
+| SDL2 UI platform link compatibility | `nexus_audio/ps4/audio_probe.cpp` + PS4 Makefile | Pinned OpenOrbis v0.5.4 cross-build and FSELF header check | Passed on commit `4cf2b06` (run [52183567998](https://github.com/smXy-mus/-4/actions/runs/52183567998)) |
 | Audible output at 48 kHz | PS4 AudioOut backend | Physical console listen/test | Not implemented |
 | AudioOut port shutdown and relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
 | NXA project serialization | NXA format specification | Parser/serializer fixtures | Not implemented |
