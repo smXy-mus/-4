@@ -12,10 +12,10 @@ Status labels: **not started**, **in progress**, **verified**. A task is only ve
 - [x] Specify versioned NXA project container (serializer still not implemented).
 
 ## Stage 1 — PS4 AudioOut proof
-- [ ] Pin exact SDK headers and inspect AudioOut signatures/constants.
-- [ ] Build a minimal native output probe without involving the Game Hub app.
-- [ ] Confirm 48 kHz and accepted grain sizes.
-- [ ] Confirm blocking behavior, port ownership and shutdown.
+- [x] Inspect AudioOut API declarations and compile against pinned OpenOrbis v0.5.4 headers.
+- [x] Build a minimal native output probe without involving the Game Hub app (ELF/OELF/eboot produced in CI).
+- [ ] Confirm 48 kHz and accepted grain sizes on the physical console.
+- [ ] Confirm audible output, blocking behavior, port ownership and shutdown on hardware.
 - [ ] Run physical-console stability test and publish measurements.
 
 Exit criterion: reproducible audio output on the actual target with documented error handling and no unexplained dropouts.
