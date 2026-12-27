@@ -154,6 +154,23 @@ void test_queued_parameter_handoff() {
     assert(!engine.post_track_controls(nexus::AudioEngine::kMaxTracks, controls));
 }
 
+void test_command_budget_is_bounded() {
+    nexus::AudioEngine engine;
+    for (int i = 0; i < 101; ++i) {
+        const float gain = (i % 2 == 0) ? 0.25f : 0.5f;
+        assert(engine.post_master_gain(gain));
+    }
+
+    float left = 0.0f;
+    float right = 0.0f;
+    engine.process(nullptr, &left, &right, 1);
+    // The engine applies at most 64 commands per block.
+    assert(near(engine.master_gain(), 0.5f));
+
+    engine.process(nullptr, &left, &right, 1);
+    assert(near(engine.master_gain(), 0.25f));
+}
+
 void test_spsc_queue_capacity_and_wrap() {
     nexus::SpscQueue<int, 4> queue;
     int value = 0;
@@ -179,6 +196,7 @@ int main() {
     test_master_gain_and_clamping();
     test_invalid_indices_and_null_buffers();
     test_queued_parameter_handoff();
+    test_command_budget_is_bounded();
     test_spsc_queue_capacity_and_wrap();
     return 0;
 }
