@@ -1,94 +1,39 @@
-#include <orbis/AudioOut.h>
-#include <orbis/Sysmodule.h>
-#include <orbis/_types/audio_out.h>
-#include <orbis/_types/errors.h>
-#include <orbis/_types/sysmodule.h>
-#include <orbis/_types/user.h>
-
+#include <SDL.h>
+#include <algorithm>
 #include <array>
-#include <cmath>
-#include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 namespace {
-constexpr std::uint32_t kSampleRate = 48000;
-constexpr std::uint32_t kGrainFrames = 256;
-constexpr std::uint32_t kProbeSeconds = 10;
-constexpr float kAmplitude = 0.05f;
-constexpr float kFrequencyHz = 440.0f;
-constexpr float kPi = 3.14159265358979323846f;
+constexpr int W=1920,H=1080;
+struct Color{Uint8 r,g,b,a;};
+constexpr Color BG{18,20,25,255},PANEL{29,32,39,255},CELL{38,42,51,255},GRID{58,65,77,255},FG{225,230,237,255},DIM{135,145,160,255},BLUE{77,153,224,255},GREEN{73,184,135,255};
+SDL_Window* window=nullptr; SDL_Renderer* renderer=nullptr; SDL_Joystick* pad=nullptr;
+enum Page{PLAYLIST,RACK,PIANO,MIXER,BROWSER};
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0,clips=3;bool playing=false,metro=false;std::array<bool,16> steps{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},notes{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}};}s;
+void set(Color c){SDL_SetRenderDrawColor(renderer,c.r,c.g,c.b,c.a);}
+void fill(int x,int y,int w,int h,Color c){SDL_Rect r{x,y,w,h};set(c);SDL_RenderFillRect(renderer,&r);}
+void border(int x,int y,int w,int h,Color c){SDL_Rect r{x,y,w,h};set(c);SDL_RenderDrawRect(renderer,&r);}
+void line(int x,int y,int x2,int y2,Color c){set(c);SDL_RenderDrawLine(renderer,x,y,x2,y2);}
+const char* bits(char c){
+static const char* f[36]={
+"01110/10001/10001/11111/10001/10001/10001","11110/10001/10001/11110/10001/10001/11110","01111/10000/10000/10000/10000/10000/01111","11110/10001/10001/10001/10001/10001/11110","11111/10000/10000/11110/10000/10000/11111","11111/10000/10000/11110/10000/10000/10000","01111/10000/10000/10111/10001/10001/01111","10001/10001/10001/11111/10001/10001/10001","11111/00100/00100/00100/00100/00100/11111","00111/00010/00010/00010/10010/10010/01100","10001/10010/10100/11000/10100/10010/10001","10000/10000/10000/10000/10000/10000/11111","10001/11011/10101/10101/10001/10001/10001","10001/11001/10101/10011/10001/10001/10001","01110/10001/10001/10001/10001/10001/01110","11110/10001/10001/11110/10000/10000/10000","01110/10001/10001/10001/10101/10010/01101","11110/10001/10001/11110/10100/10010/10001","01111/10000/10000/01110/00001/00001/11110","11111/00100/00100/00100/00100/00100/00100","10001/10001/10001/10001/10001/10001/01110","10001/10001/10001/10001/10001/01010/00100","10001/10001/10001/10101/10101/10101/01010","10001/10001/01010/00100/01010/10001/10001","10001/10001/01010/00100/00100/00100/00100","11111/00001/00010/00100/01000/10000/11111",
+"01110/10001/10011/10101/11001/10001/01110","00100/01100/00100/00100/00100/00100/01110","01110/10001/00001/00010/00100/01000/11111","11110/00001/00001/01110/00001/00001/11110","00010/00110/01010/10010/11111/00010/00010","11111/10000/10000/11110/00001/00001/11110","01110/10000/10000/11110/10001/10001/01110","11111/00001/00010/00100/01000/01000/01000","01110/10001/10001/01110/10001/10001/01110","01110/10001/10001/01111/00001/00001/01110"};
+if(c>='A'&&c<='Z')return f[c-'A'];if(c>='0'&&c<='9')return f[26+c-'0'];return "00000/00000/00000/00000/00000/00000/00000";
 }
-
-int main() {
-    std::printf("NEXUS AUDIO - PS4 AudioOut probe\\n");
-    std::printf("Requested format: float32 stereo, %u Hz, %u frames\\n",
-                kSampleRate, kGrainFrames);
-
-    // AudioOut is an internal PS4 system module. Load it explicitly before
-    // resolving/using its runtime services; linking the import stub alone is
-    // not a substitute for loading the module on the console.
-    const std::uint32_t module_result =
-        sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_AUDIOOUT);
-    std::printf("sceSysmoduleLoadModuleInternal(AUDIOOUT): 0x%08x\\n",
-                static_cast<unsigned int>(module_result));
-    if (module_result != 0) {
-        std::printf("FAIL: could not load the AudioOut system module\\n");
-        return 9;
-    }
-
-    const std::int32_t init_result = sceAudioOutInit();
-    std::printf("sceAudioOutInit: 0x%08x\\n",
-                static_cast<unsigned int>(init_result));
-    if (init_result < 0 && init_result != ORBIS_AUDIO_OUT_ERROR_ALREADY_INIT) {
-        std::printf("FAIL: AudioOut initialization failed\\n");
-        return 10;
-    }
-
-    const std::int32_t handle = sceAudioOutOpen(
-        ORBIS_USER_SERVICE_USER_ID_SYSTEM,
-        ORBIS_AUDIO_OUT_PORT_TYPE_MAIN,
-        0,
-        kGrainFrames,
-        kSampleRate,
-        ORBIS_AUDIO_OUT_PARAM_FORMAT_FLOAT_STEREO);
-
-    std::printf("sceAudioOutOpen: %d\\n", handle);
-    if (handle < 0) {
-        std::printf("FAIL: could not open stereo output port\\n");
-        return 11;
-    }
-
-    std::array<float, kGrainFrames * 2> block{};
-    const float phase_step = 2.0f * kPi * kFrequencyHz /
-                             static_cast<float>(kSampleRate);
-    float phase = 0.0f;
-    const std::uint32_t block_count =
-        (kSampleRate * kProbeSeconds) / kGrainFrames;
-
-    std::uint32_t submitted = 0;
-    for (; submitted < block_count; ++submitted) {
-        for (std::uint32_t frame = 0; frame < kGrainFrames; ++frame) {
-            const float sample = std::sin(phase) * kAmplitude;
-            phase += phase_step;
-            if (phase >= 2.0f * kPi) phase -= 2.0f * kPi;
-            block[frame * 2] = sample;
-            block[frame * 2 + 1] = sample;
-        }
-
-        const std::int32_t output_result = sceAudioOutOutput(handle, block.data());
-        if (output_result < 0) {
-            std::printf("FAIL: sceAudioOutOutput block %u returned 0x%08x\\n",
-                        submitted,
-                        static_cast<unsigned int>(output_result));
-            sceAudioOutClose(handle);
-            return 12;
-        }
-    }
-
-    const std::int32_t close_result = sceAudioOutClose(handle);
-    std::printf("Submitted blocks: %u / %u\\n", submitted, block_count);
-    std::printf("sceAudioOutClose: 0x%08x\\n",
-                static_cast<unsigned int>(close_result));
-    std::printf("PASS: probe completed; confirm audible output on console\\n");
-    return close_result < 0 ? 13 : 0;
+void text(int x,int y,const char* str,Color c,int z=2){for(;*str;++str,x+=6*z){const char*p=bits(*str);for(int r=0;r<7;++r)for(int k=0;k<5;++k)if(p[r*6+k]=='1')fill(x+k*z,y+r*z,z,z,c);}}
+void button(int x,int y,int w,int h,const char* name,bool active=false){fill(x,y,w,h,active?Color{43,76,108,255}:CELL);border(x,y,w,h,active?BLUE:GRID);text(x+10,y+(h-14)/2,name,active?FG:DIM);}
+void panel(int x,int y,int w,int h,const char* name){fill(x,y,w,h,PANEL);border(x,y,w,h,GRID);fill(x,y,w,38,CELL);text(x+14,y+11,name,FG);}
+void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));}
+void transport(){fill(0,0,W,74,Color{23,26,32,255});text(24,18,"NEXUS AUDIO",BLUE,3);text(285,24,"FILE  EDIT  VIEW  TOOLS",DIM);button(650,12,74,48,"PLAY",s.playing);button(732,12,74,48,"STOP");button(814,12,74,48,"REC");button(920,12,94,48,"- BPM");fill(1020,12,100,48,CELL);border(1020,12,100,48,GRID);char b[12];std::snprintf(b,sizeof(b),"%d",s.bpm);text(1048,28,b,FG,3);button(1126,12,82,48,"+ BPM");button(1222,12,90,48,"4 4");button(1322,12,110,48,"PATTERN 1",true);button(1442,12,92,48,"SNAP 1 4");button(1544,12,96,48,"METRO",s.metro);text(1680,25,"AUDIO OFFLINE",Color{220,160,78,255});}
+void tabs(){const char*n[]={"PLAYLIST","CHANNEL RACK","PIANO ROLL","MIXER","BROWSER"};int x=20,w[]={150,190,170,110,130};for(int i=0;i<5;++i){button(x,88,w[i],42,n[i],s.page==i);x+=w[i]+8;}}
+void playlist(){panel(20,145,1880,900,"PLAYLIST ARRANGEMENT");int l=190,t=218,h=118,cw=100;for(int b=0;b<16;++b){char n[8];std::snprintf(n,sizeof(n),"%d",b+1);text(l+b*cw+8,193,n,DIM);line(l+b*cw,t,l+b*cw,1015,GRID);}for(int i=0;i<6;++i){int y=t+i*h;fill(21,y,168,h-2,Color{33,37,45,255});char n[16];std::snprintf(n,sizeof(n),"TRACK %02d",i+1);text(34,y+18,n,i==s.focus?BLUE:FG);line(l,y+h-2,1888,y+h-2,GRID);}for(int i=0;i<s.clips;++i){int x=l+i*3*cw+4,y=t+(i%3)*h+10;fill(x,y,192,76,i%2?Color{60,88,116,255}:Color{48,98,79,255});border(x,y,192,76,i%2?BLUE:GREEN);text(x+10,y+16,i%2?"AUDIO CLIP":"PATTERN 01",FG);}}
+void rack(){panel(20,145,1880,900,"CHANNEL RACK STEP SEQUENCER");const char*n[]={"KICK","SNARE","CLOSED HAT","OPEN HAT","CLAP","BASS","LEAD","FX"};for(int i=0;i<8;++i){int y=210+i*94;fill(38,y,260,76,Color{34,39,47,255});border(38,y,260,76,GRID);text(58,y+18,n[i],i==s.focus?BLUE:FG);text(58,y+48,"M  S",DIM,1);for(int j=0;j<16;++j){int x=330+j*88;bool on=(i==0||i==2)?s.steps[j]:((j+i)%7==0);fill(x,y+10,70,56,on?Color{55,111,91,255}:CELL);border(x,y+10,70,56,on?GREEN:GRID);}}text(40,980,"SELECT STEP TO TOGGLE",DIM);}
+void piano(){panel(20,145,1880,900,"PIANO ROLL PATTERN 01");int x0=190,y0=220,cw=100,rh=54;for(int r=0;r<12;++r){int y=y0+r*rh;fill(38,y,145,rh,r%2?CELL:Color{24,27,33,255});char k[12];std::snprintf(k,sizeof(k),"NOTE %02d",12-r);text(52,y+18,k,DIM,1);line(x0,y,1840,y,GRID);}for(int j=0;j<16;++j){int x=x0+j*cw;line(x,y0,x,870,GRID);if(s.notes[j]){int r=(j*5+2)%12;fill(x+5,y0+r*rh+6,cw-10,rh-12,Color{58,119,159,255});border(x+5,y0+r*rh+6,cw-10,rh-12,BLUE);}}text(40,900,"CLICK GRID TO ADD OR REMOVE NOTES",DIM);fill(190,920,1600,100,Color{24,27,33,255});text(205,935,"VELOCITY",DIM);for(int j=0;j<16;++j)fill(350+j*88,970,22,s.notes[j]?48:8,BLUE);}
+void mixer(){panel(20,145,1880,900,"MIXER INSERTS AND ROUTING");for(int i=0;i<12;++i){int x=42+i*151;fill(x,215,132,730,Color{34,38,46,255});border(x,215,132,730,GRID);char n[16];std::snprintf(n,sizeof(n),i==11?"MASTER":"INSERT %02d",i+1);text(x+10,232,n,i==11?BLUE:FG,1);fill(x+18,280,96,260,Color{22,25,31,255});border(x+18,280,96,260,GRID);fill(x+56,330+(i%4)*20,20,150-(i%4)*20,i==11?GREEN:BLUE);text(x+24,680,"FX SLOT 1",DIM,1);text(x+24,710,"FX SLOT 2",DIM,1);button(x+20,790,42,38,"M");button(x+68,790,42,38,"S");}}
+void browser(){panel(20,145,1880,900,"BROWSER PROJECT CONTENT");const char*n[]={"CURRENT PROJECT","AUDIO FILES","SAMPLES","PATTERNS","PRESETS","PLUGINS","AUTOMATION","RECENT FILES"};for(int i=0;i<8;++i){int y=210+i*82;fill(45,y,420,64,i==s.focus?Color{43,64,86,255}:CELL);border(45,y,420,64,i==s.focus?BLUE:GRID);text(68,y+22,n[i],i==s.focus?FG:DIM);}fill(500,210,1350,700,Color{23,26,32,255});border(500,210,1350,700,GRID);text(540,250,"PROJECT MEDIA WILL APPEAR HERE",DIM,3);}
+void render(){fill(0,0,W,H,BG);transport();tabs();switch(s.page){case PLAYLIST:playlist();break;case RACK:rack();break;case PIANO:piano();break;case MIXER:mixer();break;case BROWSER:browser();break;}fill(0,1048,W,32,Color{14,16,20,255});text(22,1056,"NEXUS AUDIO  UI PROTOTYPE  AUDIO DISABLED",DIM,1);text(1480,1056,"DS4 L1 R1 CROSS CIRCLE",DIM,1);}
+void activate(){if(s.page==RACK)s.steps[s.step%16]=!s.steps[s.step%16];else if(s.page==PIANO)s.notes[s.step%16]=!s.notes[s.step%16];else if(s.page==PLAYLIST)s.clips=std::min(12,s.clips+1);else s.focus=(s.focus+1)%12;}
+void click(int x,int y){if(x>=650&&x<724&&y>=12&&y<60){s.playing=!s.playing;return;}if(x>=732&&x<806&&y>=12&&y<60){s.playing=false;return;}if(x>=920&&x<1014){s.bpm=std::max(40,s.bpm-1);return;}if(x>=1126&&x<1208){s.bpm=std::min(300,s.bpm+1);return;}if(x>=1544&&x<1640){s.metro=!s.metro;return;}int xs[]={20,178,376,554,672},ws[]={150,190,170,110,130};for(int i=0;i<5;++i)if(x>=xs[i]&&x<xs[i]+ws[i]&&y>=88&&y<130){switchPage(i);return;}if(s.page==PLAYLIST&&y>=218&&y<926&&x>=190)s.focus=std::clamp((y-218)/118,0,5);else if(s.page==RACK&&y>=210&&y<962&&x>=330){s.step=std::clamp((x-330)/88,0,15);s.steps[s.step]=!s.steps[s.step];s.focus=std::clamp((y-210)/94,0,7);}else if(s.page==PIANO&&x>=190&&y>=220&&y<868){s.step=std::clamp((x-190)/100,0,15);s.notes[s.step]=!s.notes[s.step];}else if(s.page==BROWSER&&y>=210&&y<866)s.focus=std::clamp((y-210)/82,0,7);}
 }
+int main(){setvbuf(stdout,nullptr,_IONBF,0);if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK)!=0){std::printf("SDL init failed: %s\n",SDL_GetError());return 1;}window=SDL_CreateWindow("NEXUS AUDIO",SDL_WINDOWPOS_UNDEFINED,SDL_WINDOWPOS_UNDEFINED,W,H,0);if(!window){std::printf("SDL window failed: %s\n",SDL_GetError());SDL_Quit();return 2;}renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);if(!renderer){std::printf("SDL renderer failed: %s\n",SDL_GetError());SDL_DestroyWindow(window);SDL_Quit();return 3;}if(SDL_NumJoysticks()>0)pad=SDL_JoystickOpen(0);bool running=true;Uint32 last=0;while(running){SDL_Event e;while(SDL_PollEvent(&e)){if(e.type==SDL_QUIT)running=false;if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT)click(e.button.x,e.button.y);if(e.type==SDL_KEYDOWN)switch(e.key.keysym.sym){case SDLK_ESCAPE:running=false;break;case SDLK_SPACE:s.playing=!s.playing;break;case SDLK_LEFT:s.step=(s.step+15)%16;break;case SDLK_RIGHT:s.step=(s.step+1)%16;break;case SDLK_RETURN:activate();break;case SDLK_F1:switchPage(0);break;case SDLK_F2:switchPage(1);break;case SDLK_F3:switchPage(2);break;case SDLK_F4:switchPage(3);break;case SDLK_F5:switchPage(4);break;case SDLK_MINUS:s.bpm=std::max(40,s.bpm-1);break;case SDLK_EQUALS:s.bpm=std::min(300,s.bpm+1);break;default:break;}}if(pad&&SDL_GetTicks()-last>160){Uint32 now=SDL_GetTicks();if(SDL_JoystickGetButton(pad,11)){switchPage((s.page+4)%5);last=now;}else if(SDL_JoystickGetButton(pad,12)){switchPage((s.page+1)%5);last=now;}else if(SDL_JoystickGetButton(pad,0)){activate();last=now;}else if(SDL_JoystickGetButton(pad,1)){s.playing=false;last=now;}else if(SDL_JoystickGetButton(pad,9)){s.playing=!s.playing;last=now;}else if(SDL_JoystickGetButton(pad,4)){s.step=(s.step+15)%16;last=now;}else if(SDL_JoystickGetButton(pad,5)){s.step=(s.step+1)%16;last=now;}}render();SDL_RenderPresent(renderer);SDL_Delay(16);}if(pad)SDL_JoystickClose(pad);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 0;}
