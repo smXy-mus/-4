@@ -74,20 +74,20 @@ sce_sys/icon0.png: icon0.png.base64
 	base64 --decode $< > $@.tmp
 	mv $@.tmp $@
 
-sce_sys/about/right.prx:
+sce_sys/about/right.sprx:
 	@mkdir -p sce_sys/about
 	@test -f "$(TOOLCHAIN)/samples/piglet/sce_sys/about/right.sprx"
-	cp "$(TOOLCHAIN)/samples/SDL2/sce_sys/about/right.prx" $@
+	cp "$(TOOLCHAIN)/samples/piglet/sce_sys/about/right.sprx" $@
 
 sce_module/libc.prx:
 	@mkdir -p sce_module
 	@test -f "$(TOOLCHAIN)/samples/piglet/sce_module/libc.prx"
-	cp "$(TOOLCHAIN)/samples/SDL2/sce_module/libc.prx" $@
+	cp "$(TOOLCHAIN)/samples/piglet/sce_module/libc.prx" $@
 
 sce_module/libSceFios2.prx:
 	@mkdir -p sce_module
 	@test -f "$(TOOLCHAIN)/samples/piglet/sce_module/libSceFios2.prx"
-	cp "$(TOOLCHAIN)/samples/SDL2/sce_module/libSceFios2.prx" $@
+	cp "$(TOOLCHAIN)/samples/piglet/sce_module/libSceFios2.prx" $@
 
 sce_sys/param.sfo: Makefile
 	@mkdir -p sce_sys
@@ -103,7 +103,7 @@ sce_sys/param.sfo: Makefile
 	$(PKGTOOL) sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	$(PKGTOOL) sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 
-pkg.gp4: $(EBOOT) sce_sys/about/right.prx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx
+pkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx
 	$(CREATE_GP4) -out $@ --content-id=$(CONTENT_ID) --files "$(PKG_FILES)"
 
 $(PKG): pkg.gp4
@@ -111,4 +111,4 @@ $(PKG): pkg.gp4
 
 clean:
 	rm -rf $(BUILD_DIR) eboot.bin pkg.gp4 "$(PKG)" sce_sys/param.sfo \
-	       sce_sys/icon0.png sce_sys/about/right.prx sce_module/libc.prx sce_module/libSceFios2.prx
+	       sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx
