@@ -7,9 +7,10 @@ The first host-tested component is a fixed-capacity stereo summing engine:
 - per-track gain, balance pan, mute and solo;
 - master gain;
 - caller-owned input/output buffers;
-- no heap allocation, mutex, file access or logging inside `process()`.
+- no heap allocation, mutex, file access or logging inside `process()`;
+- bounded single-producer/single-consumer command queue for track/master parameter changes, applied at block boundaries.
 
-The controls API is currently control-thread-only and must not be called concurrently with `process()`. A bounded command queue or double-buffered parameter snapshot is required before connecting the UI thread to a live audio callback.
+The setup setters/getters are for use only while the engine is stopped. At runtime, exactly one control thread posts commands and the audio thread consumes them. Queue overflow is reported to the producer; the UI must not silently assume a rejected update was applied. The SPSC queue is not safe for multiple UI producers without an additional serialized producer boundary.
 
 ## Planned signal flow
 
@@ -76,6 +77,6 @@ Telemetry must not allocate or print from the real-time thread. Aggregate and di
 
 - The mixer currently accepts mono source pointers and creates stereo output. Stereo clips, channel mapping and resampling are future work.
 - No audio device backend exists yet.
-- No thread-safe parameter handoff exists yet.
+- The SPSC command queue requires exactly one producer; UI events must be serialized before posting.
 - No effect graph, automation, clip scheduler or plugin host exists yet.
 - No limiter is implemented; summing can exceed full scale. Clipping prevention is a later explicit stage, not hidden inside the mixer.
