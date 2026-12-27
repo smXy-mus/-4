@@ -12,10 +12,10 @@ Panels in the first pass
 - Browser: project/media categories and a content pane.
 
 Input
-Mouse clicks, Space, F1-F5, Left/Right and Enter. SDL joystick polling uses the OpenOrbis SDL2 sample's DualShock 4 button indices: L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle, L2/R2 step movement and D-pad focus/step navigation. Physical-console mapping still needs verification. Validate button indices and screen coordinate mapping on the actual DualShock 4.
+Mouse clicks, Space, F1-F5, arrows and Enter. Playlist clips are selected by clicking; clicking empty timeline space creates a pattern clip. Ctrl+N creates a clip, Ctrl+D duplicates the selected clip, Delete/Backspace removes it, and arrow keys move the selected clip between bars and tracks. SDL joystick polling uses the OpenOrbis SDL2 sample's DualShock 4 button indices: L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle, L2/R2 step movement and D-pad focus/step navigation. Physical-console mapping still needs verification. Validate button indices and screen coordinate mapping on the actual DualShock 4.
 
 Platform/build
 Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSceAudioOut` required by the SDL2 archive. Runtime modules are taken from the toolchain's `samples/piglet` tree (`libc.prx`, `libSceFios2.prx`, `right.sprx`). create-fself writes the final eboot.bin; the OELF is an intermediate artifact only. Do not copy OELF over eboot.bin.
 
-Known limitations
-The transport is UI state only. No audio thread, AudioOut calls, project serializer, functional clip operations, automation or plugin system are active. This prototype must pass CI cross-build and then physical PS4 launch verification before audio work resumes.
+Playlist model\nThe Playlist uses a fixed-capacity, allocation-free 32-clip model. It supports clip creation, hit selection, movement, resizing at model level, duplication and deletion. Mouse click creates/selects; keyboard shortcuts operate on the selected clip. DualShock 4 Cross creates/duplicates, D-pad moves the selected clip, and L2/R2 move it horizontally while Playlist is active.\n\nKnown limitations
+The transport is UI state only. No audio thread, AudioOut calls, project serializer, audio playback, project persistence and undo/redo, automation or plugin system are active. This prototype must pass CI cross-build and then physical PS4 launch verification before audio work resumes.
