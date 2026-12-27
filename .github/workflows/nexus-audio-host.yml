@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure
-        run: cmake -S nexus_audio -B build-nexus-audio -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S nexus_audio -B build-nexus-audio -DCMAKE_BUILD_TYPE=Debug
       - name: Build
         run: cmake --build build-nexus-audio --parallel 2
       - name: Test
