@@ -8,7 +8,8 @@ Status labels: **not started**, **in progress**, **verified**. A task is only ve
 - [x] Specify FL-inspired workspace and controller model.
 - [x] Add standalone host build.
 - [x] Add first deterministic mixer tests.
-- [ ] Verify CI workflow on the branch.
+- [x] Verify dedicated host-test workflow on the branch (Debug build; assertions active).
+- [x] Specify versioned NXA project container (serializer still not implemented).
 
 ## Stage 1 — PS4 AudioOut proof
 - [ ] Pin exact SDK headers and inspect AudioOut signatures/constants.
@@ -20,7 +21,8 @@ Status labels: **not started**, **in progress**, **verified**. A task is only ve
 Exit criterion: reproducible audio output on the actual target with documented error handling and no unexplained dropouts.
 
 ## Stage 2 — real-time engine foundation
-- [ ] Add bounded command queue for track and master parameter updates.
+- [x] Add bounded SPSC command queue for track and master parameter updates.
+- [x] Bound command application to 64 commands per audio block.
 - [ ] Add preallocated block pool and output conversion.
 - [ ] Add render deadline and underrun telemetry.
 - [ ] Add sample-accurate transport clock.
