@@ -40,7 +40,7 @@ CXXFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
             -isystem $(TOOLCHAIN)/include/SDL2 \
             -isystem $(TOOLCHAIN)/include/c++/v1 -std=gnu++17
 LIBS := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lScePad \
-        -lSceSysmodule -lSceFreeType -lSDL2
+        -lSceSysmodule -lSceFreeType -lSceAudioOut -lSDL2
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
            -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 PKG_FILES := eboot.bin sce_sys/about/right.prx sce_sys/param.sfo sce_sys/icon0.png \
