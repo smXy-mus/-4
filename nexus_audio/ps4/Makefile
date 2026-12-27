@@ -40,7 +40,7 @@ CXXFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
 
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lm \
-           -lSceAudioOut $(TOOLCHAIN)/lib/crt1.o
+           -lSceAudioOut -lSceSysmodule $(TOOLCHAIN)/lib/crt1.o
 
 PKG_FILES := eboot.bin sce_sys/param.sfo sce_sys/icon0.png \
              sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx
