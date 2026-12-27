@@ -49,7 +49,9 @@ jobs:
           test -s nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
           ! cmp -s nexus_audio/ps4/eboot.bin nexus_audio/ps4/build/nexus_audio.oelf
           file nexus_audio/ps4/build/nexus_audio.elf nexus_audio/ps4/build/nexus_audio.oelf nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
-          readelf -h nexus_audio/ps4/eboot.bin
+          readelf -h nexus_audio/ps4/build/nexus_audio.oelf
+          self_magic="$(od -An -tx1 -N4 nexus_audio/ps4/eboot.bin | tr -d ' \\n')"
+          test "$self_magic" = "4f153d1d"
           sha256sum nexus_audio/ps4/eboot.bin nexus_audio/ps4/build/nexus_audio.oelf nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
       - name: Upload UI package
         uses: actions/upload-artifact@v4
