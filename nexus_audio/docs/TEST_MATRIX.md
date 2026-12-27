@@ -18,7 +18,7 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | Audible output at 48 kHz | AudioOut probe | Physical console listen/test | Not yet tested |
 | Port shutdown and relaunch stability | AudioOut probe | Repeated console runs | Not yet tested |
 | NXA project serialization | NXA format specification | Parser/serializer fixtures | Not implemented |
-| DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Prototype implemented; hardware check pending |
+| DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed; physical console check pending |
 
 ## Automated test commands
 
