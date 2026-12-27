@@ -1,4 +1,5 @@
 #include "nexus/audio_engine.hpp"
+#include "nexus/spsc_queue.hpp"
 
 #include <array>
 #include <cassert>
@@ -123,6 +124,52 @@ void test_invalid_indices_and_null_buffers() {
     assert(near(right, 8.0f));
 }
 
+void test_queued_parameter_handoff() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls;
+    controls.gain = 0.25f;
+    controls.pan = 1.0f;
+    assert(engine.post_track_controls(7, controls));
+    assert(engine.post_master_gain(2.0f));
+
+    // A valid silent block still consumes queued parameter changes.
+    float left = 1.0f;
+    float right = 1.0f;
+    engine.process(nullptr, &left, &right, 1);
+    assert(near(left, 0.0f));
+    assert(near(right, 0.0f));
+    assert(near(engine.master_gain(), 2.0f));
+
+    nexus::AudioEngine::TrackControls readback;
+    assert(engine.get_track_controls(7, readback));
+    assert(near(readback.gain, 0.25f));
+    assert(near(readback.pan, 1.0f));
+
+    const std::array<float, 1> input{{0.8f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[7] = input.data();
+    engine.process(streams, &left, &right, 1);
+    assert(near(left, 0.0f));
+    assert(near(right, 0.4f));
+    assert(!engine.post_track_controls(nexus::AudioEngine::kMaxTracks, controls));
+}
+
+void test_spsc_queue_capacity_and_wrap() {
+    nexus::SpscQueue<int, 4> queue;
+    int value = 0;
+    assert(queue.usable_capacity() == 3);
+    assert(queue.try_push(10));
+    assert(queue.try_push(20));
+    assert(queue.try_push(30));
+    assert(!queue.try_push(40));
+    assert(queue.try_pop(value) && value == 10);
+    assert(queue.try_push(40));
+    assert(queue.try_pop(value) && value == 20);
+    assert(queue.try_pop(value) && value == 30);
+    assert(queue.try_pop(value) && value == 40);
+    assert(!queue.try_pop(value));
+}
+
 } // namespace
 
 int main() {
@@ -131,5 +178,7 @@ int main() {
     test_mute_and_solo();
     test_master_gain_and_clamping();
     test_invalid_indices_and_null_buffers();
+    test_queued_parameter_handoff();
+    test_spsc_queue_capacity_and_wrap();
     return 0;
 }
