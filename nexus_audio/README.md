@@ -6,7 +6,7 @@ The interface follows the familiar pattern-based workflow of FL Studio while usi
 
 ## Current UI prototype
 
-Latest verified CI package: commit `bdd6fc0253147d6b5bbf63fd08b62fd5088137de` (OpenOrbis v0.5.4, GitHub Actions run [52183471207](https://github.com/smXy-mus/-4/actions/runs/52183471207)). The PS4 package and FSELF header checks passed. A newer change set is being rebuilt; physical-console launch and controller mapping remain unverified.
+Latest verified CI package: code commit `4cf2b06c7a35c058fd5f4486e2a8d66c69036081` (OpenOrbis v0.5.4, GitHub Actions run [52183567998](https://github.com/smXy-mus/-4/actions/runs/52183567998)). PS4 cross-build, package creation and FSELF header checks passed. Physical-console launch and controller mapping remain unverified.
 
 - Native SDL2 application shell for PS4.
 - Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
