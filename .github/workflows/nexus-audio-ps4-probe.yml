@@ -48,6 +48,16 @@ jobs:
           test -s nexus_audio/ps4/eboot.bin
           test -s nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
           file nexus_audio/ps4/build/audio_probe.elf nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
+          readelf -h nexus_audio/ps4/eboot.bin
+          readelf -d nexus_audio/ps4/build/audio_probe.elf | tee "$RUNNER_TEMP/audio-probe-dynamic.txt"
+          grep -q 'libSceAudioOut.so' "$RUNNER_TEMP/audio-probe-dynamic.txt"
+          grep -q 'libSceSysmodule.so' "$RUNNER_TEMP/audio-probe-dynamic.txt"
+          readelf -Ws nexus_audio/ps4/build/audio_probe.elf | grep -q 'sceSysmoduleLoadModuleInternal'
+          test -s nexus_audio/ps4/sce_sys/param.sfo
+          test -s nexus_audio/ps4/sce_sys/icon0.png
+          test -s nexus_audio/ps4/sce_sys/about/right.sprx
+          test -s nexus_audio/ps4/sce_module/libc.prx
+          test -s nexus_audio/ps4/sce_module/libSceFios2.prx
           sha256sum nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
       - name: Upload probe package
         uses: actions/upload-artifact@v4
