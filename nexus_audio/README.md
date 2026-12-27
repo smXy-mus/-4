@@ -11,7 +11,9 @@ Implemented in this branch:
 - fixed-capacity 128-track stereo summing engine;
 - per-track gain, balance pan, mute and solo;
 - master gain;
-- a host unit-test target covering mixing behavior and edge cases.
+- bounded SPSC command queue for runtime parameter handoff at audio-block boundaries;
+- deterministic host tests for mixing, parameter clamping, queued updates and queue wrap/full behavior;
+- separate GitHub Actions host-test workflow.
 
 Not implemented yet:
 - PS4 audio-device backend and confirmed callback contract;
@@ -26,10 +28,12 @@ A passing host test is not evidence that the PS4 audio backend works. The first 
 Requirements: CMake 3.16+ and a C++17 compiler.
 
 ```sh
-cmake -S nexus_audio -B nexus_audio/build
-cmake --build nexus_audio/build --config Release
+cmake -S nexus_audio -B nexus_audio/build -DCMAKE_BUILD_TYPE=Debug
+cmake --build nexus_audio/build --parallel 2
 ctest --test-dir nexus_audio/build --output-on-failure
 ```
+
+Debug is used so the current assertion-based tests remain active.
 
 ## Directory map
 
@@ -42,11 +46,11 @@ ctest --test-dir nexus_audio/build --output-on-failure
 ## Product constraints
 
 - Target console: PS4 Slim CUH-2208B, firmware 14.05 with GoldHEN.
-- Initial project audio formats: 44.1 kHz and 48 kHz, subject to backend validation.
+- Initial console output target: 48 kHz; public PS4 AudioOut research indicates this is the supported path to validate first.
 - Internal sample format: float32.
 - 128 audio tracks are an architectural target, not a promise that 128 tracks with arbitrary heavy effects will run in real time.
 - Audio callback code must not allocate, lock, perform file I/O, or wait on UI/plugin work.
 - WAV streaming and project loading belong on worker threads with bounded handoff to the audio thread.
 - Native NXA plugins are a future project-specific ABI; Windows VST2/VST3 binaries are not directly loadable on PS4.
 
-See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), and [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md).
+See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md), and [roadmap](docs/ROADMAP.md).
