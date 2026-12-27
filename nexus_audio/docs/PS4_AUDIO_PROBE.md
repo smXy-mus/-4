@@ -19,7 +19,7 @@ The output buffer is preallocated and interleaved stereo. This is a feasibility 
 ## SDK declarations checked
 
 The current OpenOrbis headers declare:
-- `sceAudioOutInit(void)`;
+- `sceSysmoduleLoadModuleInternal(enum OrbisSysModuleInternal)`;\n- `sceAudioOutInit(void)`;
 - `sceAudioOutOpen(userId, port, index, length, sample_rate, param_type)`;
 - `sceAudioOutOutput(handle, const void*)`;
 - `sceAudioOutClose(handle)`.
@@ -27,7 +27,7 @@ The current OpenOrbis headers declare:
 The current type header defines `ORBIS_AUDIO_OUT_PORT_TYPE_MAIN = 0` and `ORBIS_AUDIO_OUT_PARAM_FORMAT_FLOAT_STEREO = 4`. The user header defines the system user ID as `0xFF`. The errors header defines `ORBIS_AUDIO_OUT_ERROR_ALREADY_INIT = 0x8026000E`.
 
 Header references:
-- [AudioOut.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/AudioOut.h)
+- [Sysmodule.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/Sysmodule.h)\n- [sysmodule.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/_types/sysmodule.h)\n- [AudioOut.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/AudioOut.h)
 - [audio_out.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/_types/audio_out.h)
 - [user.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/_types/user.h)
 - [errors.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/_types/errors.h)
