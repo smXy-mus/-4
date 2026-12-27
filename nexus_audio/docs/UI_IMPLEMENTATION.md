@@ -17,5 +17,6 @@ Mouse clicks, Space, F1-F5, arrows and Enter. Playlist clips are selected by cli
 Platform/build
 Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSceAudioOut` required by the SDL2 archive. Runtime modules are taken from the toolchain's `samples/piglet` tree (`libc.prx`, `libSceFios2.prx`, `right.sprx`). create-fself writes the final eboot.bin; the OELF is an intermediate artifact only. Do not copy OELF over eboot.bin.
 
-Playlist model\nThe Playlist uses a fixed-capacity, allocation-free 32-clip model. It supports clip creation, hit selection, movement, resizing at model level, duplication and deletion. Mouse click creates/selects; keyboard shortcuts operate on the selected clip. DualShock 4 Cross creates/duplicates, D-pad moves the selected clip, and L2/R2 move it horizontally while Playlist is active.\n\nKnown limitations
+Playlist model
+The Playlist uses a fixed-capacity, allocation-free 32-clip model. It supports clip creation, hit selection, movement, resizing at model level, duplication and deletion. Mouse click creates/selects; keyboard shortcuts operate on the selected clip. DualShock 4 Cross creates/duplicates, D-pad moves the selected clip, and L2/R2 move it horizontally while Playlist is active.\n\nKnown limitations
 The transport is UI state only. No audio thread, AudioOut calls, project serializer, audio playback, project persistence and undo/redo, automation or plugin system are active. This prototype must pass CI cross-build and then physical PS4 launch verification before audio work resumes.
