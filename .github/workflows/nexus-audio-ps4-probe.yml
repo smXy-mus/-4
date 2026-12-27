@@ -46,16 +46,16 @@ jobs:
           test -s nexus_audio/ps4/build/audio_probe.elf
           test -s nexus_audio/ps4/build/audio_probe.oelf
           test -s nexus_audio/ps4/eboot.bin
-          test -s nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
-          file nexus_audio/ps4/build/audio_probe.elf nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
-          sha256sum nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
+          test -s nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
+          file nexus_audio/ps4/build/audio_probe.elf nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
+          sha256sum nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
       - name: Upload probe package
         uses: actions/upload-artifact@v4
         with:
           name: nexus-audio-ps4-audioout-probe-${{ github.sha }}
           if-no-files-found: error
           path: |
-            nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
+            nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
             nexus_audio/ps4/eboot.bin
             nexus_audio/ps4/build/audio_probe.elf
             nexus_audio/ps4/build/audio_probe.oelf
