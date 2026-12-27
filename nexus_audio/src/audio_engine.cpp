@@ -35,12 +35,43 @@ void AudioEngine::set_master_gain(float gain) noexcept {
     master_gain_ = sanitize_gain(gain);
 }
 
+bool AudioEngine::post_track_controls(std::size_t track,
+                                      TrackControls controls) noexcept {
+    if (track >= kMaxTracks) return false;
+    Command command;
+    command.type = CommandType::track;
+    command.track = static_cast<std::uint8_t>(track);
+    controls.gain = sanitize_gain(controls.gain);
+    controls.pan = sanitize_pan(controls.pan);
+    command.controls = controls;
+    return commands_.try_push(command);
+}
+
+bool AudioEngine::post_master_gain(float gain) noexcept {
+    Command command;
+    command.type = CommandType::master;
+    command.gain = sanitize_gain(gain);
+    return commands_.try_push(command);
+}
+
+void AudioEngine::apply_pending_commands() noexcept {
+    Command command;
+    while (commands_.try_pop(command)) {
+        if (command.type == CommandType::track && command.track < kMaxTracks) {
+            tracks_[command.track] = command.controls;
+        } else if (command.type == CommandType::master) {
+            master_gain_ = command.gain;
+        }
+    }
+}
+
 void AudioEngine::process(const float* const* inputs,
                           float* out_left,
                           float* out_right,
-                          std::size_t frame_count) const noexcept {
+                          std::size_t frame_count) noexcept {
     if (out_left == nullptr || out_right == nullptr || frame_count == 0) return;
 
+    apply_pending_commands();
     std::fill_n(out_left, frame_count, 0.0f);
     std::fill_n(out_right, frame_count, 0.0f);
     if (inputs == nullptr) return;
