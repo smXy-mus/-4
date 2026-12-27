@@ -17,8 +17,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install --yes clang-18 lld-18
+      - name: Install build tools and legacy packaging runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 lld-18
+          echo "deb [arch=amd64] http://security.ubuntu.com/ubuntu focal-security main" | sudo tee /etc/apt/sources.list.d/focal-security.list
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libssl1.1
       - name: Download pinned OpenOrbis toolchain
         shell: bash
         run: |
@@ -34,21 +39,23 @@ jobs:
           test -n "$root"
           echo "OO_PS4_TOOLCHAIN=$root" >> "$GITHUB_ENV"
           echo "OpenOrbis root: $root"
-      - name: Build native AudioOut probe
+      - name: Build native AudioOut probe PKG
         run: make -C nexus_audio/ps4
-      - name: Verify outputs
+      - name: Verify package and executable outputs
         run: |
           test -s nexus_audio/ps4/build/audio_probe.elf
           test -s nexus_audio/ps4/build/audio_probe.oelf
-          test -s nexus_audio/ps4/build/eboot.bin
-          file nexus_audio/ps4/build/audio_probe.elf nexus_audio/ps4/build/eboot.bin
-          sha256sum nexus_audio/ps4/build/eboot.bin
-      - name: Upload probe executable
+          test -s nexus_audio/ps4/eboot.bin
+          test -s nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
+          file nexus_audio/ps4/build/audio_probe.elf nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
+          sha256sum nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
+      - name: Upload probe package
         uses: actions/upload-artifact@v4
         with:
           name: nexus-audio-ps4-audioout-probe-${{ github.sha }}
           if-no-files-found: error
           path: |
-            nexus_audio/ps4/build/eboot.bin
+            nexus_audio/ps4/IV0000-NXAU00001_00-NEXUSAUDIOPROBE0001.pkg
+            nexus_audio/ps4/eboot.bin
             nexus_audio/ps4/build/audio_probe.elf
             nexus_audio/ps4/build/audio_probe.oelf
