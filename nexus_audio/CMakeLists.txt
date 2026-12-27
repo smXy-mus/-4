@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.16)
+project(nexus_audio LANGUAGES CXX)
+
+option(NEXUS_AUDIO_BUILD_TESTS "Build NEXUS AUDIO host tests" ON)
+
+add_library(nexus_audio_core
+    src/audio_engine.cpp
+)
+target_include_directories(nexus_audio_core
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_compile_features(nexus_audio_core PUBLIC cxx_std_17)
+
+if(MSVC)
+    target_compile_options(nexus_audio_core PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(nexus_audio_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(NEXUS_AUDIO_BUILD_TESTS)
+    enable_testing()
+    add_executable(nexus_audio_engine_test tests/audio_engine_test.cpp)
+    target_link_libraries(nexus_audio_engine_test PRIVATE nexus_audio_core)
+    add_test(NAME nexus_audio_engine_test COMMAND nexus_audio_engine_test)
+endif()
