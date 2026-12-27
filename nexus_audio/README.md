@@ -33,7 +33,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 ## Controls
 
-- Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip or click an existing clip to select it.
+- Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, click an existing clip to select it, and drag it to move across bars/tracks.
 - Space: toggle UI play state (no sound).
 - F1–F5: switch workspaces.
 - Playlist: Ctrl+N create, Ctrl+D duplicate, Delete/Backspace remove, arrow keys move selected clip; elsewhere Left/Right + Enter navigate and activate.
