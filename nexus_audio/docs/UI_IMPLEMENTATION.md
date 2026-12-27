@@ -12,7 +12,7 @@ Panels in the first pass
 - Browser: project/media categories and a content pane.
 
 Input
-Mouse clicks, Space, F1-F5, Left/Right and Enter. SDL joystick polling provides first-pass L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle and L2/R2 step movement. Validate button indices and screen coordinate mapping on the actual DualShock 4.
+Mouse clicks, Space, F1-F5, Left/Right and Enter. SDL joystick polling uses the OpenOrbis SDL2 sample's DualShock 4 button indices: L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle, L2/R2 step movement and D-pad focus/step navigation. Physical-console mapping still needs verification. Validate button indices and screen coordinate mapping on the actual DualShock 4.
 
 Platform/build
 Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSceAudioOut` required by the SDL2 archive. Runtime modules are taken from the toolchain's `samples/piglet` tree (`libc.prx`, `libSceFios2.prx`, `right.sprx`). create-fself writes the final eboot.bin; the OELF is an intermediate artifact only. Do not copy OELF over eboot.bin.
