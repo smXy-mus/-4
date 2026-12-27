@@ -35,20 +35,26 @@ Header references:
 Independent PS4 porting research reports 48 kHz output and grain sizes in multiples of 256 from 256 to 2048, with `sceAudioOutOutput` acting as a blocking output call. This is useful corroboration, but hardware testing remains authoritative:
 - [orbis-porting-kit audio notes](https://github.com/orbis-ports/orbis-porting-kit)
 
-## Build
+## Build and package
 
-The dedicated GitHub Actions workflow builds the probe with the pinned OpenOrbis v0.5.4 toolchain:
+With the pinned OpenOrbis toolchain configured in `OO_PS4_TOOLCHAIN`:
 
 ```sh
 make -C nexus_audio/ps4
 ```
 
-The workflow artifact contains `eboot.bin`, `audio_probe.elf` and `audio_probe.oelf`. It is not a PKG installer.
+The Makefile builds:
+- `audio_probe.elf`;
+- `audio_probe.oelf`;
+- `eboot.bin`;
+- `IV0000-NXAU00001_00-0000000000000001.pkg`.
+
+The package uses a dedicated title ID and original icon, and is separate from the Game Hub application. The PKG build workflow is currently being validated; until it completes successfully, do not treat the package as a verified artifact. Even a successful package build proves neither installation nor audible output on the console.
 
 ## Console acceptance checklist
 
 On the target PS4 Slim with the intended firmware and homebrew environment:
-- launch the probe using the project's approved homebrew test procedure;
+- install/launch the probe using the project's approved homebrew test procedure;
 - record all printed return codes;
 - confirm a quiet, continuous tone is audible for the full probe interval;
 - confirm the process exits normally;
@@ -56,4 +62,4 @@ On the target PS4 Slim with the intended firmware and homebrew environment:
 - record whether system audio or other running applications interfere;
 - do not infer end-to-end DAW latency from the probe.
 
-A successful CI compile proves only that the probe links against the pinned SDK. A successful return code does not prove audible output. Mark the platform gate verified only after the physical console test has been performed and its observations recorded.
+A successful CI compile or package build does not prove the probe is audible. Mark the platform gate verified only after the physical console test has been performed and its observations recorded.
