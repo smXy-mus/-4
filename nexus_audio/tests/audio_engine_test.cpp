@@ -119,6 +119,7 @@ void test_invalid_indices_and_null_buffers() {
     engine.process(nullptr, &left, nullptr, 1);
     assert(near(left, 7.0f));
 
+    right = 8.0f;
     engine.process(nullptr, &left, &right, 0);
     assert(near(left, 7.0f));
     assert(near(right, 8.0f));
@@ -132,7 +133,6 @@ void test_queued_parameter_handoff() {
     assert(engine.post_track_controls(7, controls));
     assert(engine.post_master_gain(2.0f));
 
-    // A valid silent block still consumes queued parameter changes.
     float left = 1.0f;
     float right = 1.0f;
     engine.process(nullptr, &left, &right, 1);
