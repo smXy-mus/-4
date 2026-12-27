@@ -1,70 +1,49 @@
 # NEXUS AUDIO
 
-NEXUS AUDIO is a native PS4 digital audio workstation (DAW) project, developed independently from PS4 Game Hub in this directory and on the `nexus-audio` branch.
+Native PS4 DAW project, isolated from PS4 Game Hub on branch `nexus-audio`.
 
-The product direction is a pattern-based workflow with an original interface inspired by the *workflow and broad panel arrangement* of FL Studio: Channel Rack, Playlist, Piano Roll, Mixer, Browser, transport and floating tool windows. No FL Studio artwork, assets, branding, or proprietary code is used.
+The interface follows the familiar pattern-based workflow of FL Studio while using original NEXUS artwork, labels and code.
 
-## Status — early engineering scaffold
+## Current UI prototype
 
-Implemented in this branch:
-- isolated project directory and standalone host CMake build;
-- fixed-capacity 128-track stereo summing engine;
-- per-track gain, balance pan, mute and solo;
-- master gain;
-- bounded SPSC command queue for runtime parameter handoff at audio-block boundaries;
-- deterministic host tests for mixing, parameter clamping, queued updates, bounded command work, all 128 tracks and zero C++ heap allocations in the render call;
-- separate GitHub Actions host-test workflow;
-- versioned NXA project-container specification;
-- minimal native PS4 AudioOut sine probe, successfully compiled with the pinned OpenOrbis v0.5.4 toolchain into ELF/OELF/eboot artifacts.
+- Native SDL2 application shell for PS4.
+- Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
+- Transport strip with Play/Stop state, tempo adjustment, pattern selector and metronome toggle (UI state only).
+- Clickable Playlist lanes, 16-step Channel Rack, Piano Roll note grid and Browser selection.
+- Original dark UI palette and built-in bitmap type; no third-party proprietary UI assets.
+- Keyboard/mouse input and initial SDL joystick navigation for DualShock 4.
+- Audio is deliberately disabled in this pass. No AudioOut initialization is performed.
 
-Not implemented or verified yet:
-- a production PS4 audio backend integrated with the DAW engine;
-- audible output or physical PS4 launch verification of the probe;
-- installable PKG for NEXUS AUDIO;
-- audio recording, clip playback, MIDI and project serializer;
-- DAW UI, plugin loading, built-in effects and instruments.
+## Packaging correction
 
-A passing host test or PS4 cross-build is not evidence that the audio probe is audible on the console. The next platform gate is physical output verification before expanding the engine.
+The previous Makefile ran `create-fself` to produce the real `eboot.bin`, then copied the intermediate OELF over it. That replaced the launchable FSELF with the intermediate executable. The current Makefile follows the OpenOrbis SDL2 sample convention: `create-fself` produces `eboot.bin` directly, while OELF remains a separate build artifact. The UI build also links SDL2 and uses the toolchain's SDL2 sample package modules.
 
-## Build and test on a desktop host
+## Build
 
-Requirements: CMake 3.16+ and a C++17 compiler.
+With OpenOrbis v0.5.4 installed and `OO_PS4_TOOLCHAIN` set:
 
 ```sh
-cmake -S nexus_audio -B nexus_audio/build -DCMAKE_BUILD_TYPE=Debug
-cmake --build nexus_audio/build --parallel 2
-ctest --test-dir nexus_audio/build --output-on-failure
-```
-
-Debug is used so the current assertion-based tests remain active.
-
-## Build the PS4 AudioOut probe
-
-With the pinned OpenOrbis toolchain configured in `OO_PS4_TOOLCHAIN`:
-
-```sh
+make -C nexus_audio/ps4 clean
 make -C nexus_audio/ps4
 ```
 
-The CI artifact includes `audio_probe.elf`, `audio_probe.oelf` and `eboot.bin`. It is not a PKG installer. See [PS4 AudioOut probe notes](docs/PS4_AUDIO_PROBE.md).
+The build requires the OpenOrbis SDL2 headers and static library. CI verifies the executable/package outputs, but a successful cross-build does not prove launch on physical hardware.
 
-## Directory map
+## Controls
 
-- `include/nexus/`: public engine interfaces.
-- `src/`: engine implementation.
-- `tests/`: host-side deterministic tests.
-- `ps4/`: minimal native console audio probe.
-- `docs/`: product, UX, architecture and platform research.
-- `CMakeLists.txt`: standalone build; it does not alter the Game Hub build.
+- Mouse: click tabs, transport and editor cells.
+- Space: toggle UI play state (no sound).
+- F1–F5: switch workspaces.
+- Left/Right + Enter: step navigation and activation.
+- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play, L2/R2 move step focus. Button mapping must be validated on the physical controller.
 
-## Product constraints
+## Not implemented yet
 
-- Target console: PS4 Slim CUH-2208B, firmware 14.05 with GoldHEN.
-- Initial console output target: 48 kHz; public PS4 AudioOut research indicates this is the supported path to validate first.
-- Internal sample format: float32.
-- 128 audio tracks are an architectural target, not a promise that 128 tracks with arbitrary heavy effects will run in real time.
-- Audio callback code must not allocate, lock, perform file I/O, or wait on UI/plugin work.
-- WAV streaming and project loading belong on worker threads with bounded handoff to the audio thread.
-- Native NXA plugins are a future project-specific ABI; Windows VST2/VST3 binaries are not directly loadable on PS4.
+- Audio playback, recording, synthesis or AudioOut backend.
+- Persistent NXA project editing and save/load.
+- Real clip editing, automation lanes, plugin hosting and functional mixer routing.
+- Final responsive scaling and complete controller remapping.
 
-See [product scope](docs/PRODUCT_SCOPE.md), [FL-inspired UX specification](docs/UX_SPEC.md), [audio architecture](docs/AUDIO_ARCHITECTURE.md), [PS4 platform feasibility](docs/PS4_PLATFORM_RESEARCH.md), [PS4 probe notes](docs/PS4_AUDIO_PROBE.md), [NXA project format](docs/PROJECT_FORMAT.md), [test matrix](docs/TEST_MATRIX.md), and [roadmap](docs/ROADMAP.md).
+## Existing engine
+
+The fixed-capacity 128-track stereo engine and host-side tests remain in `include/`, `src/` and `tests/`. They are not connected to the UI prototype yet.
