@@ -1,0 +1,135 @@
+#include "nexus/audio_engine.hpp"
+
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+
+namespace {
+
+bool near(float actual, float expected) {
+    return std::fabs(actual - expected) < 0.0001f;
+}
+
+void test_centre_mix() {
+    nexus::AudioEngine engine;
+    const std::array<float, 4> input{{0.25f, -0.5f, 0.75f, 1.0f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    std::array<float, 4> left{};
+    std::array<float, 4> right{};
+
+    engine.process(streams, left.data(), right.data(), input.size());
+    for (std::size_t i = 0; i < input.size(); ++i) {
+        assert(near(left[i], input[i]));
+        assert(near(right[i], input[i]));
+    }
+}
+
+void test_pan_and_gain() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls;
+    controls.gain = 0.5f;
+    controls.pan = -1.0f;
+    assert(engine.set_track_controls(3, controls));
+
+    const std::array<float, 2> input{{0.8f, -0.4f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[3] = input.data();
+    std::array<float, 2> left{};
+    std::array<float, 2> right{};
+    engine.process(streams, left.data(), right.data(), input.size());
+
+    assert(near(left[0], 0.4f));
+    assert(near(left[1], -0.2f));
+    assert(near(right[0], 0.0f));
+    assert(near(right[1], 0.0f));
+
+    controls.pan = 1.0f;
+    assert(engine.set_track_controls(3, controls));
+    engine.process(streams, left.data(), right.data(), input.size());
+    assert(near(left[0], 0.0f));
+    assert(near(right[0], 0.4f));
+}
+
+void test_mute_and_solo() {
+    nexus::AudioEngine engine;
+    const std::array<float, 2> a{{0.2f, 0.2f}};
+    const std::array<float, 2> b{{0.3f, 0.3f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = a.data();
+    streams[1] = b.data();
+    std::array<float, 2> left{};
+    std::array<float, 2> right{};
+
+    nexus::AudioEngine::TrackControls controls;
+    controls.muted = true;
+    assert(engine.set_track_controls(0, controls));
+    engine.process(streams, left.data(), right.data(), 2);
+    assert(near(left[0], 0.3f));
+
+    controls = {};
+    controls.solo = true;
+    assert(engine.set_track_controls(0, controls));
+    engine.process(streams, left.data(), right.data(), 2);
+    assert(near(left[0], 0.2f));
+    assert(near(right[0], 0.2f));
+}
+
+void test_master_gain_and_clamping() {
+    nexus::AudioEngine engine;
+    engine.set_master_gain(2.0f);
+    engine.set_master_gain(std::numeric_limits<float>::quiet_NaN());
+    assert(near(engine.master_gain(), 0.0f));
+
+    const std::array<float, 1> input{{0.5f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    float left = 9.0f;
+    float right = 9.0f;
+    engine.process(streams, &left, &right, 1);
+    assert(near(left, 0.0f));
+    assert(near(right, 0.0f));
+
+    nexus::AudioEngine::TrackControls controls;
+    controls.gain = 99.0f;
+    controls.pan = -99.0f;
+    assert(engine.set_track_controls(0, controls));
+    nexus::AudioEngine::TrackControls readback;
+    assert(engine.get_track_controls(0, readback));
+    assert(near(readback.gain, 4.0f));
+    assert(near(readback.pan, -1.0f));
+}
+
+void test_invalid_indices_and_null_buffers() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls;
+    assert(!engine.set_track_controls(nexus::AudioEngine::kMaxTracks, controls));
+    assert(!engine.get_track_controls(nexus::AudioEngine::kMaxTracks, controls));
+
+    float left = 7.0f;
+    float right = 8.0f;
+    engine.process(nullptr, &left, &right, 1);
+    assert(near(left, 0.0f));
+    assert(near(right, 0.0f));
+
+    left = 7.0f;
+    engine.process(nullptr, &left, nullptr, 1);
+    assert(near(left, 7.0f));
+
+    engine.process(nullptr, &left, &right, 0);
+    assert(near(left, 7.0f));
+    assert(near(right, 8.0f));
+}
+
+} // namespace
+
+int main() {
+    test_centre_mix();
+    test_pan_and_gain();
+    test_mute_and_solo();
+    test_master_gain_and_clamping();
+    test_invalid_indices_and_null_buffers();
+    return 0;
+}
