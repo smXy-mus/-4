@@ -43,7 +43,7 @@ LIBS := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lScePad \
         -lSceSysmodule -lSceFreeType -lSceAudioOut -lSDL2
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
            -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
-PKG_FILES := eboot.bin sce_sys/about/right.prx sce_sys/param.sfo sce_sys/icon0.png \
+PKG_FILES := eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png \
              sce_module/libc.prx sce_module/libSceFios2.prx
 
 .PHONY: all clean check-toolchain
@@ -76,17 +76,17 @@ sce_sys/icon0.png: icon0.png.base64
 
 sce_sys/about/right.prx:
 	@mkdir -p sce_sys/about
-	@test -f "$(TOOLCHAIN)/samples/SDL2/sce_sys/about/right.prx"
+	@test -f "$(TOOLCHAIN)/samples/piglet/sce_sys/about/right.sprx"
 	cp "$(TOOLCHAIN)/samples/SDL2/sce_sys/about/right.prx" $@
 
 sce_module/libc.prx:
 	@mkdir -p sce_module
-	@test -f "$(TOOLCHAIN)/samples/SDL2/sce_module/libc.prx"
+	@test -f "$(TOOLCHAIN)/samples/piglet/sce_module/libc.prx"
 	cp "$(TOOLCHAIN)/samples/SDL2/sce_module/libc.prx" $@
 
 sce_module/libSceFios2.prx:
 	@mkdir -p sce_module
-	@test -f "$(TOOLCHAIN)/samples/SDL2/sce_module/libSceFios2.prx"
+	@test -f "$(TOOLCHAIN)/samples/piglet/sce_module/libSceFios2.prx"
 	cp "$(TOOLCHAIN)/samples/SDL2/sce_module/libSceFios2.prx" $@
 
 sce_sys/param.sfo: Makefile
