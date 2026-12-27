@@ -47,6 +47,7 @@ jobs:
           test -s nexus_audio/ps4/build/nexus_audio.oelf
           test -s nexus_audio/ps4/eboot.bin
           test -s nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
+          ! cmp -s nexus_audio/ps4/eboot.bin nexus_audio/ps4/build/nexus_audio.oelf
           file nexus_audio/ps4/build/nexus_audio.elf nexus_audio/ps4/build/nexus_audio.oelf nexus_audio/ps4/eboot.bin nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
           readelf -h nexus_audio/ps4/eboot.bin
           sha256sum nexus_audio/ps4/eboot.bin nexus_audio/ps4/build/nexus_audio.oelf nexus_audio/ps4/IV0000-NXAU00001_00-0000000000000001.pkg
