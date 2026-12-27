@@ -37,7 +37,7 @@ PKG := $(CONTENT_ID).pkg
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -g -c \
             -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include \
-            -isystem $(TOOLCHAIN)/include/SDL2 \
+            -isystem $(TOOLCHAIN)/include/SDL2 -I../include \
             -isystem $(TOOLCHAIN)/include/c++/v1 -std=gnu++17
 LIBS := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lScePad \
         -lSceSysmodule -lSceFreeType -lSceAudioOut -lSDL2
