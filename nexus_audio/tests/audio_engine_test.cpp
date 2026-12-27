@@ -2,10 +2,37 @@
 #include "nexus/spsc_queue.hpp"
 
 #include <array>
+#include <atomic>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <limits>
+#include <new>
+
+namespace {
+std::atomic<bool> count_allocations{false};
+std::atomic<unsigned int> allocation_count{0};
+}
+
+void* operator new(std::size_t size) {
+    if (count_allocations.load(std::memory_order_relaxed))
+        allocation_count.fetch_add(1, std::memory_order_relaxed);
+    if (void* memory = std::malloc(size)) return memory;
+    throw std::bad_alloc();
+}
+
+void* operator new[](std::size_t size) {
+    if (count_allocations.load(std::memory_order_relaxed))
+        allocation_count.fetch_add(1, std::memory_order_relaxed);
+    if (void* memory = std::malloc(size)) return memory;
+    throw std::bad_alloc();
+}
+
+void operator delete(void* memory) noexcept { std::free(memory); }
+void operator delete[](void* memory) noexcept { std::free(memory); }
+void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
+void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
 namespace {
 
@@ -164,7 +191,6 @@ void test_command_budget_is_bounded() {
     float left = 0.0f;
     float right = 0.0f;
     engine.process(nullptr, &left, &right, 1);
-    // The engine applies at most 64 commands per block.
     assert(near(engine.master_gain(), 0.5f));
 
     engine.process(nullptr, &left, &right, 1);
@@ -187,6 +213,26 @@ void test_spsc_queue_capacity_and_wrap() {
     assert(!queue.try_pop(value));
 }
 
+void test_all_128_tracks_and_no_render_allocations() {
+    nexus::AudioEngine engine;
+    std::array<float, 4> source{{0.001f, 0.001f, 0.001f, 0.001f}};
+    std::array<const float*, nexus::AudioEngine::kMaxTracks> streams{};
+    for (std::size_t i = 0; i < streams.size(); ++i) streams[i] = source.data();
+
+    std::array<float, 4> left{};
+    std::array<float, 4> right{};
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    engine.process(streams.data(), left.data(), right.data(), source.size());
+    count_allocations.store(false, std::memory_order_relaxed);
+
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
+    for (std::size_t i = 0; i < source.size(); ++i) {
+        assert(near(left[i], 0.128f));
+        assert(near(right[i], 0.128f));
+    }
+}
+
 } // namespace
 
 int main() {
@@ -198,5 +244,6 @@ int main() {
     test_queued_parameter_handoff();
     test_command_budget_is_bounded();
     test_spsc_queue_capacity_and_wrap();
+    test_all_128_tracks_and_no_render_allocations();
     return 0;
 }
