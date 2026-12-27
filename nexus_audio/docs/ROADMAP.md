@@ -7,9 +7,9 @@ Status labels: **not started**, **in progress**, **verified**. A task is only ve
 - [x] Define product scope and non-goals.
 - [x] Specify FL-inspired workspace and controller model.
 - [x] Add standalone host build.
-- [x] Add first deterministic mixer tests.
-- [x] Verify dedicated host-test workflow on the branch (Debug build; assertions active).
+- [x] Add deterministic mixer tests and dedicated Debug CI.
 - [x] Specify versioned NXA project container (serializer still not implemented).
+- [x] Add requirement-to-test traceability matrix.
 
 ## Stage 1 — PS4 AudioOut proof
 - [x] Inspect AudioOut API declarations and compile against pinned OpenOrbis v0.5.4 headers.
@@ -23,6 +23,7 @@ Exit criterion: reproducible audio output on the actual target with documented e
 ## Stage 2 — real-time engine foundation
 - [x] Add bounded SPSC command queue for track and master parameter updates.
 - [x] Bound command application to 64 commands per audio block.
+- [x] Test full 128-track summing and zero C++ heap allocations in the render call.
 - [ ] Add preallocated block pool and output conversion.
 - [ ] Add render deadline and underrun telemetry.
 - [ ] Add sample-accurate transport clock.
