@@ -6,8 +6,8 @@ A native SDL2 workspace, visually inspired by the established pattern-based DAW 
 Panels in the first pass
 - Persistent transport: Play/Stop UI state, Record placeholder, BPM +/- controls, pattern selector, snap and metronome toggle.
 - Playlist: bar ruler, six track lanes and colored pattern/audio clip placeholders.
-- Channel Rack: eight channel rows with a 16-step grid; clicks toggle the base pattern.
-- Piano Roll: twelve pitch lanes, sixteen time cells, note toggle and velocity visualization.
+- Channel Rack: eight channel rows, each with its own independent 16-step pattern state; clicking a cell toggles only that channel/step.
+- Piano Roll: twelve pitch lanes × sixteen time cells with independent note toggles per pitch and step, plus a basic velocity-presence visualization.
 - Mixer: twelve visible strips including Master, with insert-slot placeholders.
 - Browser: project/media categories and a content pane.
 
