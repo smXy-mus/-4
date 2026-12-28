@@ -385,6 +385,29 @@ void test_routed_graph_chunks_and_no_allocations() {
     assert(near(right[257], 1.0f));
 }
 
+
+void test_routed_master_gain_across_chunk_boundary() {
+    nexus::AudioEngine engine;
+    nexus::MixerGraphModel graph;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    assert(graph.set_output(nexus::MixerGraphModel::NodeRef::track(0),
+                            nexus::MixerGraphModel::NodeRef::master()));
+    engine.set_master_gain(0.5f);
+
+    std::array<float, 300> input{};
+    std::array<float, 300> left{}, right{};
+    input.fill(0.8f);
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+
+    engine.process_routed(streams, graph, left.data(), right.data(),
+                          input.size(), workspace);
+    for (std::size_t i = 0; i < input.size(); ++i) {
+        assert(near(left[i], 0.4f));
+        assert(near(right[i], 0.4f));
+    }
+}
+
 void test_spsc_queue_capacity_and_wrap() {
     nexus::SpscQueue<int, 4> queue;
     int value = 0;
@@ -439,6 +462,7 @@ int main() {
     test_routed_track_through_bus();
     test_routed_parallel_send_and_fourth_slot();
     test_routed_graph_chunks_and_no_allocations();
+    test_routed_master_gain_across_chunk_boundary();
     test_spsc_queue_capacity_and_wrap();
     test_all_128_tracks_and_no_render_allocations();
     return 0;
