@@ -669,13 +669,12 @@ void browserInit() {
     DIR* probe=opendir(browserPath);
     if(probe){closedir(probe);browserScan(browserPath);}
     else {DIR* usb=opendir("/mnt/usb0");if(usb){closedir(usb);browserScan("/mnt/usb0");}else browserScan("/data");}
-    else browserScan("/data/nexus_audio");
 }
 void browserParent() {
     if(std::strcmp(browserPath,"/") == 0) return;
     char* slash=std::strrchr(browserPath,'/');
     if(!slash)return;
-    if(slash==browserPath)slash[1]='\\0';else *slash='\\0';
+    if(slash==browserPath)slash[1]='\0';else *slash='\0';
     char next[512];std::snprintf(next,sizeof(next),"%s",browserPath);browserScan(next);
 }
 bool browserSelectedPath(char* out,std::size_t capacity) {
@@ -730,7 +729,7 @@ void browserClick(int x,int y) {
         return;
     }
     if(x>=1400&&x<1870&&y>=820&&y<900)browserOpenSelected();
-    if(x>=1625&&x<1840&&y>=730&&y<800){if(browserImportSelected())statusMessage="SAMPLE COPIED INTO PROJECT LIBRARY";}
+    if(x>=1425&&x<1675&&y>=730&&y<800){if(browserImportSelected())statusMessage="SAMPLE COPIED INTO PROJECT LIBRARY";}
 }
 
 void browser(){
