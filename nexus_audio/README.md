@@ -45,12 +45,14 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 - Save As, rotating autosave generations, recovery-choice dialog, media references, project portability and persistent undo history. A single recovery snapshot is written every 60 seconds; Ctrl+Shift+O restores it, and startup falls back to it if the primary project is missing. Undo/redo currently exists only as a 32-snapshot in-memory session history.
 - Piano Roll copy/paste, quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, slice/mute tools and real context menus.
-- Mixer audio signal routing, buses, inserts, effects, meters and audio-engine integration. Editor-side output routing and sends are implemented and persisted, but do not yet route sound; Browser file operations, plugin hosting and floating windows remain unimplemented.
+- Mixer audio signal routing, buses, FX returns, PS4 UI insert controls, meters and AudioOut integration. Host-side insert DSP exists but is not yet exposed in the UI. Editor-side output routing and sends are implemented and persisted, but do not yet route sound; Browser file operations, plugin hosting and floating windows remain unimplemented.
 - Complete DS4 stick navigation/remapping and physical-console validation.
 
 ## Existing engine
 
-The fixed-capacity 128-track stereo engine and host-side tests remain in `include/`, `src/` and `tests/`. They are not connected to the UI prototype yet.
+The host AudioEngine now has two fixed insert slots per mono track: low-pass, peak-envelope compressor, normalized saturation and a mono feedback delay. The delay uses preallocated per-track memory; the render path works in bounded 1024-frame chunks and preserves DSP state across chunk boundaries. Insert configuration is validated and can be handed to the audio thread through the bounded SPSC command queue. Host tests cover effect response, invalid settings, queued updates and chunk-boundary continuity.
+
+This engine remains separate from the PS4 UI prototype: effects are not yet exposed in the Mixer screen, the Playlist/transport does not feed the engine, and no PS4 AudioOut output is active. The UI build still deliberately runs with audio disabled.
 
 
 **Clipboard prototype:** Playlist clips and Piano Roll notes support bounded group copy/paste. Keyboard: Ctrl+C / Ctrl+V. DualShock 4: Options+Triangle / L2+Triangle. Clipboard is session-only; controller mapping still requires physical console validation.
