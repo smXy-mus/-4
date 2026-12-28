@@ -40,7 +40,7 @@ Exit criterion: long-running engine test with zero allocations/locks in the rend
 
 ## Stage 4 — pattern workflow
 - [ ] Pattern and Channel Rack model.
-- [ ] MIDI event model and Piano Roll editing.
+- [x] Fixed-capacity MIDI note model and initial Piano Roll editing (group tools and viewport navigation); persistence/audio integration pending.
 - [ ] Step Sequencer.
 - [ ] Automation lanes and undo/redo history.
 
@@ -58,11 +58,13 @@ Exit criterion: long-running engine test with zero allocations/locks in the rend
 - [ ] Add version compatibility and signing/trust policy.
 
 ## Stage 7 — user interface
-- [ ] Native workspace shell and transport.
-- [ ] Playlist, Channel Rack, Piano Roll, Mixer and Browser.
-- [ ] Dock/floating window manager.
-- [ ] Keyboard/mouse shortcuts.
-- [ ] DualShock 4 focus navigation and remapping.
+- [x] Native SDL2 workspace shell and transport UI state.
+- [x] Initial Playlist, Channel Rack and Piano Roll panels.
+- [~] Keyboard/mouse shortcuts and editing gestures (partial; see UX_SPEC.md).
+- [~] DualShock 4 button/focus navigation (initial map; physical verification pending).
+- [ ] Mixer and Browser functional controls.
+- [ ] Dock/floating window manager and responsive scaling.
+- [ ] Complete controller remapping and stick navigation.
 
 ## Release gate
 
