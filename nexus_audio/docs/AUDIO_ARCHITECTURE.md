@@ -30,7 +30,11 @@ This DSP chain is currently reachable through the host AudioEngine API and its t
 
 MixerGraphModel defines typed nodes for 128 tracks, 32 buses, 16 FX returns and the Master destination. Every non-Master node has one main output and four sends. Track, bus and FX-return identifiers are distinct types; invalid indices, self-routes and feedback cycles across mixed node types are rejected using a fixed-size graph traversal. Bus and FX-return gain/pan/mute/solo editor controls are also represented.
 
-The graph and bus/FX channel controls are persisted by NXA v5, including a tested v4 migration path. The graph is not yet displayed in the PS4 UI or processed by AudioEngine. The current AudioEngine still renders independent mono tracks directly to the stereo master; bus and FX-return audio summing is future work.
+The graph and bus/FX channel controls are persisted by NXA v5, including a tested v4 migration path. AudioEngine now exposes a separate `process_routed()` host-render path that consumes this typed graph: it topologically orders main-output and send edges, sums 128 track sources into 32 buses / 16 FX returns, applies track and bus/return gain, pan and mute, then accumulates the Master output. All four sends are processed at their configured linear levels. The original `process()` API remains available for direct-to-Master rendering.
+
+`process_routed()` uses a caller-owned fixed workspace (176 nodes × stereo × 256 frames) that must be allocated before playback. It splits larger requests into bounded 256-frame chunks, preserves per-track insert DSP state, rejects an invalid/cyclic traversal by returning silence, and performs no allocation or locking in the render path. Host tests cover Track → Bus summing, bus gain/pan, parallel send summing through send slot 4, chunk-boundary delay continuity and zero render allocations.
+
+This is host-engine functionality only. The PS4 UI still edits/persists graph state but does not yet call `process_routed()`; no PS4 AudioOut output is active. Bus/FX mute, gain and pan affect this renderer; Bus/FX solo is currently editor state only, while track solo follows the existing track-solo rule.
 
 ## Planned signal flow
 
@@ -98,5 +102,5 @@ Telemetry must not allocate or print from the real-time thread. Aggregate and di
 - The mixer currently accepts mono source pointers and creates stereo output. Stereo clips, channel mapping and resampling are future work.
 - No audio device backend exists yet.
 - The SPSC command queue requires exactly one producer; UI events must be serialized before posting.
-- No bus/FX-return processing graph, automation, clip scheduler or plugin host exists yet. The two-slot track insert DSP is host-engine-only and is not wired to the PS4 UI.
+- The typed bus/FX-return graph renderer exists and is host-tested, but is not connected to the PS4 UI or AudioOut. Automation, clip scheduling and plugin hosting remain future work. The two-slot track insert DSP and graph renderer are host-engine-only.
 - No limiter is implemented; summing can exceed full scale. Clipping prevention is a later explicit stage, not hidden inside the mixer.
