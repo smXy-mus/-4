@@ -39,11 +39,11 @@ int main() {
     assert(parse(reordered,info)); // data may precede fmt; odd chunks are padded.
     auto truncated=wav; truncated.pop_back();
     assert(!parse(truncated,info) && !info.valid);
-    auto badAlign=wav; badAlign[32]=2; badAlign[33]=0;
+    auto badAlign=wav; badAlign[48]=2; badAlign[49]=0;
     assert(!parse(badAlign,info));
     auto badRiff=wav; badRiff[4]=0xff; badRiff[5]=0xff; badRiff[6]=0xff; badRiff[7]=0x7f;
     assert(!parse(badRiff,info));
-    auto unsupported=wav; unsupported[20]=6; unsupported[21]=0;
+    auto unsupported=wav; unsupported[36]=6; unsupported[37]=0;
     assert(!parse(unsupported,info));
     return 0;
 }
