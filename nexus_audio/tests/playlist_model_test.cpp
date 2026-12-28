@@ -38,14 +38,15 @@ int main() {
     assert(multi.active_count() == 3 && multi.selected_count() == 0);
 
     nexus::PlaylistModel bounds;
-    bounds.clear_selection();
+    bounds.select_all();
+    assert(bounds.erase_selected());
     assert(bounds.create(14, 4, 2, 0));
     assert(bounds.create(15, 5, 1, 1));
     bounds.select_all();
-    assert(bounds.move_selected(100, 100));
-    assert(bounds.at(0)->start == 15 && bounds.at(0)->track == 5);
-    assert(bounds.at(1)->start == 15 && bounds.at(1)->track == 5);
+    assert(bounds.move_selected(-100, -100));
+    assert(bounds.at(0)->start == 0 && bounds.at(0)->track == 0);
+    assert(bounds.at(1)->start == 0 && bounds.at(1)->track == 1);
     assert(bounds.resize_selected(100));
-    assert(bounds.at(0)->length == 1 && bounds.at(1)->length == 1);
+    assert(bounds.at(0)->length == 16 && bounds.at(1)->length == 16);
     return 0;
 }
