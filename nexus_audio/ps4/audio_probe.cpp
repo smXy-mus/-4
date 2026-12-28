@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <type_traits>
+#include <new>
 #include <sys/stat.h>
 #include "nexus/playlist_model.hpp"
 #include "nexus/piano_roll_model.hpp"
@@ -60,12 +61,24 @@ struct AudioOutProbeState {
 };
 AudioOutProbeState audioOutProbe;
 
+struct AudioPlaybackRuntime {
+    nexus::AudioEngine engine{};
+    nexus::AudioEngine::RoutedWorkspace workspace{};
+    nexus::PatternPlaybackPipeline pipeline;
+    AudioPlaybackRuntime() noexcept : pipeline(engine, workspace, 48000) {}
+};
+
 int audioOutProbeThread(void* opaque) {
     auto* state = static_cast<AudioOutProbeState*>(opaque);
     alignas(64) std::array<float, 256 * 2> silence{};
-    nexus::AudioEngine engine;
-    nexus::AudioEngine::RoutedWorkspace workspace{};
-    nexus::PatternPlaybackPipeline playback(engine, workspace, 48000);
+    // The routed workspace and synth buffers are large; allocate them once
+    // before entering the real-time loop, not on SDL's comparatively small
+    // thread stack. No allocation occurs while rendering.
+    auto* runtime = new (std::nothrow) AudioPlaybackRuntime;
+    if (!runtime) {
+        state->lastOutputResult = -1;
+        return 0;
+    }
     nexus::TransportClock clock(48000, 128);
     PlaybackSnapshot current{};
     bool haveSnapshot = false;
@@ -81,9 +94,9 @@ int audioOutProbeThread(void* opaque) {
             if (current.bpm != clock.tempo()) clock.set_tempo(current.bpm);
             if (current.playing) {
                 if (!wasPlaying) clock.start();
-                engine.post_graph_snapshot(current.graph);
-                if (playback.render(current.playlist, current.piano, clock, 256)) {
-                    output = playback.data();
+                runtime->engine.post_graph_snapshot(current.graph);
+                if (runtime->pipeline.render(current.playlist, current.piano, clock, 256)) {
+                    output = runtime->pipeline.data();
                     clock.advance(256);
                 }
                 wasPlaying = true;
@@ -91,7 +104,7 @@ int audioOutProbeThread(void* opaque) {
                 if (wasPlaying) {
                     clock.stop();
                     clock.set_position_ticks(0);
-                    playback.reset_instrument();
+                    runtime->pipeline.reset_instrument();
                 }
                 wasPlaying = false;
             }
@@ -102,6 +115,7 @@ int audioOutProbeThread(void* opaque) {
             break;
         }
     }
+    delete runtime;
     return 0;
 }
 
