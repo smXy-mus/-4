@@ -89,6 +89,22 @@ bool AudioEngine::post_master_gain(float gain) noexcept {
     command.gain = sanitize_gain(gain);
     return commands_.try_push(command);
 }
+bool AudioEngine::post_graph_snapshot(const MixerGraphModel& graph) noexcept {
+    return graph_snapshots_.try_push(graph);
+}
+
+void AudioEngine::process_routed(const float* const* inputs,
+                                 float* out_left,
+                                 float* out_right,
+                                 std::size_t frame_count,
+                                 RoutedWorkspace& workspace) noexcept {
+    MixerGraphModel snapshot;
+    // Drain at most the queue's usable capacity. The last item is the newest
+    // complete graph published before this block; no shared mutable state.
+    while (graph_snapshots_.try_pop(snapshot)) active_graph_ = snapshot;
+    process_routed(inputs, active_graph_, out_left, out_right, frame_count, workspace);
+}
+
 
 void AudioEngine::apply_track_controls(std::size_t track, const TrackControls& controls) noexcept {
     if (!DspChain::same(tracks_[track].inserts, controls.inserts)) dsp_[track].reset();
