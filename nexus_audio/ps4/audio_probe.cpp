@@ -38,7 +38,8 @@ void runContextAction(ContextAction action){
     if(action==CTX_COPY){copySelection();contextMenuOpen=false;return;}
     if(action==CTX_PASTE){pasteSelection();contextMenuOpen=false;return;}
     bool changed=false;
-    if(action==CTX_MUTE&&s.page==PLAYLIST)changed=s.playlist.toggle_mute_selected();\n    else if(action==CTX_SLICE&&s.page==PLAYLIST)changed=s.playlist.slice_selected_at(static_cast<std::uint16_t>(s.step));
+    if(action==CTX_MUTE&&s.page==PLAYLIST)changed=s.playlist.toggle_mute_selected();
+    else if(action==CTX_SLICE&&s.page==PLAYLIST)changed=s.playlist.slice_selected_at(static_cast<std::uint16_t>(s.step));
     else if(s.page==PLAYLIST){
         if(action==CTX_DUPLICATE)changed=s.playlist.duplicate_selected();
         else if(action==CTX_DELETE)changed=s.playlist.erase_selected();
@@ -46,7 +47,7 @@ void runContextAction(ContextAction action){
         if(action==CTX_DUPLICATE)changed=s.piano.duplicate_selected();
         else if(action==CTX_DELETE)changed=s.piano.erase_selected();
     }
-    statusMessage=changed?(action==CTX_DUPLICATE?"DUPLICATED":(action==CTX_SLICE?"CLIPS SLICED":"DELETED")):(action==CTX_SLICE?"MOVE PLAYHEAD INSIDE SELECTED CLIP":"NOTHING SELECTED");
+    statusMessage=changed?(action==CTX_DUPLICATE?"DUPLICATED":(action==CTX_SLICE?"CLIPS SLICED":(action==CTX_MUTE?"CLIP MUTE STATE CHANGED":"DELETED"))):(action==CTX_SLICE?"MOVE PLAYHEAD INSIDE SELECTED CLIP":"NOTHING SELECTED");
     if(changed)commitHistory();
     contextMenuOpen=false;
 }
