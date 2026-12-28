@@ -97,7 +97,7 @@ int main() {
     assert(!slice_capacity.slice_selected_at(1));
     assert(slice_capacity.active_count() == before_slice_count);
     nexus::PlaylistModel mute;
-    assert(mute.select_rectangle(0, 5, 0, 2) == 3);
+    assert(mute.select_rectangle(0, 8, 0, 2) == 3);
     assert(mute.toggle_mute_selected());
     for (std::size_t i = 0; i < nexus::PlaylistModel::kCapacity; ++i) {
         const auto* clip = mute.at(i);
