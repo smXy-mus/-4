@@ -28,6 +28,7 @@ void pasteSelection();
 void fill(int x,int y,int w,int h,Color c);
 void border(int x,int y,int w,int h,Color c);
 void text(int x,int y,const char* str,Color c,int z);
+const char* statusMessage="READY";
 bool contextMenuOpen=false;
 int contextMenuX=0,contextMenuY=0;
 enum ContextAction{CTX_COPY,CTX_PASTE,CTX_DUPLICATE,CTX_DELETE,CTX_SLICE};
@@ -65,7 +66,6 @@ struct EditorSnapshot {
 };
 nexus::FixedHistory<EditorSnapshot,32> history;
 const char* projectPath="/data/nexus_audio/current.nxa";
-const char* statusMessage="READY";
 EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.channelSteps,s.bpm,s.metro};}
 void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;}
 void commitHistory(){history.push(captureEditor());}
