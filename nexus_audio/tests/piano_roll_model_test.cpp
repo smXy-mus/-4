@@ -61,5 +61,19 @@ int main() {
     assert(multi.selected_count() == 2);
     assert(multi.erase_selected());
     assert(multi.active_count() == 0);
+
+    // Every note produced by the editor must survive model serialization.
+    std::array<nexus::PianoRollModel::Note, nexus::PianoRollModel::kCapacity> saved{};
+    piano.export_state(saved);
+    nexus::PianoRollModel restored;
+    assert(restored.import_state(saved));
+    assert(restored.active_count() == piano.active_count());
+    assert(restored.at(1) && restored.at(1)->velocity == 1);
+
+    // A corrupted zero-velocity note must be rejected transactionally.
+    auto invalid = saved;
+    invalid[1].velocity = 0;
+    assert(!restored.import_state(invalid));
+    assert(restored.at(1) && restored.at(1)->velocity == 1);
     return 0;
 }
