@@ -67,7 +67,7 @@ public:
         const bool flushed=std::fflush(f)==0;
         const bool closed=std::fclose(f)==0;
         if(!wrote||!flushed||!closed){std::remove(temp);return false;}
-        if(std::rename(temp,path)!=0){std::remove(temp.c_str());return false;}
+        if(std::rename(temp,path)!=0){std::remove(temp);return false;}
         return true;
     }
 
