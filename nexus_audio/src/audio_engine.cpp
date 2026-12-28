@@ -279,34 +279,40 @@ void AudioEngine::process_routed(const float* const* inputs,
     };
 
     if (any_graph_solo) {
-        // Reverse reachability: every upstream contributor to a solo target.
-        for (std::size_t pass = 0; pass < MixerGraphModel::kNodes; ++pass) {
-            bool changed = false;
+        // Reverse BFS: find every upstream contributor to a solo target.
+        // Each node enters the fixed queue at most once.
+        std::size_t head = 0, tail = 0;
+        for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+            if (solo_ancestors[node])
+                workspace.queue[tail++] = static_cast<std::uint16_t>(node);
+        }
+        while (head < tail) {
+            const std::size_t destination = workspace.queue[head++];
             for (std::size_t source = 0; source < MixerGraphModel::kNodes; ++source) {
                 if (solo_ancestors[source]) continue;
-                for (std::size_t destination = 0; destination < MixerGraphModel::kNodes; ++destination) {
-                    if (solo_ancestors[destination] && edge_exists(source, destination)) {
-                        solo_ancestors[source] = true;
-                        changed = true;
-                        break;
-                    }
+                if (edge_exists(source, destination)) {
+                    solo_ancestors[source] = true;
+                    workspace.queue[tail++] = static_cast<std::uint16_t>(source);
                 }
             }
-            if (!changed) break;
         }
-        // Forward reachability: retain the route from each solo target onward.
-        for (std::size_t pass = 0; pass < MixerGraphModel::kNodes; ++pass) {
-            bool changed = false;
-            for (std::size_t source = 0; source < MixerGraphModel::kNodes; ++source) {
-                if (!solo_descendants[source]) continue;
-                for (std::size_t destination = 0; destination < MixerGraphModel::kNodes; ++destination) {
-                    if (!solo_descendants[destination] && edge_exists(source, destination)) {
-                        solo_descendants[destination] = true;
-                        changed = true;
-                    }
+
+        // Forward BFS: retain every downstream route from each solo target.
+        head = 0;
+        tail = 0;
+        for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+            if (solo_descendants[node])
+                workspace.queue[tail++] = static_cast<std::uint16_t>(node);
+        }
+        while (head < tail) {
+            const std::size_t source = workspace.queue[head++];
+            for (std::size_t destination = 0; destination < MixerGraphModel::kNodes; ++destination) {
+                if (solo_descendants[destination]) continue;
+                if (edge_exists(source, destination)) {
+                    solo_descendants[destination] = true;
+                    workspace.queue[tail++] = static_cast<std::uint16_t>(destination);
                 }
             }
-            if (!changed) break;
         }
     }
 
