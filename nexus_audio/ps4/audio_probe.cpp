@@ -345,7 +345,7 @@ void mixer(){
             const int x=42+i*151;const bool master=i==11;
             fill(x,215,132,730,Color{34,38,46,255});border(x,215,132,730,GRID);
             char n[16];std::snprintf(n,sizeof(n),master?"MASTER":"INSERT %02d",i+1);
-            text(x+10,232,n,(i==s.focus)?BLUE:FG,1);
+            text(x+10,232,n,(actual==s.focus)?BLUE:FG,1);
             const float gain=master?s.mixer.master_gain():s.mixer.channel(static_cast<std::size_t>(i)).gain;
             const int knobY=540-static_cast<int>(gain*130.0f);
             fill(x+18,280,96,260,Color{22,25,31,255});border(x+18,280,96,260,GRID);
@@ -414,6 +414,7 @@ void click(int x,int y){if(contextMenuOpen){if(x>=contextMenuX&&x<contextMenuX+2
 if(s.page==MIXER&&y>=215&&y<945&&x>=42&&x<42+12*151){
     const int strip=std::clamp((x-42)/151,0,11);
     const int index=s.mixerBank==0?strip:s.mixerBankPage*11+strip;
+    if((s.mixerBank==1&&strip<11&&index>=32)||(s.mixerBank==2&&strip<11&&index>=16))return;
     s.focus=index;s.mixerDragStrip=strip;
     const int sx=42+strip*151;
     if(s.mixerBank>0&&strip<11){
