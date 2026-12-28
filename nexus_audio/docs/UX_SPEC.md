@@ -119,3 +119,68 @@ Every controller action must have a visible focus indicator. Destructive operati
 - Show a clear unsaved-changes state.
 - Autosave must not block audio.
 - Undo should cover destructive edits and plugin parameter changes.
+
+
+## FL-style input map (NEXUS implementation contract)
+
+The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-first editing must remain available in every editor; keyboard shortcuts and DualShock 4 must operate on the same commands and selection model.
+
+### Global keyboard
+- Space: Play/Stop.
+- Ctrl+Z: Undo; Ctrl+Shift+Z: Redo.
+- Ctrl+S: Save; Ctrl+Shift+S: Save As.
+- Ctrl+N: New project; Ctrl+O: Open project.
+- Ctrl+A: Select all in the active editor.
+- Ctrl+C / Ctrl+V: Copy / Paste selection.
+- Ctrl+D: Duplicate selection.
+- Delete / Backspace: Delete selection.
+- Escape: cancel drag/tool or close the topmost transient menu; do not quit the application.
+- F5: Playlist; F6: Channel Rack; F7: Piano Roll; F9: Mixer; F8: Plugin/Browser panel.
+- Mouse wheel: scroll; Ctrl+wheel: horizontal zoom in timeline editors; Shift+wheel: horizontal scroll where supported.
+
+### Playlist mouse and keyboard
+- Left click: select clip; click empty lane: place the active pattern clip.
+- Left drag clip body: move; Shift-drag: duplicate while moving.
+- Drag left/right clip edge: resize; use snap setting.
+- Ctrl+left drag on empty space: selection marquee.
+- Right click: context menu (cut/copy/paste/duplicate/delete, clip type and properties).
+- Middle drag or Space+left drag: pan timeline.
+- Wheel: vertical scroll; Ctrl+wheel: zoom around pointer; Shift+wheel: horizontal scroll.
+- C: slice tool; P: draw tool; E: select tool; M: mute tool. Tool selection is visible.
+- Ctrl+B: duplicate selection; Ctrl+L: route selected pattern/clip to the focused track only when routing is supported.
+
+### Piano Roll
+- Left click empty grid: draw note; left drag note body: move.
+- Drag note edge: resize; right click note: delete.
+- Ctrl+left drag: marquee selection; Shift-click: add/remove from selection.
+- Ctrl+Up/Down: transpose selection by octave; Up/Down: transpose by semitone.
+- Alt+Q: quantize selection; Ctrl+A/C/V: select/copy/paste.
+- Mouse wheel: vertical pitch scroll; Ctrl+wheel: horizontal zoom; Shift+wheel: horizontal scroll.
+- Velocity lane uses the same selection and drag model as notes.
+
+### Channel Rack and Mixer
+- Channel Rack: click step to toggle; drag across steps paints the current on/off state; right click opens channel/step context menu.
+- Mixer: click fader/knob and drag; Shift-drag fine adjustment; double-click numeric value to enter exact value; right click opens parameter menu.
+- Browser: double-click to open; drag supported assets into compatible destinations; right click opens file actions.
+
+### DualShock 4 mapping
+- D-pad / left stick: move focus; left stick also scrolls the active panel.
+- Right stick: timeline or Piano Roll navigation/zoom when that editor is active.
+- Cross: activate or begin the focused edit.
+- Circle: cancel/back.
+- Square: context menu for the selected item; destructive action requires a confirmation/context step.
+- Triangle: toggle contextual tools or the secondary panel.
+- L1/R1: switch workspace tabs or pattern/mixer bank according to focus.
+- L2/R2: fine adjustment or timeline step movement according to the active editor.
+- Options: application menu; touchpad click may toggle pointer mode if supported by the PS4 input layer.
+- Every action must display a focus/selection indicator. Controller input must not remove keyboard/mouse functionality.
+
+### Implementation order and acceptance
+1. Shared command/selection model so mouse, keyboard and controller call the same edit operations.
+2. Playlist selection, marquee, move, duplicate, resize, slice, mute, snap and zoom.
+3. Piano Roll note selection, move, resize, quantize and velocity editing.
+4. Context menus, Browser drag/drop, Mixer parameter gestures.
+5. Undo/redo and project persistence must cover all destructive edits.
+6. Host tests for command behavior and CI cross-build; physical DualShock 4 and keyboard/mouse checks on PS4 remain separate required validation gates.
+
+The current prototype is not yet FL-workflow complete: zoom, marquee selection, clip-edge resize, slice/mute tools, context menus, full piano-roll note editing, mixer gestures and DS4 stick navigation are still pending. Do not describe these as implemented until code and tests demonstrate them.
