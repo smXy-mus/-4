@@ -60,7 +60,7 @@ int main() {
     assert(loaded.graph[3].sends[0].active==1 && std::fabs(loaded.graph[3].sends[0].level-0.4f)<0.0001f);
 
     // Version 4 files retain their legacy mixer state and receive default typed graph state.
-    constexpr std::size_t v4PayloadSize=32*13+256*11+128+3+4+128*38;
+    constexpr std::size_t v4PayloadSize=32*12+256*11+128+3+4+128*38;
     std::array<std::uint8_t,16+v4PayloadSize> version4{};
     std::FILE* v4file=std::fopen(path,"rb");
     assert(v4file && std::fread(version4.data(),1,version4.size(),v4file)==version4.size());
