@@ -62,10 +62,13 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [ ] Automation lanes and persistent undo/redo history.
 
 ## Stage 6 — Mixer and DSP
-- [ ] Track insert chain and routing graph.
-- [ ] Bus and FX return model.
-- [ ] EQ, compressor, delay, reverb and saturation.
-- [ ] Master metering and optional safety limiter.
+- [x] Fixed-capacity editor routing graph with feedback-cycle rejection and NXA v4 persistence (editor state only).
+- [x] Two fixed insert slots per mono track in the host AudioEngine, with bounded SPSC parameter handoff.
+- [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
+- [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
+- [ ] Bus and FX-return processing model (32 buses / 16 returns).
+- [ ] Parametric EQ, reverb, master metering and optional safety limiter.
+- [ ] Connect mixer and insert controls to the PS4 UI, then to the AudioOut backend after hardware probe acceptance.
 - [ ] Performance profiling under realistic project loads.
 
 ## Stage 7 — NXA plugin system
