@@ -53,5 +53,10 @@ if(NEXUS_AUDIO_BUILD_TESTS)
     target_include_directories(nexus_audio_mixer_graph_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_features(nexus_audio_mixer_graph_test PRIVATE cxx_std_17)
     add_test(NAME nexus_audio_mixer_graph_test COMMAND nexus_audio_mixer_graph_test)
+
+    add_executable(nexus_audio_transport_clock_test tests/transport_clock_test.cpp)
+    target_include_directories(nexus_audio_transport_clock_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_features(nexus_audio_transport_clock_test PRIVATE cxx_std_17)
+    add_test(NAME nexus_audio_transport_clock_test COMMAND nexus_audio_transport_clock_test)
 endif()
 
