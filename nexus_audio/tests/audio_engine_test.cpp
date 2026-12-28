@@ -249,6 +249,29 @@ void test_insert_saturation_and_delay() {
     assert(near(outLeft[0],0.5f)&&near(outLeft[1],0.0f)&&near(outLeft[2],0.5f));
 }
 
+void test_dsp_render_has_no_heap_allocations_and_sanitizes_input() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls{};
+    controls.inserts[0].type=nexus::DspChain::Type::saturation;
+    controls.inserts[0].a=3.0f;
+    controls.inserts[1].type=nexus::DspChain::Type::delay;
+    controls.inserts[1].a=0.25f;
+    controls.inserts[1].b=0.2f;
+    controls.inserts[1].delay_samples=32;
+    assert(engine.set_track_controls(0,controls));
+    const std::array<float,3> input{{0.5f,std::numeric_limits<float>::quiet_NaN(),0.25f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0]=input.data();
+    std::array<float,3> left{},right{};
+    allocation_count.store(0,std::memory_order_relaxed);
+    count_allocations.store(true,std::memory_order_relaxed);
+    engine.process(streams,left.data(),right.data(),input.size());
+    count_allocations.store(false,std::memory_order_relaxed);
+    assert(allocation_count.load(std::memory_order_relaxed)==0);
+    assert(std::isfinite(left[0])&&std::isfinite(left[1])&&std::isfinite(left[2]));
+    assert(near(left[1],0.0f));
+}
+
 void test_delay_state_crosses_render_chunks() {
     nexus::AudioEngine engine;
     nexus::AudioEngine::TrackControls controls{};
@@ -339,6 +362,7 @@ int main() {
     test_insert_saturation_and_delay();
     test_insert_validation_and_queued_update();
     test_delay_state_crosses_render_chunks();
+    test_dsp_render_has_no_heap_allocations_and_sanitizes_input();
     test_spsc_queue_capacity_and_wrap();
     test_all_128_tracks_and_no_render_allocations();
     return 0;
