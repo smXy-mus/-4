@@ -19,14 +19,14 @@ A native SDL2 workspace with an original NEXUS visual language and a FL Studio-i
 
 ## Piano Roll editing
 - Left-click empty grid: create a two-step note at the selected pitch and time.
-- Left-drag note body: move in time and pitch.
+- Left-drag note body: move in time and pitch. Shift-click adds/removes notes from the current selection; Ctrl-drag draws a selection marquee (Ctrl+Shift-drag adds to the selection).
 - Drag near the right edge: resize by snapped step increments.
 - Right-click note: delete.
-- Delete/Backspace: delete selected note; Ctrl+D: duplicate it.
+- Delete/Backspace: delete selected notes; Ctrl+A selects all notes; Ctrl+D duplicates the selected group.
 - Left/Right: move selected note by one step; Shift+Left/Right: shorten/lengthen by one step.
 - Up/Down: transpose by one semitone; Ctrl+Up/Down: transpose by an octave.
 - Click/drag the velocity lane: select the first note beginning at that step and set its velocity.
-- Mouse wheel: scroll pitch range; Ctrl+wheel: horizontal time zoom; Shift+wheel: horizontal timeline scroll. PageUp/PageDown scroll by one visible 16-step page.
+- Mouse wheel: scroll pitch range; Ctrl+wheel: horizontal time zoom; Shift+wheel: horizontal timeline scroll. PageUp/PageDown scroll by one visible 16-step page. Selected-note movement, resizing, transposition, velocity updates, duplication and deletion operate on the whole group.
 - Enter or DS4 Cross toggles a note at the focused step and visible pitch row.
 
 ## Models and realtime constraints
@@ -38,7 +38,7 @@ Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSce
 ## Known limitations
 - No AudioOut backend, audio thread, recording, clip playback or audible transport.
 - No project serializer, save/recovery, undo/redo or import/export.
-- No Piano Roll multi-select, marquee, copy/paste, quantize, scale highlighting or active snap-grid selector. Piano Roll currently has basic pitch/time scrolling and horizontal zoom.
+- Piano Roll multi-select, marquee, group move/resize/transpose, and group duplicate/delete are now present. Copy/paste, quantize, scale highlighting and an active snap-grid selector remain pending.
 - Playlist still lacks marquee selection, slice/mute tools, zoom/scroll and real context menus.
 - Mixer gestures, Browser file operations, plugin windows and dock/floating window management remain unimplemented.
 - No physical PS4 launch or DualShock 4 verification has been completed.
