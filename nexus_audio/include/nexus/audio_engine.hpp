@@ -5,6 +5,7 @@
 #include "nexus/mixer_graph.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -12,6 +13,14 @@ namespace nexus {
 
 class AudioEngine final {
 public:
+    struct MasterMeter {
+        float peak_left = 0.0f;
+        float peak_right = 0.0f;
+        float rms_left = 0.0f;
+        float rms_right = 0.0f;
+        std::uint32_t clipped_samples = 0;
+        std::uint64_t blocks = 0;
+    };
     static constexpr std::size_t kMaxTracks = 128;
     static constexpr std::size_t kMaxProcessFrames = 1024;
 
@@ -43,6 +52,9 @@ public:
     bool get_track_controls(std::size_t track, TrackControls& controls) const noexcept;
     void set_master_gain(float gain) noexcept;
     float master_gain() const noexcept { return master_gain_; }
+
+    // Lock-free telemetry snapshot; values describe the latest completed block.
+    MasterMeter master_meter() const noexcept;
 
     // Real-time handoff API. Exactly one control thread may post commands;
     // process() is the sole consumer. False means the bounded queue is full.
@@ -94,6 +106,14 @@ private:
     std::array<DspChain, kMaxTracks> dsp_{};
     float master_gain_ = 1.0f;
     SpscQueue<Command, 256> commands_{};
+    std::atomic<float> meter_peak_left_{0.0f};
+    std::atomic<float> meter_peak_right_{0.0f};
+    std::atomic<float> meter_rms_left_{0.0f};
+    std::atomic<float> meter_rms_right_{0.0f};
+    std::atomic<std::uint32_t> meter_clipped_samples_{0};
+    std::atomic<std::uint64_t> meter_blocks_{0};
+    void publish_master_meter(const float* left, const float* right,
+                              std::size_t frames) noexcept;
 };
 
 } // namespace nexus
