@@ -14,6 +14,7 @@ int main(){
     assert(graph.set_output(Graph::NodeRef::track(0),Graph::NodeRef::bus(1)));
     assert(graph.set_output(Graph::NodeRef::bus(1),Graph::NodeRef::fx(2)));
     assert(graph.set_output(Graph::NodeRef::fx(2),Graph::NodeRef::master()));
+    assert(graph.set_output(Graph::NodeRef::track(3),Graph::NodeRef::bus(1)));
     assert(graph.set_send(Graph::NodeRef::track(3),0,Graph::NodeRef::fx(2),0.4f));
     assert(graph.get_routing(Graph::NodeRef::track(3),route));
     assert(route.sends[0].active&&route.sends[0].destination.type==Graph::NodeType::fx_return);
