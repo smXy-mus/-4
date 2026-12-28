@@ -75,3 +75,5 @@ make -C nexus_audio/ps4
 - A feature without implementation or evidence remains explicitly not implemented or hardware-unverified.
 
 | Mixer graph snapshot handoff | `AudioEngine::post_graph_snapshot` + snapshot-driven `process_routed` | Verify copied snapshot isolation, newest queued snapshot adoption, queue-full behavior and zero render allocations | Host test |
+
+| Engine-to-device render pipeline | `AudioOutputPipeline::render` | Verify graph snapshot consumption, stereo interleaving, 256-frame bound and zero render allocations | Host test |
