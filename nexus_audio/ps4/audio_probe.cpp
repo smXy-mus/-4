@@ -55,7 +55,7 @@ struct PlaybackSnapshot {
 };
 static_assert(std::is_trivially_copyable<PlaybackSnapshot>::value,
               "Audio snapshots must be trivially copyable");
-struct AudioFileCommand { char path[512]{}; };
+struct AudioFileCommand { Uint8* bytes=nullptr; Uint32 length=0; bool sdlOwned=false; };
 struct AudioOutProbeState {
     nexus::SpscQueue<PlaybackSnapshot, 3> snapshots{};
     nexus::SpscQueue<AudioFileCommand, 4> previewCommands{};
@@ -103,25 +103,10 @@ int audioOutProbeThread(void* opaque) {
         while (state->previewCommands.try_pop(previewCommand)) {
             if (previewBytes) { if (previewOwnedBySDL) SDL_FreeWAV(previewBytes); else SDL_free(previewBytes); }
             previewBytes = nullptr; previewLength = 0; previewOffset = 0; previewOwnedBySDL = false;
-            SDL_AudioSpec sourceSpec{}; Uint8* sourceBytes = nullptr; Uint32 sourceLength = 0;
-            if (SDL_LoadWAV(previewCommand.path, &sourceSpec, &sourceBytes, &sourceLength)) {
-                SDL_AudioCVT cvt{};
-                const int built = SDL_BuildAudioCVT(&cvt, sourceSpec.format, sourceSpec.channels, sourceSpec.freq, AUDIO_F32SYS, 2, 48000);
-                if (built >= 0) {
-                    if (built == 0) { previewBytes = sourceBytes; previewLength = sourceLength; previewOwnedBySDL = true; }
-                    else if (sourceLength <= 64u * 1024u * 1024u && cvt.len_mult > 0) {
-                        cvt.len = static_cast<int>(sourceLength);
-                        cvt.buf = static_cast<Uint8*>(SDL_malloc(static_cast<std::size_t>(sourceLength) * static_cast<std::size_t>(cvt.len_mult)));
-                        if (cvt.buf) {
-                            std::memcpy(cvt.buf, sourceBytes, sourceLength);
-                            if (SDL_ConvertAudio(&cvt) == 0) { previewBytes = cvt.buf; previewLength = static_cast<Uint32>(cvt.len_cvt); }
-                            else SDL_free(cvt.buf);
-                        }
-                        SDL_FreeWAV(sourceBytes);
-                    } else SDL_FreeWAV(sourceBytes);
-                } else SDL_FreeWAV(sourceBytes);
-                if (!previewBytes) state->lastOutputResult = -2;
-            } else state->lastOutputResult = -2;
+            previewBytes = previewCommand.bytes;
+            previewLength = previewCommand.length;
+            previewOwnedBySDL = previewCommand.sdlOwned;
+            if (!previewBytes || previewLength == 0) state->lastOutputResult = -2;
         }
         const float* output = silence.data();
         if (previewBytes && previewOffset < previewLength) {
@@ -687,10 +672,24 @@ void browserOpenSelected() {
     const auto& e=browserEntries[static_cast<std::size_t>(browserSelected)];
     char full[768];if(!browserSelectedPath(full,sizeof(full)))return;
     if(e.directory){browserScan(full);return;}
-    AudioFileCommand command{};std::snprintf(command.path,sizeof(command.path),"%s",full);
-    if(!audioOutProbe.thread&&!startAudioOutProbe())return;
+    SDL_AudioSpec sourceSpec{};Uint8* sourceBytes=nullptr;Uint32 sourceLength=0;
+    if(!SDL_LoadWAV(full,&sourceSpec,&sourceBytes,&sourceLength)){statusMessage="CANNOT DECODE WAV FILE";return;}
+    if(sourceLength>64u*1024u*1024u){SDL_FreeWAV(sourceBytes);statusMessage="WAV TOO LARGE FOR PREVIEW";return;}
+    AudioFileCommand command{};
+    SDL_AudioCVT cvt{};const int built=SDL_BuildAudioCVT(&cvt,sourceSpec.format,sourceSpec.channels,sourceSpec.freq,AUDIO_F32SYS,2,48000);
+    if(built<0){SDL_FreeWAV(sourceBytes);statusMessage="UNSUPPORTED WAV FORMAT";return;}
+    if(built==0){command.bytes=sourceBytes;command.length=sourceLength;command.sdlOwned=true;}
+    else if(cvt.len_mult>0){
+        cvt.len=static_cast<int>(sourceLength);
+        cvt.buf=static_cast<Uint8*>(SDL_malloc(static_cast<std::size_t>(sourceLength)*static_cast<std::size_t>(cvt.len_mult)));
+        if(!cvt.buf){SDL_FreeWAV(sourceBytes);statusMessage="WAV MEMORY ALLOCATION FAILED";return;}
+        std::memcpy(cvt.buf,sourceBytes,sourceLength);SDL_FreeWAV(sourceBytes);
+        if(SDL_ConvertAudio(&cvt)!=0){SDL_free(cvt.buf);statusMessage="WAV CONVERSION FAILED";return;}
+        command.bytes=cvt.buf;command.length=static_cast<Uint32>(cvt.len_cvt);command.sdlOwned=false;
+    }else{SDL_FreeWAV(sourceBytes);statusMessage="UNSUPPORTED WAV FORMAT";return;}
+    if(!audioOutProbe.thread&&!startAudioOutProbe()){if(command.sdlOwned)SDL_FreeWAV(command.bytes);else SDL_free(command.bytes);return;}
     if(audioOutProbe.previewCommands.try_push(command))statusMessage="WAV PREVIEW QUEUED";
-    else statusMessage="AUDIO BUSY - TRY AGAIN";
+    else{if(command.sdlOwned)SDL_FreeWAV(command.bytes);else SDL_free(command.bytes);statusMessage="AUDIO BUSY - TRY AGAIN";}
 }
 void browserActivate() {
     if(browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&browserEntries[static_cast<std::size_t>(browserSelected)].directory)browserOpenSelected();
