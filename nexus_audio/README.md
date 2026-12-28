@@ -35,7 +35,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 - Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, drag selected clips to move them, and drag the right edge to resize. Ctrl-drag a rectangle to select multiple clips; Ctrl+Shift-drag adds to the current selection; Shift-click toggles an individual clip. In Mixer, drag faders for gain, drag the pan strip for balance, click M/S to toggle mute/solo, click OUT to cycle output routing. In Bus/FX banks select S1–S4, toggle the selected send, Shift-click its row to cycle destination, and drag its level bar. Keyboard R cycles output, G toggles the selected send, H cycles its destination, `[` / `]` selects slots and `,` / `.` adjusts level.
 - Space: toggle UI play state (no sound).
-- F5: Playlist; F6: Channel Rack; F7: Piano Roll; F8: Browser; F9: Mixer.
+- F5: Playlist; F6: Channel Rack; F7: Piano Roll; F10: Browser; F9: Mixer.
 - Playlist: Ctrl+N create, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete/Backspace remove, arrows move the selected group, Shift+Left/Right resize the selected group. Piano Roll: click empty cell to draw; drag body to move; drag edge to resize; right-click to delete; Shift-click adds/removes notes; Ctrl-drag selects a marquee; Ctrl+A selects all; Ctrl+D duplicates; Delete removes; arrows move/transpose, Ctrl+Up/Down shifts an octave; Shift+Left/Right resizes; velocity lane supports click/drag. Mouse wheel scrolls pitch, Ctrl+wheel zooms time, Shift+wheel scrolls timeline.
 - DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play; Options+Cross saves, Options+Circle loads and Options+Square selects all Playlist clips or Piano Roll notes. L2+Cross deletes, R2+Cross duplicates, L2+Up shrinks and R2+Up extends the selected group. In Mixer, D-pad selects a strip, L2/R2 adjust gain, L2+Left/Right selects send slot, R2+Left/Right adjusts its level, R2+Square cycles its destination, Square toggles mute and Triangle toggles solo. Controller mapping still needs physical validation. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
 
@@ -60,4 +60,4 @@ The engine remains separate from the PS4 UI prototype: effects and graph process
 
 ### PS4 audio output diagnostic
 
-On a PS4 build, press **F8** to start or stop a quiet 440 Hz AudioOut test tone. This is a hardware-path diagnostic, not DAW playback; Playlist and Piano Roll content are not yet connected to audible rendering. The port is opened only while the probe is active.
+On a PS4 build, press **F10** to start or stop a quiet 440 Hz AudioOut test tone. This is a hardware-path diagnostic, not DAW playback; Playlist and Piano Roll content are not yet connected to audible rendering. The port is opened only while the probe is active.
