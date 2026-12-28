@@ -95,7 +95,7 @@ inline bool read_wav_info(std::FILE* file, WavInfo& out) noexcept {
                 static_cast<std::uint32_t>(channels) * (bits / 8u);
             if (!supportedBits || channels == 0 || channels > 8 || rate == 0 ||
                 blockAlign == 0 || blockAlign != expectedAlign ||
-                byteRate != rate * expectedAlign) break;
+                static_cast<std::uint64_t>(byteRate) != static_cast<std::uint64_t>(rate) * expectedAlign) break;
             out.format = format;
             out.channels = channels;
             out.rate = rate;
