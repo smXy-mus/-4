@@ -36,8 +36,8 @@ public:
         std::array<std::uint8_t,kMaxBytes> bytes{};
         std::size_t p=16;
         for(const auto& c:data.clips) {
-            if(c.active>1 || (c.active && (c.track>=6 || c.kind>1 ||
-                c.start>=16 || c.length==0 || c.length>16-c.start || c.id==0 || c.muted>1))) return false;
+            if(c.active>1 || c.muted>1 || (c.active && (c.track>=6 || c.kind>1 ||
+                c.start>=16 || c.length==0 || c.length>16-c.start || c.id==0))) return false;
             put16(bytes,p,c.start); put16(bytes,p,c.length);
             put8(bytes,p,c.track); put8(bytes,p,c.kind); put8(bytes,p,c.active); put32(bytes,p,c.id); put8(bytes,p,c.muted);
         }
