@@ -82,7 +82,7 @@ The Playlist model supports transactional slicing of all selected clips that cro
 
 ## Playlist mute
 
-Playlist clips carry a mute flag in the editor model. `M` selects the visible Mute tool; clicking a clip toggles that clip. The context menu's Mute action toggles the selected group: if every selected clip is already muted, it unmutes the group, otherwise it mutes the group. Muted clips are labeled `MUTED` as well as rendered with a subdued fill, so the state is not conveyed by color alone. This is currently arrangement metadata only; it does not silence playback because the audio engine is not connected. DualShock 4 currently uses `L2 + Square` for the group action (the physical mapping remains unverified). NXA v4 persists this flag; v1 projects load with mute disabled.
+Playlist clips carry a mute flag in the editor model. `M` selects the visible Mute tool; clicking a clip toggles that clip. The context menu's Mute action toggles the selected group: if every selected clip is already muted, it unmutes the group, otherwise it mutes the group. Muted clips are labeled `MUTED` as well as rendered with a subdued fill, so the state is not conveyed by color alone. This is currently arrangement metadata only; it does not silence playback because the audio engine is not connected. DualShock 4 currently uses `L2 + Square` for the group action (the physical mapping remains unverified). NXA v5 persists this flag; v1 projects load with mute disabled.
 
 
 ## Mixer controls (current native UI prototype)
