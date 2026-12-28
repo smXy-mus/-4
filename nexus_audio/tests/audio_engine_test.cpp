@@ -202,7 +202,7 @@ void test_insert_lowpass_and_compressor() {
     nexus::AudioEngine::TrackControls controls{};
     controls.inserts[0].type=nexus::DspChain::Type::lowpass;
     controls.inserts[0].a=0.5f;
-    assert(engine.set_track_controls(0,controls));
+    assert(delayEngine.set_track_controls(0,controls));
     const std::array<float,3> impulse{{1.0f,0.0f,0.0f}};
     const float* streams[nexus::AudioEngine::kMaxTracks]{};
     streams[0]=impulse.data();
@@ -210,15 +210,15 @@ void test_insert_lowpass_and_compressor() {
     engine.process(streams,left.data(),right.data(),impulse.size());
     assert(near(left[0],0.5f)&&near(left[1],0.25f)&&near(left[2],0.125f));
 
-    engine=nexus::AudioEngine{};
+    nexus::AudioEngine compressorEngine;
     controls={};
     controls.inserts[0].type=nexus::DspChain::Type::compressor;
     controls.inserts[0].a=0.5f;
     controls.inserts[0].b=4.0f;
-    assert(engine.set_track_controls(0,controls));
+    assert(compressorEngine.set_track_controls(0,controls));
     const std::array<float,1> loud{{1.0f}};
     streams[0]=loud.data();
-    engine.process(streams,left.data(),right.data(),1);
+    compressorEngine.process(streams,left.data(),right.data(),1);
     assert(near(left[0],0.625f));
 }
 
@@ -235,7 +235,7 @@ void test_insert_saturation_and_delay() {
     engine.process(streams,&left,&right,1);
     assert(near(left,std::tanh(1.0f)/std::tanh(2.0f)));
 
-    engine=nexus::AudioEngine{};
+    nexus::AudioEngine delayEngine;
     controls={};
     controls.inserts[0].type=nexus::DspChain::Type::delay;
     controls.inserts[0].a=0.5f;
@@ -245,7 +245,7 @@ void test_insert_saturation_and_delay() {
     const std::array<float,3> impulse{{1.0f,0.0f,0.0f}};
     streams[0]=impulse.data();
     std::array<float,3> outLeft{},outRight{};
-    engine.process(streams,outLeft.data(),outRight.data(),3);
+    delayEngine.process(streams,outLeft.data(),outRight.data(),3);
     assert(near(outLeft[0],0.5f)&&near(outLeft[1],0.0f)&&near(outLeft[2],0.5f));
 }
 
