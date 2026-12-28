@@ -22,6 +22,8 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | Bounded editor undo/redo | `FixedHistory<EditorSnapshot, 32>` | Host tests for undo, redo, branch truncation and capacity rollover | Host tests passed on commit `62eeb5a` |
 | DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed on `b4d1114` (run [52222021656](https://github.com/smXy-mus/-4/actions/runs/52222021656)); physical console check pending |
 
+| Playlist multi-select and group edits | `PlaylistModel` + SDL2 marquee input | Host tests for rectangle selection, additive/toggle selection, bounded group move/resize, duplicate and delete | CI verification pending for current branch |
+
 ## Automated test commands
 
 Host engine:
