@@ -22,6 +22,12 @@ struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,me
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
+void commitHistory();
+void copySelection();
+void pasteSelection();
+void fill(int x,int y,int w,int h,Color c);
+void border(int x,int y,int w,int h,Color c);
+void text(int x,int y,const char* str,Color c,int z=2);
 bool contextMenuOpen=false;
 int contextMenuX=0,contextMenuY=0;
 enum ContextAction{CTX_COPY,CTX_PASTE,CTX_DUPLICATE,CTX_DELETE};
