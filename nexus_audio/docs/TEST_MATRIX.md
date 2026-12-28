@@ -35,7 +35,8 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Native SDL2 PS4 UI build | OpenOrbis SDL2 + PS4 Makefile | Clean cross-build, executable format checks and PKG packaging | Passed on source commit `1fc769b92cfbbba36c0eb5e8005df552dcb888b2`, Actions run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | FSELF output | `create-fself` build step | Check `eboot.bin` FSELF magic | Passed in run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | UI-to-audio engine integration | Not implemented | End-to-end editor transport renders audio | Not implemented |
-| Bus/FX graph persistence and audio summing | Not implemented | Save graph and render bus/return signal paths | Not implemented |
+| Bus/FX graph persistence | `ProjectStore` NXA v5 | Save/load typed graph and v4 migration fixture | Host test |
+| Bus/FX realtime audio summing | Not implemented | Render track -> bus -> FX return -> master signal path | Not implemented |
 | PS4 UI insert controls | Not implemented | Edit an insert on console and hear its processing | Not implemented |
 | Audible 48 kHz output | PS4 AudioOut backend | Physical console listen test and return-code capture | Not implemented |
 | AudioOut shutdown/relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
