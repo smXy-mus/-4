@@ -6,6 +6,7 @@
 #include <cstring>
 #include <cmath>
 #include <limits>
+#include "nexus/mixer_model.hpp"
 
 namespace nexus {
 
@@ -26,15 +27,21 @@ struct ProjectData {
     std::array<std::array<std::uint8_t,16>,8> steps{};
     std::uint16_t bpm=128;
     std::uint8_t metronome=0;
-    struct MixerChannelRecord { float gain=1.0f, pan=0.0f; std::uint8_t muted=0, solo=0; };
+    struct SendRecord { std::int16_t destination=-1; float level=0.0f; std::uint8_t active=0; };
+    struct MixerChannelRecord {
+        float gain=1.0f, pan=0.0f;
+        std::uint8_t muted=0, solo=0;
+        std::int16_t output=-1;
+        std::array<SendRecord,4> sends{};
+    };
     std::array<MixerChannelRecord,128> mixer{};
     float masterGain=1.0f;
 };
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=3;
-    static constexpr std::size_t kMaxBytes=8192;
+    static constexpr std::uint16_t kVersion=4;
+    static constexpr std::size_t kMaxBytes=16384;
 
     static bool save(const char* path,const ProjectData& data) noexcept {
         if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
@@ -60,11 +67,26 @@ public:
         put16(bytes,p,data.bpm); put8(bytes,p,data.metronome);
         if(!valid_gain(data.masterGain)) return false;
         put32(bytes,p,float_bits(data.masterGain));
-        for(const auto& channel:data.mixer) {
+        MixerModel routingValidator;
+        for(std::size_t i=0;i<data.mixer.size();++i) {
+            const auto& channel=data.mixer[i];
             if(!valid_gain(channel.gain) || !std::isfinite(channel.pan) || channel.pan < -1.0f || channel.pan > 1.0f ||
                channel.muted>1 || channel.solo>1) return false;
+            if(!routingValidator.set_output(i,channel.output)) return false;
+            for(std::size_t j=0;j<channel.sends.size();++j) {
+                const auto& send=channel.sends[j];
+                if(send.active>1 || !routingValidator.set_send(i,j,send.destination,send.active?send.level:0.0f)) return false;
+                if(!send.active && send.level!=0.0f) return false;
+            }
+        }
+        for(const auto& channel:data.mixer) {
             put32(bytes,p,float_bits(channel.gain)); put32(bytes,p,float_bits(channel.pan));
             put8(bytes,p,channel.muted); put8(bytes,p,channel.solo);
+            put16(bytes,p,static_cast<std::uint16_t>(channel.output));
+            for(const auto& send:channel.sends) {
+                put16(bytes,p,static_cast<std::uint16_t>(send.destination));
+                put32(bytes,p,float_bits(send.level)); put8(bytes,p,send.active);
+            }
         }
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
@@ -102,7 +124,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=2&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=3&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -127,9 +149,27 @@ public:
                 channel.muted=get8(bytes,p); channel.solo=get8(bytes,p);
                 if(!valid_gain(channel.gain)||!std::isfinite(channel.pan)||channel.pan < -1.0f||channel.pan > 1.0f||
                    channel.muted>1||channel.solo>1) return false;
+                if(version>=4) {
+                    channel.output=static_cast<std::int16_t>(take16(bytes,p));
+                    for(auto& send:channel.sends) {
+                        send.destination=static_cast<std::int16_t>(take16(bytes,p));
+                        send.level=bits_float(take32(bytes,p)); send.active=get8(bytes,p);
+                    }
+                }
             }
         }
         if(p!=size)return false;
+        MixerModel routingValidator;
+        for(std::size_t i=0;i<candidate.mixer.size();++i) {
+            const auto& channel=candidate.mixer[i];
+            if(!routingValidator.set_output(i,channel.output)) return false;
+            for(std::size_t j=0;j<channel.sends.size();++j) {
+                const auto& send=channel.sends[j];
+                if(send.active>1 || !std::isfinite(send.level) ||
+                   !routingValidator.set_send(i,j,send.destination,send.active?send.level:0.0f) ||
+                   (!send.active && send.level!=0.0f)) return false;
+            }
+        }
         out=candidate;
         return true;
     }
