@@ -124,3 +124,7 @@ Telemetry must not allocate or print from the real-time thread. Aggregate and di
 ## Mixer graph publication
 
 The engine accepts complete `MixerGraphModel` snapshots through a bounded single-producer/single-consumer queue (two usable snapshots). The snapshot-driven routed renderer adopts queued snapshots at the start of a block into audio-thread-owned storage. Publication copies the graph, so the producer may continue editing its own instance; queue-full is reported to the control side and never blocks rendering. The output stream must use one serialized producer and one consumer, as required by the SPSC contract.
+
+## Preallocated device render pipeline
+
+`AudioOutputPipeline` is the bounded render-to-device stage. It holds references to the engine and the output worker's `RoutedWorkspace`, plus fixed planar L/R and interleaved stereo buffers sized for 256 frames. `render()` runs the snapshot-driven graph renderer and interleaves the block; `data()` and `frames()` expose the completed output. It performs no allocation, lock, wait, file access or device call. Construct it before playback and keep it on the output worker's ownership side. The PS4 backend must still submit the block to AudioOut and manage the worker/port lifecycle.
