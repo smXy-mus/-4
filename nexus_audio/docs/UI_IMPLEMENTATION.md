@@ -59,7 +59,7 @@ The PS4 package is built with the pinned OpenOrbis toolchain and SDL2 port. OELF
 - Mixer signal processing from the UI, actual audio routing/summing, instruments or plugin loading. The separate host AudioEngine has two insert slots per track (low-pass, compressor, saturation and delay), but these effects are not exposed in the PS4 UI or connected to AudioOut. The Mixer does expose editable Bus and FX Return project state, but it is not connected to realtime audio.
 - Piano Roll quantize, scale highlighting and an active snap-grid selector.
 - Playlist zoom/scroll.
-- Advanced mixer gestures (numeric entry, meters and per-send level/destination editor), Browser file operations, plugin windows, floating/dockable panels and full window management.
+- Advanced mixer gestures (numeric entry and meters), Browser file operations, plugin windows, floating/dockable panels and full window management.
 - Physical PS4 launch validation, actual DS4 mapping verification, and end-to-end keyboard/mouse/controller acceptance tests.
 
 A successful cross-build proves that the package was produced and its executable format checks passed. It does not prove that the app launches or that controls work on physical hardware.
@@ -90,10 +90,9 @@ Playlist clips carry a mute flag in the editor model. `M` selects the visible Mu
 - INSERTS bank: 11 visible legacy insert channels plus Master, backed by the 128-channel MixerModel.
 - BUS bank: all 32 typed buses across three pages (11 visible slots per page).
 - FX RETURNS bank: all 16 typed FX returns across two pages.
-- Bus/FX strips expose gain, pan, mute, solo, typed output destination and first send slot. The Master strip is a reference/output destination, not a graph node.
-- Mouse: click bank tabs and page arrows; drag gain and pan; click M/S; click OUT to cycle valid typed destinations; click ADD SEND/SEND to create or remove send slot 1.
-- Keyboard: Up/Down moves focus across the active bank; Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles typed output; G toggles send slot 1.
-- DualShock 4: D-pad moves focus across bank pages; L2/R2 adjust gain; Left/Right adjust pan; Cross cycles output; L2+Square toggles send slot 1; Square toggles mute; Triangle toggles solo. Options+L1/R1 changes bank. Physical controller mapping remains unverified.
-- All Bus/FX controls operate on the same MixerGraphModel used by NXA v5 serialization and participate in the bounded in-memory undo snapshot.
-- The graph rejects invalid typed destinations, self-routes and feedback cycles. Four sends exist in the model and project format; the current UI exposes only slot 1.
+- Bus/FX strips expose gain, pan, mute, solo, typed output destination and four selectable send slots. The Master strip is a reference/output destination, not a graph node.
+- Mouse: click bank tabs/page arrows; drag gain, pan and the selected send level; click M/S; click OUT to cycle valid typed destinations; click the send row to enable/disable the selected slot; click S1–S4 to select a slot; drag its level bar to set 0–100%.
+- Keyboard: Up/Down moves focus; Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles typed output; G toggles the selected send; `[` / `]` selects send slot 1–4; `,` / `.` decreases/increases send level; H cycles the selected send destination.
+- DualShock 4: D-pad moves focus across bank pages; L2/R2 adjust gain; Left/Right adjusts pan; Cross cycles output; L2+Square toggles the selected send; L2+Left/Right selects send slot; R2+Left/Right adjusts send level; Square toggles mute; Triangle toggles solo. Options+L1/R1 changes bank. Physical controller mapping remains unverified.
+- All Bus/FX controls operate on the same MixerGraphModel used by NXA v5 serialization and participate in the bounded in-memory undo snapshot. Four sends are independently stored and editable; graph validation rejects invalid destinations, self-routes and feedback cycles.
 - These controls edit project state only. The current prototype remains AUDIO OFFLINE; typed routing does not yet affect audible output or meters.
