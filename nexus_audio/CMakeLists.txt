@@ -28,9 +28,10 @@ if(NEXUS_AUDIO_BUILD_TESTS)
     target_include_directories(nexus_audio_playlist_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_features(nexus_audio_playlist_test PRIVATE cxx_std_17)
     add_test(NAME nexus_audio_playlist_test COMMAND nexus_audio_playlist_test)
-endif()
 
     add_executable(nexus_audio_piano_roll_test tests/piano_roll_model_test.cpp)
     target_include_directories(nexus_audio_piano_roll_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_features(nexus_audio_piano_roll_test PRIVATE cxx_std_17)
     add_test(NAME nexus_audio_piano_roll_test COMMAND nexus_audio_piano_roll_test)
+endif()
+
