@@ -17,6 +17,7 @@ public:
         std::uint8_t velocity = 100;
         std::uint32_t id = 0;
         bool active = false;
+        bool selected = false;
     };
 
     bool create(std::uint16_t start, std::uint8_t pitch,
@@ -26,6 +27,7 @@ public:
             std::min<unsigned>(start, kTimelineSteps - 1));
         for (std::size_t i = 0; i < notes_.size(); ++i) {
             if (!notes_[i].active) {
+                clear_selection();
                 Note& n = notes_[i];
                 n.start = safe_start;
                 n.length = static_cast<std::uint16_t>(
@@ -34,6 +36,7 @@ public:
                 n.velocity = velocity;
                 n.id = next_id_++;
                 n.active = true;
+                n.selected = true;
                 selected_ = static_cast<int>(i);
                 return true;
             }
@@ -42,80 +45,180 @@ public:
     }
 
     bool select_at(std::uint16_t step, std::uint8_t pitch) noexcept {
+        clear_selection();
         for (std::size_t i = 0; i < notes_.size(); ++i) {
-            const Note& n = notes_[i];
+            Note& n = notes_[i];
             if (n.active && n.pitch == pitch && step >= n.start &&
                 step < static_cast<unsigned>(n.start) + n.length) {
+                n.selected = true;
                 selected_ = static_cast<int>(i);
                 return true;
             }
         }
-        selected_ = -1;
         return false;
+    }
+
+    bool toggle_selection_at(std::uint16_t step, std::uint8_t pitch) noexcept {
+        for (std::size_t i = 0; i < notes_.size(); ++i) {
+            Note& n = notes_[i];
+            if (!n.active || n.pitch != pitch || step < n.start ||
+                step >= static_cast<unsigned>(n.start) + n.length) continue;
+            n.selected = !n.selected;
+            if (n.selected) selected_ = static_cast<int>(i);
+            else if (selected_ == static_cast<int>(i)) choose_primary();
+            return true;
+        }
+        return false;
+    }
+
+    std::size_t select_rectangle(std::uint16_t start_step, std::uint16_t end_step,
+                                 std::uint8_t low_pitch, std::uint8_t high_pitch,
+                                 bool additive = false) noexcept {
+        if (!additive) clear_selection();
+        const int begin = std::clamp(static_cast<int>(start_step), 0,
+                                     static_cast<int>(kTimelineSteps));
+        const int end = std::clamp(static_cast<int>(end_step), begin,
+                                   static_cast<int>(kTimelineSteps));
+        const int low = std::min<int>(low_pitch, high_pitch);
+        const int high = std::max<int>(low_pitch, high_pitch);
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < notes_.size(); ++i) {
+            Note& n = notes_[i];
+            const int note_end = static_cast<int>(n.start) + n.length;
+            if (n.active && n.pitch >= low && n.pitch <= high &&
+                static_cast<int>(n.start) < end && note_end > begin) {
+                n.selected = true;
+                selected_ = static_cast<int>(i);
+                ++count;
+            }
+        }
+        return count;
     }
 
     bool select_start(std::uint16_t step) noexcept {
+        clear_selection();
         for (std::size_t i = 0; i < notes_.size(); ++i) {
-            if (notes_[i].active && notes_[i].start == step) {
+            Note& n = notes_[i];
+            if (n.active && n.start == step) {
+                n.selected = true;
                 selected_ = static_cast<int>(i);
                 return true;
             }
         }
-        selected_ = -1;
         return false;
     }
 
+    void select_all() noexcept {
+        clear_selection();
+        for (std::size_t i = 0; i < notes_.size(); ++i) {
+            if (notes_[i].active) {
+                notes_[i].selected = true;
+                if (selected_ < 0) selected_ = static_cast<int>(i);
+            }
+        }
+    }
+
+    void clear_selection() noexcept {
+        for (Note& n : notes_) n.selected = false;
+        selected_ = -1;
+    }
+
     bool move_selected(int steps, int semitones) noexcept {
-        Note* n = selected();
-        if (!n) return false;
-        const int start = std::clamp(static_cast<int>(n->start) + steps, 0,
-            static_cast<int>(kTimelineSteps) - static_cast<int>(n->length));
-        const int pitch = std::clamp(static_cast<int>(n->pitch) + semitones, 0, 127);
-        n->start = static_cast<std::uint16_t>(start);
-        n->pitch = static_cast<std::uint8_t>(pitch);
+        if (selected_count() == 0) return false;
+        int min_start = static_cast<int>(kTimelineSteps);
+        int max_end = 0;
+        int min_pitch = 127;
+        int max_pitch = 0;
+        for (const Note& n : notes_) if (n.active && n.selected) {
+            min_start = std::min(min_start, static_cast<int>(n.start));
+            max_end = std::max(max_end, static_cast<int>(n.start) + n.length);
+            min_pitch = std::min(min_pitch, static_cast<int>(n.pitch));
+            max_pitch = std::max(max_pitch, static_cast<int>(n.pitch));
+        }
+        const int step_delta = std::clamp(steps, -min_start,
+                                          static_cast<int>(kTimelineSteps) - max_end);
+        const int pitch_delta = std::clamp(semitones, -min_pitch, 127 - max_pitch);
+        for (Note& n : notes_) if (n.active && n.selected) {
+            n.start = static_cast<std::uint16_t>(static_cast<int>(n.start) + step_delta);
+            n.pitch = static_cast<std::uint8_t>(static_cast<int>(n.pitch) + pitch_delta);
+        }
         return true;
     }
 
     bool resize_selected(int steps) noexcept {
-        Note* n = selected();
-        if (!n) return false;
-        const int length = std::clamp(static_cast<int>(n->length) + steps, 1,
-            static_cast<int>(kTimelineSteps) - static_cast<int>(n->start));
-        n->length = static_cast<std::uint16_t>(length);
+        if (selected_count() == 0) return false;
+        int min_delta = -static_cast<int>(kTimelineSteps);
+        int max_delta = static_cast<int>(kTimelineSteps);
+        for (const Note& n : notes_) if (n.active && n.selected) {
+            min_delta = std::max(min_delta, 1 - static_cast<int>(n.length));
+            max_delta = std::min(max_delta,
+                static_cast<int>(kTimelineSteps) - static_cast<int>(n.start) - n.length);
+        }
+        const int delta = std::clamp(steps, min_delta, max_delta);
+        for (Note& n : notes_) if (n.active && n.selected)
+            n.length = static_cast<std::uint16_t>(static_cast<int>(n.length) + delta);
         return true;
     }
 
     bool transpose_selected(int semitones) noexcept {
-        Note* n = selected();
-        if (!n) return false;
-        n->pitch = static_cast<std::uint8_t>(
-            std::clamp(static_cast<int>(n->pitch) + semitones, 0, 127));
+        if (selected_count() == 0) return false;
+        int min_pitch = 127, max_pitch = 0;
+        for (const Note& n : notes_) if (n.active && n.selected) {
+            min_pitch = std::min(min_pitch, static_cast<int>(n.pitch));
+            max_pitch = std::max(max_pitch, static_cast<int>(n.pitch));
+        }
+        const int delta = std::clamp(semitones, -min_pitch, 127 - max_pitch);
+        for (Note& n : notes_) if (n.active && n.selected)
+            n.pitch = static_cast<std::uint8_t>(static_cast<int>(n.pitch) + delta);
         return true;
     }
 
     bool set_velocity_selected(int velocity) noexcept {
-        Note* n = selected();
-        if (!n) return false;
-        n->velocity = static_cast<std::uint8_t>(std::clamp(velocity, 1, 127));
+        if (selected_count() == 0) return false;
+        const auto value = static_cast<std::uint8_t>(std::clamp(velocity, 1, 127));
+        for (Note& n : notes_) if (n.active && n.selected) n.velocity = value;
         return true;
     }
 
     bool erase_selected() noexcept {
-        Note* n = selected();
-        if (!n) return false;
-        n->active = false;
+        if (selected_count() == 0) return false;
+        for (Note& n : notes_) if (n.active && n.selected) {
+            n.active = false;
+            n.selected = false;
+        }
         selected_ = -1;
         return true;
     }
 
     bool duplicate_selected() noexcept {
-        const Note* original = selected();
-        if (!original) return false;
-        const Note copy = *original;
-        const auto next = static_cast<std::uint16_t>(std::min<int>(
-            static_cast<int>(kTimelineSteps) - 1,
-            static_cast<int>(copy.start) + copy.length));
-        return create(next, copy.pitch, copy.length, copy.velocity);
+        std::array<Note, kCapacity> originals{};
+        std::size_t count = 0, free_slots = 0;
+        for (const Note& n : notes_) {
+            if (n.active && n.selected) originals[count++] = n;
+            if (!n.active) ++free_slots;
+        }
+        if (count == 0 || free_slots < count) return false;
+        clear_selection();
+        int last = -1;
+        for (std::size_t c = 0; c < count; ++c) {
+            for (std::size_t i = 0; i < notes_.size(); ++i) {
+                if (notes_[i].active) continue;
+                Note copy = originals[c];
+                copy.start = static_cast<std::uint16_t>(std::min<int>(
+                    static_cast<int>(kTimelineSteps) - 1,
+                    static_cast<int>(copy.start) + copy.length));
+                copy.length = static_cast<std::uint16_t>(std::min<int>(
+                    copy.length, static_cast<int>(kTimelineSteps) - copy.start));
+                copy.id = next_id_++;
+                copy.active = true;
+                copy.selected = true;
+                notes_[i] = copy;
+                last = static_cast<int>(i);
+                break;
+            }
+        }
+        selected_ = last;
+        return true;
     }
 
     const Note* at(std::size_t index) const noexcept {
@@ -129,6 +232,11 @@ public:
     }
     int selected_index() const noexcept { return selected_; }
 
+    std::size_t selected_count() const noexcept {
+        std::size_t count = 0;
+        for (const Note& n : notes_) if (n.active && n.selected) ++count;
+        return count;
+    }
     std::size_t active_count() const noexcept {
         std::size_t count = 0;
         for (const Note& n : notes_) if (n.active) ++count;
@@ -136,6 +244,15 @@ public:
     }
 
 private:
+    void choose_primary() noexcept {
+        selected_ = -1;
+        for (std::size_t i = 0; i < notes_.size(); ++i)
+            if (notes_[i].active && notes_[i].selected) {
+                selected_ = static_cast<int>(i);
+                break;
+            }
+    }
+
     std::array<Note, kCapacity> notes_{};
     int selected_ = -1;
     std::uint32_t next_id_ = 1;
