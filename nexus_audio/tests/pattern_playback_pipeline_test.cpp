@@ -1,0 +1,49 @@
+#include "nexus/pattern_playback_pipeline.hpp"
+
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+
+int main() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    nexus::PatternPlaybackPipeline playback(engine, workspace);
+    nexus::PlaylistModel playlist;
+    nexus::PianoRollModel piano;
+    nexus::TransportClock clock(48000, 120);
+
+    // Default Playlist has a pattern clip at bar 3, track 1.
+    assert(piano.create(0, 69, 1, 120));
+    clock.set_position_ticks(3u * nexus::PatternScheduler::kTicksPerBar - 1);
+    clock.start();
+    assert(playback.render(playlist, piano, clock, 256));
+    assert(playback.frames() == 256);
+    assert(playback.channels() == 2);
+    assert(playback.active_voices() == 1);
+
+    const float* stereo = playback.data();
+    bool audible = false;
+    for (std::size_t i = 0; i < playback.frames() * 2; ++i)
+        if (std::fabs(stereo[i]) > 0.00001f) audible = true;
+    assert(audible);
+
+    // A block without new events keeps the voice sounding until its scheduled
+    // note-off; advancing the clock reaches the note boundary.
+    clock.advance(256);
+    assert(playback.render(playlist, piano, clock, 256));
+    assert(playback.active_voices() == 1);
+
+    // Seeking to the note end emits note-off and the release tail decays.
+    clock.set_position_ticks(3u * nexus::PatternScheduler::kTicksPerBar + 240);
+    assert(playback.render(playlist, piano, clock, 256));
+    assert(playback.last_events().count == 1);
+    assert(playback.last_events().events[0].type ==
+           nexus::PatternScheduler::EventType::note_off);
+
+    // Stopped transport produces silence after instrument reset.
+    playback.reset_instrument();
+    clock.stop();
+    assert(playback.render(playlist, piano, clock, 256));
+    assert(playback.active_voices() == 0);
+    return 0;
+}
