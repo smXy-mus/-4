@@ -79,7 +79,7 @@ void saveProjectTo(const char* targetPath,const char* successText){
     std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> clips{};
     std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> notes{};
     s.playlist.export_state(clips);s.piano.export_state(notes);
-    for(std::size_t i=0;i<clips.size();++i){const auto& c=clips[i];data.clips[i]={c.start,c.length,c.track,c.kind,static_cast<std::uint8_t>(c.active),c.id};}
+    for(std::size_t i=0;i<clips.size();++i){const auto& c=clips[i];data.clips[i]={c.start,c.length,c.track,c.kind,static_cast<std::uint8_t>(c.active),c.id,static_cast<std::uint8_t>(c.muted)};}
     for(std::size_t i=0;i<notes.size();++i){const auto& n=notes[i];data.notes[i]={n.start,n.length,n.pitch,n.velocity,static_cast<std::uint8_t>(n.active),n.id};}
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)data.steps[r][c]=s.channelSteps[r][c]?1:0;
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
@@ -91,7 +91,7 @@ void loadProjectFrom(const char* sourcePath){
     if(!nexus::ProjectStore::load(sourcePath,data)){statusMessage="LOAD FAILED / NO VALID PROJECT";std::printf("NEXUS: %s\\n",statusMessage);return;}
     std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> clips{};
     std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> notes{};
-    for(std::size_t i=0;i<clips.size();++i){const auto& c=data.clips[i];clips[i]={c.start,c.length,c.track,c.kind,c.id,c.active!=0};}
+    for(std::size_t i=0;i<clips.size();++i){const auto& c=data.clips[i];clips[i]={c.start,c.length,c.track,c.kind,c.id,c.active!=0,false,c.muted!=0};}
     for(std::size_t i=0;i<notes.size();++i){const auto& n=data.notes[i];notes[i]={n.start,n.length,n.pitch,n.velocity,n.id,n.active!=0,false};}
     auto playlist=s.playlist;auto piano=s.piano;
     if(!playlist.import_state(clips)||!piano.import_state(notes)){statusMessage="PROJECT DATA INVALID";return;}
