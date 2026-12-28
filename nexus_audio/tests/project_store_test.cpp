@@ -1,9 +1,10 @@
 #include "nexus/project_store.hpp"
 #include "nexus/playlist_model.hpp"
 #include "nexus/piano_roll_model.hpp"
+#include <array>
 #include <cassert>
 #include <cstdio>
-#include <cstring>
+#include <cstdint>
 
 int main() {
     const char* path="nexus_project_store_test.nxa";
@@ -43,6 +44,9 @@ int main() {
     assert(restoredPiano.import_state(noteState));
     assert(restoredPiano.active_count()==1 && restoredPiano.at(0)->pitch==72);
 
+    nexus::ProjectData sentinel{};
+    sentinel.bpm=222;
+
     // Reject a checksum mismatch without changing the caller's output.
     std::FILE* f=std::fopen(path,"r+b");
     assert(f);
@@ -50,16 +54,45 @@ int main() {
     const int original=std::fgetc(f);
     assert(original!=EOF);
     assert(std::fseek(f,20,SEEK_SET)==0);
-    std::fputc(original^0x40,f);
-    std::fclose(f);
-    nexus::ProjectData sentinel{};
-    sentinel.bpm=222;
+    assert(std::fputc(original^0x40,f)!=EOF);
+    assert(std::fclose(f)==0);
     assert(!nexus::ProjectStore::load(path,sentinel));
     assert(sentinel.bpm==222);
 
-    // Reject invalid model values before writing a file.
-    source.bpm=0;
-    assert(!nexus::ProjectStore::save(path,source));
+    // Reject truncated and trailing-byte files.
+    assert(nexus::ProjectStore::save(path,source));
+    std::array<std::uint8_t,15> prefix{};
+    f=std::fopen(path,"rb");
+    assert(f && std::fread(prefix.data(),1,prefix.size(),f)==prefix.size());
+    assert(std::fclose(f)==0);
+    f=std::fopen(path,"wb");
+    assert(f && std::fwrite(prefix.data(),1,prefix.size(),f)==prefix.size());
+    assert(std::fclose(f)==0);
+    assert(!nexus::ProjectStore::load(path,sentinel));
+    assert(sentinel.bpm==222);
+
+    assert(nexus::ProjectStore::save(path,source));
+    f=std::fopen(path,"ab");
+    assert(f && std::fputc(0x5a,f)!=EOF);
+    assert(std::fclose(f)==0);
+    assert(!nexus::ProjectStore::load(path,sentinel));
+    assert(sentinel.bpm==222);
+
+    // Reject malformed active records and invalid step flags before writing.
+    auto invalid=source;
+    invalid.clips[0].track=6;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.notes[0].velocity=0;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.steps[3][7]=2;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.bpm=0;
+    assert(!nexus::ProjectStore::save(path,invalid));
+
     std::remove(path);
+    std::remove("nexus_project_store_test.nxa.tmp");
     return 0;
 }
