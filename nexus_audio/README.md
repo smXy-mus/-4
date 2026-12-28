@@ -45,7 +45,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 - Save As, rotating autosave generations, recovery-choice dialog, media references, project portability and persistent undo history. A single recovery snapshot is written every 60 seconds; Ctrl+Shift+O restores it, and startup falls back to it if the primary project is missing. Undo/redo currently exists only as a 32-snapshot in-memory session history.
 - Piano Roll copy/paste, quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, slice/mute tools and real context menus.
-- Bus/FX graph persistence and actual bus/return audio summing; PS4 UI insert controls, meters and AudioOut integration. The typed graph and host-side insert DSP are currently separate from the app. Host-side insert DSP exists but is not yet exposed in the UI. Editor-side output routing and sends are implemented and persisted, but do not yet route sound; Browser file operations, plugin hosting and floating windows remain unimplemented.
+- Actual bus/return audio summing; PS4 UI controls for typed buses/FX returns and track inserts, meters and AudioOut integration. Typed graph state is persisted in NXA v5 but is not yet exposed in the PS4 UI or connected to audio summing. Host-side insert DSP exists but is not yet exposed in the UI. Editor-side output routing and sends are implemented and persisted, but do not yet route sound; Browser file operations, plugin hosting and floating windows remain unimplemented.
 - Complete DS4 stick navigation/remapping and physical-console validation.
 
 ## Existing engine
