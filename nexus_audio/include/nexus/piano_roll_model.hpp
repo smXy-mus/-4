@@ -58,6 +58,13 @@ public:
         return false;
     }
 
+    bool selected_at(std::uint16_t step, std::uint8_t pitch) const noexcept {
+        for (const Note& n : notes_)
+            if (n.active && n.selected && n.pitch == pitch && step >= n.start &&
+                step < static_cast<unsigned>(n.start) + n.length) return true;
+        return false;
+    }
+
     bool toggle_selection_at(std::uint16_t step, std::uint8_t pitch) noexcept {
         for (std::size_t i = 0; i < notes_.size(); ++i) {
             Note& n = notes_[i];
