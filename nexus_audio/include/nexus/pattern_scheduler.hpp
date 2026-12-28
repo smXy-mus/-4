@@ -53,9 +53,7 @@ public:
         if (!clock.running()) return true;
 
         const std::uint64_t block_start = clock.position_ticks();
-        const std::uint64_t current_phase = clock.phase_numerator();
         const std::uint64_t block_end_sample = frame_count;
-        (void)current_phase;
 
         for (std::size_t clip_index = 0; clip_index < PlaylistModel::kCapacity; ++clip_index) {
             const PlaylistModel::Clip* clip = playlist.at(clip_index);
@@ -76,7 +74,7 @@ public:
                 const std::uint64_t raw_note_end =
                     note_start + static_cast<std::uint64_t>(note->length) * kTicksPerStep;
                 const std::uint64_t note_end = std::min(raw_note_end, clip_end);
-                if (note_end <= block_start) continue;
+                if (note_end < block_start) continue;
 
                 // If playback begins in the middle of a note, restore its
                 // active state at sample zero before scheduling its note-off.
