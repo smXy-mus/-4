@@ -48,7 +48,7 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [x] Add integer-rational sample-accurate transport clock with exact PPQ phase accumulation and host tests.
 - [x] Add bounded sample-offset scheduling from Playlist pattern clips and Piano Roll notes, including note-on/off ordering and block-boundary handling.
 - [x] Connect scheduler events to a fixed-voice wavetable sine instrument and the preallocated typed-mixer output pipeline; host-tested end to end.
-- [ ] Publish immutable UI model snapshots to this pipeline and connect it to the PS4 AudioOut worker.
+- [~] Publish bounded immutable Playlist/Piano Roll/mixer-graph snapshots from the PS4 UI to the AudioOut worker; the worker now renders scheduled pattern notes through PatternPlaybackPipeline when transport is running. Cross-build and physical audio verification pending.
 - [ ] Add stereo source support.
 - [ ] Integrate the engine with the PS4 AudioOut backend after hardware probe acceptance.
 
