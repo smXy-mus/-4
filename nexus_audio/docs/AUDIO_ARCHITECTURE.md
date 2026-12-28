@@ -56,7 +56,7 @@ This is only a format adapter. It does not open an AudioOut port, submit buffers
 
 `PatternPlaybackPipeline` now connects the stages in software: Playlist/Piano Roll models -> `PatternScheduler` -> `PolySynth` -> existing `AudioOutputPipeline` -> typed mixer graph and interleaved stereo buffer. Its host integration test verifies a scheduled note becomes nonzero stereo output. The pipeline compares each incoming transport state with the expected state after the previous block. Contiguous blocks do not retrigger sustained notes; a seek, tempo/sample-rate change, stop or restart clears stale voices and restores notes active at the new position. The caller must advance the transport by the rendered frame count between contiguous calls, provide stable model snapshots for the duration of a render, and preallocate the routed mixer workspace before playback.
 
-This closes the host-side pattern-to-mixer path, but it is not yet a complete PS4 playback feature. The PS4 UI does not yet publish model snapshots to this pipeline, the PS4 AudioOut worker still runs its separate diagnostic tone, and the built-in sine voice is only a basic test instrument—not a sampler, subtractive synth, plugin host, or final sound engine. Physical-console audio remains unverified.
+The PS4 UI now publishes bounded immutable Playlist, Piano Roll and mixer-graph snapshots to the AudioOut worker. When the transport is running, that worker advances a 48 kHz integer transport clock, schedules pattern notes, renders the fixed-voice sine instrument through the typed mixer graph, and submits the interleaved stereo block to AudioOut. F10 opens/closes the worker; Space or the transport control starts/stops pattern playback. Large render workspace and synth buffers are allocated once at worker startup, outside the real-time loop. This is the first native PS4 pattern playback integration, but the sine voice remains a basic test instrument—not a sampler, subtractive synth or plugin host. Cross-build evidence and physical-console audible output are tracked separately; hardware playback remains unverified.
 
 ## Pattern event scheduling
 
@@ -64,7 +64,7 @@ This closes the host-side pattern-to-mixer path, but it is not yet a complete PS
 
 The scheduler uses `TransportClock::samples_until_tick()` to map musical tick boundaries to the first sample at or after the boundary, retaining the clock's fractional phase. Events are ordered by sample offset, with note-offs before note-ons at the same sample to support legato retriggers. Notes already in progress when playback starts are restored at offset zero. Events exactly at the end of a block are deferred and emitted at offset zero in the next block; this boundary behavior is covered by host tests.
 
-The scheduler has a fixed 2,048-event buffer and rejects invalid block sizes or overflow rather than allocating. It does not render oscillators, own voices, decode samples, or submit audio. The PS4 UI/AudioOut worker is not connected to it yet; this is the event-generation layer, not audible Playlist playback.
+The scheduler has a fixed 2,048-event buffer and rejects invalid block sizes or overflow rather than allocating. It does not decode samples. The PS4 AudioOut worker now owns the scheduler through PatternPlaybackPipeline and submits rendered blocks; actual sound output still requires physical-console verification.
 
 ## Master output metering (host engine)
 
@@ -140,9 +140,9 @@ Telemetry must not allocate or print from the real-time thread. Aggregate and di
 ## Current limitations
 
 - The mixer currently accepts mono source pointers and creates stereo output. Stereo clips, channel mapping and resampling are future work.
-- No audio device backend exists yet.
+- The native PS4 AudioOut worker exists and now submits pattern-rendered blocks; its audible behavior and long-run stability remain unverified on hardware.
 - The SPSC command queue requires exactly one producer; UI events must be serialized before posting.
-- The typed bus/FX-return graph renderer exists and is host-tested, but is not connected to the PS4 UI or AudioOut. Automation, clip scheduling and plugin hosting remain future work. The two-slot track insert DSP and graph renderer are host-engine-only.
+- The typed bus/FX-return graph renderer and pattern pipeline are now connected to PS4 AudioOut. The two-slot track insert DSP remains host-engine-only; automation and plugin hosting remain future work.
 - No limiter is implemented; summing can exceed full scale. Clipping prevention is a later explicit stage, not hidden inside the mixer.
 
 ## Mixer graph publication
