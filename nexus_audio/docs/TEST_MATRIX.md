@@ -21,7 +21,10 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Queued insert update | SPSC track-control command | Effect config applied at next render block | Host test |
 | Typed track/bus/FX routing | `MixerGraphModel` | Build mixed-node routes and inspect destinations | Host test |
 | Mixed-node feedback rejection | `MixerGraphModel` | Reject cycles spanning tracks, buses and FX returns | Host test |
-| Bus and FX-return controls | `MixerGraphModel` | Range validation and control round-trip | Host test |
+| Bus and FX-return controls | `MixerGraphModel` / `ProjectStore` | Range validation and NXA v5 round-trip | Host test |
+| NXA v5 typed graph persistence | `ProjectStore` | Save/load mixed track-bus-FX routes and channel controls | Host test |
+| NXA v4 to v5 migration | `ProjectStore` | Load v4 fixture with typed graph defaults | Host test |
+| Invalid persisted typed graph | `ProjectStore` | Reject invalid types, mixed-node cycles, NaN send levels and invalid bus controls | Host test |
 | Playlist clip editing | `PlaylistModel` | Create, select, move, resize, duplicate, delete and bounds | Host test |
 | Playlist multi-selection | `PlaylistModel` | Rectangle/additive/toggle selection and bounded group edits | Host test |
 | Piano Roll note editing | `PianoRollModel` | Create, select, move, resize, transpose, velocity, duplicate, delete and bounds | Host test |
