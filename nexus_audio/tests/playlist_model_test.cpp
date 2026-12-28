@@ -42,8 +42,8 @@ int main() {
     assert(multi.selected_count() == 0);
     assert(multi.toggle_selection_at(6, 2));
     assert(multi.selected_count() == 1);
-    assert(multi.select_rectangle(0, 1, 0, 0, true) == 0);
-    assert(multi.selected_count() == 1);
+    assert(multi.select_rectangle(0, 1, 0, 0, true) == 1);
+    assert(multi.selected_count() == 2);
 
     nexus::PlaylistModel bounds;
     bounds.select_all();
