@@ -22,7 +22,7 @@ PlaylistTool playlistTool=TOOL_SELECT;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;int mixerBank=0;bool draggingMixerGain=false,draggingMixerPan=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;int mixerBank=0,mixerBankPage=0;bool draggingMixerGain=false,draggingMixerPan=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -72,15 +72,15 @@ struct EditorSnapshot {
     nexus::PianoRollModel piano;
     nexus::MixerModel mixer;
     nexus::MixerGraphModel graph;
-    int mixerBank=0;
+    int mixerBank=0,mixerBankPage=0;
     decltype(s.channelSteps) channelSteps{};
     int bpm=128;
     bool metro=false;
 };
 nexus::FixedHistory<EditorSnapshot,32> history;
 const char* projectPath="/data/nexus_audio/current.nxa";
-EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.channelSteps,s.bpm,s.metro};}
-void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;}
+EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.mixerBankPage,s.channelSteps,s.bpm,s.metro};}
+void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.mixerBankPage=v.mixerBankPage;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;}
 void commitHistory(){history.push(captureEditor());}
 void undoEdit(){EditorSnapshot v{};if(history.undo(v))restoreEditor(v);}
 void redoEdit(){EditorSnapshot v{};if(history.redo(v))restoreEditor(v);}
@@ -342,6 +342,7 @@ void mixer(){
     button(45,188,150,24,"INSERTS",s.mixerBank==0);
     button(202,188,150,24,"BUS",s.mixerBank==1);
     button(359,188,150,24,"FX RETURNS",s.mixerBank==2);
+    if(s.mixerBank>0){button(525,188,38,24,"<",s.mixerBankPage>0);button(568,188,38,24,">",s.mixerBankPage<(s.mixerBank==1?2:1));}
     if(s.mixerBank==0){
         for(int i=0;i<12;++i){
             const int x=42+i*151;const bool master=i==11;
@@ -372,7 +373,7 @@ void mixer(){
             const int x=42+i*151;const bool master=i==11;
             fill(x,215,132,730,Color{34,38,46,255});border(x,215,132,730,GRID);
             if(master){text(x+10,232,"MASTER",GREEN,1);text(x+25,610,"MASTER OUT",DIM,1);button(x+20,790,90,38,"MASTER",true);continue;}
-            const int index=(s.focus/visible)*visible+i;
+            const int index=s.mixerBankPage*visible+i;
             const int actual=std::min(index,total-1);
             char n[20];std::snprintf(n,sizeof(n),s.mixerBank==1?"BUS %02d":"FX %02d",actual+1);
             text(x+10,232,n,(i==s.focus)?BLUE:FG,1);
@@ -396,7 +397,7 @@ void mixer(){
             button(x+8,642,116,28,outputLabel,false);button(x+8,676,116,28,sendLabel,route.sends[0].active);
             button(x+20,790,42,38,"M",c.muted);button(x+68,790,42,38,"S",c.solo);
         }
-        char pageLabel[80];std::snprintf(pageLabel,sizeof(pageLabel),s.mixerBank==1?"BUS BANK 1 / 3  |  32 TOTAL":"FX RETURN BANK 1 / 2  |  16 TOTAL");
+        char pageLabel[80];std::snprintf(pageLabel,sizeof(pageLabel),s.mixerBank==1?"BUS BANK %d / 3  |  32 TOTAL":"FX RETURN BANK %d / 2  |  16 TOTAL",s.mixerBankPage+1);
         text(45,886,pageLabel,DIM,1);
     }
     text(45,910,"DRAG GAIN / PAN  |  OUT CYCLES TYPED ROUTES  |  SEND TOGGLES SLOT 1  |  EDITOR STATE ONLY - AUDIO OFFLINE",DIM,1);
@@ -404,9 +405,37 @@ void mixer(){
 void browser(){panel(20,145,1880,900,"BROWSER PROJECT CONTENT");const char*n[]={"CURRENT PROJECT","AUDIO FILES","SAMPLES","PATTERNS","PRESETS","PLUGINS","AUTOMATION","RECENT FILES"};for(int i=0;i<8;++i){int y=210+i*82;fill(45,y,420,64,i==s.focus?Color{43,64,86,255}:CELL);border(45,y,420,64,i==s.focus?BLUE:GRID);text(68,y+22,n[i],i==s.focus?FG:DIM);}fill(500,210,1350,700,Color{23,26,32,255});border(500,210,1350,700,GRID);text(540,250,"PROJECT MEDIA WILL APPEAR HERE",DIM,3);}
 void render(){fill(0,0,W,H,BG);transport();tabs();switch(s.page){case PLAYLIST:playlist();break;case RACK:rack();break;case PIANO:piano();break;case MIXER:mixer();break;case BROWSER:browser();break;}drawContextMenu();fill(0,1048,W,32,Color{14,16,20,255});text(22,1056,"NEXUS AUDIO  UI PROTOTYPE  AUDIO DISABLED",DIM,1);text(1110,1056,"M MUTE | C SLICE | CTRL+S SAVE | CTRL+O OPEN | CTRL+Z UNDO | CTRL+Y REDO",DIM,1);text(22,1028,statusMessage,BLUE,1);}
 void activate(){if(s.page==RACK)s.channelSteps[std::clamp(s.focus,0,7)][s.step%16]=!s.channelSteps[std::clamp(s.focus,0,7)][s.step%16];else if(s.page==PIANO){const auto pitch=static_cast<std::uint8_t>(s.pianoTopPitch-std::clamp(s.focus,0,11));if(s.piano.select_at(static_cast<std::uint16_t>(s.step),pitch))s.piano.erase_selected();else s.piano.create(static_cast<std::uint16_t>(s.step),pitch,2,100);}else if(s.page==PLAYLIST){if(!s.playlist.selected())s.playlist.create(0,static_cast<std::uint8_t>(std::clamp(s.focus,0,5)),2,0);else s.playlist.duplicate_selected();}else if(s.page==MIXER)s.focus=(s.focus+1)%12;else if(s.page==BROWSER)s.focus=(s.focus+1)%8;}
-void click(int x,int y){if(contextMenuOpen){if(x>=contextMenuX&&x<contextMenuX+230&&y>=contextMenuY&&y<contextMenuY+contextMenuItemCount()*44){const int item=(y-contextMenuY)/44;if(item>=0&&item<contextMenuItemCount())runContextAction(static_cast<ContextAction>(item));}else contextMenuOpen=false;return;}if(x>=650&&x<724&&y>=12&&y<60){s.playing=!s.playing;return;}if(x>=732&&x<806&&y>=12&&y<60){s.playing=false;return;}if(x>=920&&x<1014){s.bpm=std::max(40,s.bpm-1);return;}if(x>=1126&&x<1208){s.bpm=std::min(300,s.bpm+1);return;}if(x>=1544&&x<1640){s.metro=!s.metro;return;}if(s.page==MIXER&&y>=215&&y<945&&x>=42&&x<42+12*151){
-    const int strip=std::clamp((x-42)/151,0,11);s.focus=strip;s.mixerDragStrip=strip;
+void click(int x,int y){if(contextMenuOpen){if(x>=contextMenuX&&x<contextMenuX+230&&y>=contextMenuY&&y<contextMenuY+contextMenuItemCount()*44){const int item=(y-contextMenuY)/44;if(item>=0&&item<contextMenuItemCount())runContextAction(static_cast<ContextAction>(item));}else contextMenuOpen=false;return;}if(x>=650&&x<724&&y>=12&&y<60){s.playing=!s.playing;return;}if(x>=732&&x<806&&y>=12&&y<60){s.playing=false;return;}if(x>=920&&x<1014){s.bpm=std::max(40,s.bpm-1);return;}if(x>=1126&&x<1208){s.bpm=std::min(300,s.bpm+1);return;}if(x>=1544&&x<1640){s.metro=!s.metro;return;}if(s.page==MIXER&&y>=188&&y<213){
+    if(x>=45&&x<195){s.mixerBank=0;s.mixerBankPage=0;s.focus=0;return;}
+    if(x>=202&&x<352){s.mixerBank=1;s.mixerBankPage=0;s.focus=0;return;}
+    if(x>=359&&x<509){s.mixerBank=2;s.mixerBankPage=0;s.focus=0;return;}
+    if(x>=525&&x<563&&s.mixerBank>0){s.mixerBankPage=std::max(0,s.mixerBankPage-1);s.focus=s.mixerBankPage*11;return;}
+    if(x>=568&&x<606&&s.mixerBank>0){s.mixerBankPage=std::min(s.mixerBank==1?2:1,s.mixerBankPage+1);s.focus=s.mixerBankPage*11;return;}
+    return;
+}
+if(s.page==MIXER&&y>=215&&y<945&&x>=42&&x<42+12*151){
+    const int strip=std::clamp((x-42)/151,0,11);
+    const int index=s.mixerBank==0?strip:s.mixerBankPage*11+strip;
+    s.focus=index;s.mixerDragStrip=strip;
     const int sx=42+strip*151;
+    if(s.mixerBank>0&&strip<11){
+        if(y>=642&&y<672){cycleGraphOutput(1);return;}
+        if(y>=676&&y<708){toggleGraphSend();return;}
+        if(y>=780&&y<840){
+            auto c=selectedGraphControls(index);
+            if(x<sx+64)c.muted=!c.muted;else c.solo=!c.solo;
+            setSelectedGraphControls(index,c);commitHistory();return;
+        }
+        if(y>=580&&y<630){
+            auto c=selectedGraphControls(index);c.pan=std::clamp((x-(sx+18))/96.0f*2.0f-1.0f,-1.0f,1.0f);
+            setSelectedGraphControls(index,c);s.draggingMixerPan=true;return;
+        }
+        if(y>=280&&y<=550){
+            auto c=selectedGraphControls(index);c.gain=std::clamp((540.0f-y)/130.0f,0.0f,2.0f);
+            setSelectedGraphControls(index,c);s.draggingMixerGain=true;return;
+        }
+        return;
+    }
     if(y>=642&&y<672&&strip<11){cycleMixerOutput(1);return;}
     if(y>=676&&y<708&&strip<11){toggleMixerSend();return;}
     if(y>=780&&y<840&&strip<11){
