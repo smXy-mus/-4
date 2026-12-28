@@ -55,7 +55,7 @@ struct PlaybackSnapshot {
 };
 static_assert(std::is_trivially_copyable<PlaybackSnapshot>::value,
               "Audio snapshots must be trivially copyable");
-struct AudioFileCommand { Uint8* bytes=nullptr; Uint32 length=0; bool sdlOwned=false; };
+struct AudioFileCommand { Uint8* bytes=nullptr; Uint32 length=0; bool sdlOwned=false; bool stop=false; };
 struct AudioOutProbeState {
     nexus::SpscQueue<PlaybackSnapshot, 3> snapshots{};
     nexus::SpscQueue<AudioFileCommand, 4> previewCommands{};
@@ -103,6 +103,7 @@ int audioOutProbeThread(void* opaque) {
         while (state->previewCommands.try_pop(previewCommand)) {
             if (previewBytes) { if (previewOwnedBySDL) SDL_FreeWAV(previewBytes); else SDL_free(previewBytes); }
             previewBytes = nullptr; previewLength = 0; previewOffset = 0; previewOwnedBySDL = false;
+            if(previewCommand.stop)continue;
             previewBytes = previewCommand.bytes;
             previewLength = previewCommand.length;
             previewOwnedBySDL = previewCommand.sdlOwned;
@@ -700,6 +701,12 @@ void browserActivate() {
     if(browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&browserEntries[static_cast<std::size_t>(browserSelected)].directory)browserOpenSelected();
     else browserOpenSelected();
 }
+void browserStopPreview() {
+    if(!audioOutProbe.thread)return;
+    AudioFileCommand command{};command.stop=true;
+    if(audioOutProbe.previewCommands.try_push(command))statusMessage="SAMPLE PREVIEW STOPPED";
+    else statusMessage="AUDIO BUSY - TRY AGAIN";
+}
 void browserMoveSelection(int delta) {
     if(browserEntryCount==0){browserSelected=0;return;}
     browserSelected=std::clamp(browserSelected+delta,0,static_cast<int>(browserEntryCount)-1);
@@ -733,7 +740,7 @@ void browserClick(int x,int y) {
         browserLastClick=now;browserLastClickIndex=index;
         return;
     }
-    if(x>=1400&&x<1870&&y>=820&&y<900)browserOpenSelected();
+    if(x>=1425&&x<1615&&y>=820&&y<900)browserOpenSelected();\n    if(x>=1630&&x<1820&&y>=820&&y<900)browserStopPreview();
     if(x>=1425&&x<1675&&y>=730&&y<800)browserImportSelected();
 }
 
@@ -757,6 +764,7 @@ void browser(){
     else text(1425,330,"SELECT A WAV FILE",DIM,2);
     button(1425,730,250,62,"ADD TO PROJECT LIBRARY",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
     button(1425,820,190,54,"PLAY PREVIEW",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
+    button(1630,820,190,54,"STOP PREVIEW",audioOutProbe.thread!=nullptr);
     text(45,936,"SUPPORTED: WAV  |  DOUBLE CLICK FOLDER TO OPEN  |  DOUBLE CLICK WAV TO PREVIEW",DIM,1);
     text(45,970,"KEYS: UP/DOWN SELECT  ENTER OPEN/PREVIEW  BACKSPACE UP ONE FOLDER  SPACE PREVIEW",DIM,1);
 }
