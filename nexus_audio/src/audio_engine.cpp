@@ -315,7 +315,7 @@ void AudioEngine::process_routed(const float* const* inputs,
                 gain = controls.gain; pan = controls.pan; muted = controls.muted;
             }
             if (any_graph_solo &&
-                (!solo_ancestors[source] || !solo_descendants[source])) muted = true;
+                (!solo_ancestors[source] && !solo_descendants[source])) muted = true;
 
             const float left_gain = gain * (pan > 0.0f ? 1.0f - pan : 1.0f);
             const float right_gain = gain * (pan < 0.0f ? 1.0f + pan : 1.0f);
