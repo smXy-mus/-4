@@ -44,7 +44,29 @@ int main() {
     assert(!mixer.set_master_gain(2.1f));
     assert(!mixer.set_master_gain(std::numeric_limits<float>::infinity()));
 
+    // Main outputs and sends share a bounded acyclic routing graph.
+    assert(mixer.set_output(0, 10));
+    assert(mixer.set_output(10, nexus::MixerModel::kMasterOutput));
+    assert(!mixer.set_output(10, 0)); // Would create 0 -> 10 -> 0.
+    assert(mixer.set_send(0, 0, 11, 0.35f));
+    assert(mixer.set_send(11, 0, 12, 0.5f));
+    assert(!mixer.set_send(12, 0, 0, 0.2f)); // Send feedback cycle.
+    assert(!mixer.set_send(1, 0, 1, 0.5f)); // Self-send.
+    assert(!mixer.set_send(1, 0, 3, 1.1f));
+    assert(!mixer.set_send(1, 4, 3, 0.5f));
+    nexus::MixerModel::Routing route{};
+    assert(mixer.get_routing(0, route));
+    assert(route.output == 10 && route.sends[0].active);
+    assert(route.sends[0].destination == 11 && std::fabs(route.sends[0].level - 0.35f) < 0.0001f);
+    assert(mixer.clear_send(0, 0));
+    assert(mixer.get_routing(0, route) && !route.sends[0].active);
+    assert(!mixer.get_routing(128, route));
+
     mixer.reset();
+    nexus::MixerModel::Routing defaultRoute{};
+    assert(mixer.get_routing(0, defaultRoute));
+    assert(defaultRoute.output == nexus::MixerModel::kMasterOutput);
+    assert(!defaultRoute.sends[0].active);
     assert(mixer.master_gain() == 1.0f);
     assert(mixer.audible(7));
     assert(mixer.channel(7).gain == 1.0f && mixer.channel(7).pan == 0.0f);
