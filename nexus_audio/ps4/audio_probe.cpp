@@ -33,7 +33,7 @@ int contextMenuX=0,contextMenuY=0;
 enum ContextAction{CTX_COPY,CTX_PASTE,CTX_DUPLICATE,CTX_DELETE};
 void openContextMenu(int x,int y){contextMenuOpen=true;contextMenuX=std::clamp(x,0,W-230);contextMenuY=std::clamp(y,74,H-190);}
 void runContextAction(ContextAction action){
-    if(action==CTX_COPY){copySelection();return;}
+    if(action==CTX_COPY){copySelection();contextMenuOpen=false;return;}
     if(action==CTX_PASTE){pasteSelection();contextMenuOpen=false;return;}
     bool changed=false;
     if(s.page==PLAYLIST){
