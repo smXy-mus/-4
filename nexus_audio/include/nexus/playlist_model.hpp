@@ -14,14 +14,16 @@ public:
         std::uint8_t track = 0;
         std::uint8_t kind = 0;
         std::uint32_t id = 0;
-        bool active = false;\n        bool selected = false;
+        bool active = false;
+        bool selected = false;
     };
 
     PlaylistModel() noexcept {
         create(0, 0, 2, 0);
         create(3, 1, 2, 1);
         create(6, 2, 2, 0);
-        selected_ = 0;\n        clips_[0].selected = true;
+        selected_ = 0;
+        clips_[0].selected = true;
     }
 
     bool create(std::uint16_t start, std::uint8_t track,
