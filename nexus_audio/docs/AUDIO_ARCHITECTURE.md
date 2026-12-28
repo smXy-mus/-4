@@ -50,6 +50,14 @@ This is host-engine functionality only. The PS4 UI still edits/persists graph st
 
 This is only a format adapter. It does not open an AudioOut port, submit buffers, schedule an output thread or prove the SDK's expected layout on hardware. The adapter must be checked against the pinned SDK and physical PS4 before being used for audible playback.
 
+## Pattern-to-mixer software playback path
+
+`PolySynth` consumes the scheduler's ordered events and renders a built-in sine instrument into 128 fixed mono track buffers. It has 64 fixed voices, a 2,048-sample interpolated wavetable, precomputed pitch increments, velocity scaling, a 5 ms linear attack, 0.72 sustain level, 80 ms release, and deterministic oldest-voice stealing when polyphony is exhausted. Note-off matching uses track, clip ID and note ID, so overlapping notes of the same pitch remain independent. The render path performs no allocation and no trigonometric/pitch-table setup; oscillator table and pitch increments are prepared at construction.
+
+`PatternPlaybackPipeline` now connects the stages in software: Playlist/Piano Roll models -> `PatternScheduler` -> `PolySynth` -> existing `AudioOutputPipeline` -> typed mixer graph and interleaved stereo buffer. Its host integration test verifies a scheduled note becomes nonzero stereo output. The caller must provide stable model snapshots for the duration of a render and preallocate the routed mixer workspace before playback.
+
+This closes the host-side pattern-to-mixer path, but it is not yet a complete PS4 playback feature. The PS4 UI does not yet publish model snapshots to this pipeline, the PS4 AudioOut worker still runs its separate diagnostic tone, and the built-in sine voice is only a basic test instrument—not a sampler, subtractive synth, plugin host, or final sound engine. Physical-console audio remains unverified.
+
 ## Pattern event scheduling
 
 `PatternScheduler` converts active, unmuted Playlist pattern clips (clip kind 1) and Piano Roll notes into a fixed-capacity array of note-on/note-off events. Pattern positions are relative to the clip start; one Piano Roll step is a sixteenth note (240 ticks at 960 PPQ), and Playlist clip boundaries truncate notes. Events carry a sample offset within the requested render block, track, pitch, velocity, clip ID and note ID.
