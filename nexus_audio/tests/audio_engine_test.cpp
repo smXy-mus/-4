@@ -335,6 +335,31 @@ void test_routed_track_through_bus() {
     assert(near(right[1], -0.1f));
 }
 
+void test_routed_bus_solo_keeps_its_source_and_silences_unrelated_tracks() {
+    nexus::AudioEngine engine;
+    nexus::MixerGraphModel graph;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    const auto track0 = nexus::MixerGraphModel::NodeRef::track(0);
+    const auto track1 = nexus::MixerGraphModel::NodeRef::track(1);
+    const auto bus0 = nexus::MixerGraphModel::NodeRef::bus(0);
+    assert(graph.set_output(track0, bus0));
+    assert(graph.set_output(track1, nexus::MixerGraphModel::NodeRef::master()));
+    assert(graph.set_output(bus0, nexus::MixerGraphModel::NodeRef::master()));
+    nexus::MixerGraphModel::ChannelControls busControls{};
+    busControls.solo = true;
+    assert(graph.set_bus_controls(0, busControls));
+
+    const std::array<float, 2> a{{0.2f, 0.2f}};
+    const std::array<float, 2> b{{0.3f, 0.3f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = a.data();
+    streams[1] = b.data();
+    std::array<float, 2> left{}, right{};
+    engine.process_routed(streams, graph, left.data(), right.data(), 2, workspace);
+    assert(near(left[0], 0.2f));
+    assert(near(right[0], 0.2f));
+}
+
 void test_routed_parallel_send_and_fourth_slot() {
     nexus::AudioEngine engine;
     nexus::MixerGraphModel graph;
@@ -460,6 +485,7 @@ int main() {
     test_delay_state_crosses_render_chunks();
     test_dsp_render_has_no_heap_allocations_and_sanitizes_input();
     test_routed_track_through_bus();
+    test_routed_bus_solo_keeps_its_source_and_silences_unrelated_tracks();
     test_routed_parallel_send_and_fourth_slot();
     test_routed_graph_chunks_and_no_allocations();
     test_routed_master_gain_across_chunk_boundary();
