@@ -36,6 +36,12 @@ The graph and bus/FX channel controls are persisted by NXA v5, including a teste
 
 This is host-engine functionality only. The PS4 UI still edits/persists graph state but does not yet call `process_routed()`; no PS4 AudioOut output is active. Bus/FX mute, gain and pan affect this renderer. Graph-aware solo retains the upstream contributors and downstream route around soloed Track/Bus/FX nodes; host tests cover soloing a Bus while silencing unrelated tracks. Solo reachability uses bounded queue-based graph walks; upstream-only nodes forward signal only along edges leading to the solo target, preventing unrelated parallel routes from leaking into the Master. Host tests cover both Bus solo and FX Return solo with a competing source route.
 
+## AudioOut buffer conversion groundwork
+
+`AudioOutputAdapter::interleave_float_stereo()` converts the engine's planar L/R output into interleaved float stereo in a caller-owned buffer. It is bounded to the initial 256-frame AudioOut grain, sanitizes non-finite samples to silence, validates pointers and frame count, and performs no allocation. Host tests verify channel order, invalid-input handling and non-finite sanitization.
+
+This is only a format adapter. It does not open an AudioOut port, submit buffers, schedule an output thread or prove the SDK's expected layout on hardware. The adapter must be checked against the pinned SDK and physical PS4 before being used for audible playback.
+
 ## Master output metering (host engine)
 
 Both direct and routed renderers publish a lock-free latest-block Master meter snapshot:
