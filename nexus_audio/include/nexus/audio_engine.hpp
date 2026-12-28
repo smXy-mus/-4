@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nexus/spsc_queue.hpp"
+#include "nexus/dsp_chain.hpp"
 
 #include <array>
 #include <cstddef>
@@ -11,6 +12,7 @@ namespace nexus {
 class AudioEngine final {
 public:
     static constexpr std::size_t kMaxTracks = 128;
+    static constexpr std::size_t kMaxProcessFrames = 1024;
 
     struct TrackControls {
         float gain = 1.0f;
@@ -19,6 +21,7 @@ public:
         float pan = 0.0f;
         bool muted = false;
         bool solo = false;
+        DspChain::Configuration inserts{};
     };
 
     AudioEngine() noexcept = default;
@@ -59,8 +62,10 @@ private:
     static float sanitize_gain(float value) noexcept;
     static float sanitize_pan(float value) noexcept;
     void apply_pending_commands() noexcept;
+    void apply_track_controls(std::size_t track, const TrackControls& controls) noexcept;
 
     std::array<TrackControls, kMaxTracks> tracks_{};
+    std::array<DspChain, kMaxTracks> dsp_{};
     float master_gain_ = 1.0f;
     SpscQueue<Command, 256> commands_{};
 };
