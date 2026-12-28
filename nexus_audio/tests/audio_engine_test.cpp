@@ -249,6 +249,25 @@ void test_insert_saturation_and_delay() {
     assert(near(outLeft[0],0.5f)&&near(outLeft[1],0.0f)&&near(outLeft[2],0.5f));
 }
 
+void test_delay_state_crosses_render_chunks() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls{};
+    controls.inserts[0].type=nexus::DspChain::Type::delay;
+    controls.inserts[0].a=1.0f;
+    controls.inserts[0].b=0.0f;
+    controls.inserts[0].delay_samples=1024;
+    assert(engine.set_track_controls(0,controls));
+    std::array<float,1025> input{};
+    std::array<float,1025> left{},right{};
+    input[0]=1.0f;
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0]=input.data();
+    engine.process(streams,left.data(),right.data(),input.size());
+    assert(near(left[0],0.0f));
+    assert(near(left[1023],0.0f));
+    assert(near(left[1024],1.0f));
+}
+
 void test_insert_validation_and_queued_update() {
     nexus::AudioEngine engine;
     nexus::AudioEngine::TrackControls controls{};
@@ -319,6 +338,7 @@ int main() {
     test_insert_lowpass_and_compressor();
     test_insert_saturation_and_delay();
     test_insert_validation_and_queued_update();
+    test_delay_state_crosses_render_chunks();
     test_spsc_queue_capacity_and_wrap();
     test_all_128_tracks_and_no_render_allocations();
     return 0;
