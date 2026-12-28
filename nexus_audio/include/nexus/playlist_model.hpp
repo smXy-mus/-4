@@ -56,6 +56,14 @@ public:
         return false;
     }
 
+    bool selected_at(std::uint16_t bar, std::uint8_t track) const noexcept {
+        for (const Clip& clip : clips_)
+            if (clip.active && clip.selected && clip.track == track &&
+                bar >= clip.start && bar < static_cast<unsigned>(clip.start) + clip.length)
+                return true;
+        return false;
+    }
+
     bool toggle_selection_at(std::uint16_t bar, std::uint8_t track) noexcept {
         for (std::size_t i = 0; i < clips_.size(); ++i) {
             Clip& c = clips_[i];
