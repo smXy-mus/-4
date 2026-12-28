@@ -20,7 +20,7 @@ The Browser is now a real filesystem view, not a static placeholder.
 - USB mount points: `/mnt/usb0` and `/mnt/usb1`.
 - Fallback location: `/data`.
 - Lists folders and WAV files, sorts folders first, and supports folder navigation, selection, mouse wheel, keyboard and DS4 navigation.
-- WAV detail panel reads sample rate, channel count, bit depth, duration and file size when the RIFF header is recognized.
+- WAV detail panel reads sample rate, channel count, bit depth, duration and file size using a bounded RIFF parser. It validates chunk boundaries, padding, block alignment and supported PCM/float formats before showing metadata.
 - Double-click a WAV or press Play Preview to audition it through PS4 AudioOut. Stop Preview ends the sample without closing the output worker.
 - Add to Project Library copies the selected WAV into `/data/nexus_audio/samples`.
 - WAV preview is converted on the UI/control side to 48 kHz float stereo and transferred to the audio worker through a bounded SPSC queue. The worker consumes predecoded blocks; file I/O and conversion do not happen in the render loop. Preview buffers are capped at 64 MiB.
