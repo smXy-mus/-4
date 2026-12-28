@@ -29,3 +29,4 @@ Recent interaction increment
 - Still pending: Ctrl+wheel zoom, marquee selection, slice/mute tools, right-click context menus, and true undo/redo. Do not treat these as implemented.
 
 - Workspace keys now follow the FL-style layout: F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer. Ctrl+B duplicates the selected Playlist clip as an alternate duplicate shortcut.
+- Channel Rack: left-click a step to set its state, then drag horizontally across the same channel row to paint the same on/off state across multiple steps. Releasing the mouse ends the paint gesture.
