@@ -1,5 +1,6 @@
 #include "nexus/audio_engine.hpp"
 #include "nexus/audio_output_adapter.hpp"
+#include "nexus/audio_output_pipeline.hpp"
 #include "nexus/spsc_queue.hpp"
 
 #include <array>
@@ -61,6 +62,39 @@ void test_output_adapter_interleaves_and_sanitizes_non_finite_samples() {
         nullptr, right.data(), output.data(), 1));
     assert(nexus::AudioOutputAdapter::interleave_float_stereo(
         nullptr, nullptr, nullptr, 0));
+}
+
+void test_output_pipeline_renders_interleaved_device_block_without_allocations() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    nexus::AudioOutputPipeline pipeline(engine, workspace);
+    nexus::MixerGraphModel graph;
+    assert(graph.set_output(nexus::MixerGraphModel::NodeRef::track(0),
+                            nexus::MixerGraphModel::NodeRef::master()));
+    assert(engine.post_graph_snapshot(graph));
+
+    const std::array<float, 4> input{{0.25f, -0.5f, 0.75f, -1.0f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    const bool rendered = pipeline.render(streams, input.size());
+    count_allocations.store(false, std::memory_order_relaxed);
+
+    assert(rendered);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
+    assert(pipeline.frames() == input.size());
+    assert(pipeline.channels() == 2);
+    const float* output = pipeline.data();
+    for (std::size_t i = 0; i < input.size(); ++i) {
+        assert(near(output[i * 2], input[i]));
+        assert(near(output[i * 2 + 1], input[i]));
+    }
+
+    assert(!pipeline.render(streams, 257));
+    assert(pipeline.frames() == 0);
+    assert(!pipeline.render(streams, 0));
+    assert(pipeline.frames() == 0);
 }
 
 void test_centre_mix() {
@@ -602,6 +636,7 @@ void test_all_128_tracks_and_no_render_allocations() {
 
 int main() {
     test_output_adapter_interleaves_and_sanitizes_non_finite_samples();
+    test_output_pipeline_renders_interleaved_device_block_without_allocations();
     test_centre_mix();
     test_pan_and_gain();
     test_mute_and_solo();
