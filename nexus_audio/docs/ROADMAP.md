@@ -71,7 +71,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [ ] Realtime bus and FX-return audio summing (the editor graph and persistence exist).
 - [ ] Parametric EQ, reverb, master metering and optional safety limiter.
 - [x] Persist the typed bus/FX graph and channel controls in NXA v5.
-- [x] Expose typed Bus and FX Return gain/pan/mute/solo/output/first-send controls in paged PS4 Mixer banks; mouse, keyboard and DS4 input share MixerGraphModel.
+- [x] Expose typed Bus and FX Return gain/pan/mute/solo/output plus all four independently selectable send slots, editable send levels and cycle-safe destinations in paged PS4 Mixer banks; mouse, keyboard and DS4 input share MixerGraphModel.
 - [ ] Integrate the typed graph with realtime audio summing and connect mixer/insert controls to AudioOut after hardware probe acceptance.
 - [ ] Performance profiling under realistic project loads.
 
