@@ -14,14 +14,14 @@ public:
         std::uint8_t track = 0;
         std::uint8_t kind = 0;
         std::uint32_t id = 0;
-        bool active = false;
+        bool active = false;\n        bool selected = false;
     };
 
     PlaylistModel() noexcept {
         create(0, 0, 2, 0);
         create(3, 1, 2, 1);
         create(6, 2, 2, 0);
-        selected_ = 0;
+        selected_ = 0;\n        clips_[0].selected = true;
     }
 
     bool create(std::uint16_t start, std::uint8_t track,
@@ -41,48 +41,134 @@ public:
     }
 
     bool select_at(std::uint16_t bar, std::uint8_t track) noexcept {
+        clear_selection();
         for (std::size_t i = 0; i < clips_.size(); ++i) {
             const Clip& c = clips_[i];
             if (c.active && c.track == track && bar >= c.start && bar < c.start+c.length) {
+                clips_[i].selected = true;
                 selected_ = static_cast<int>(i);
                 return true;
             }
         }
-        selected_ = -1;
         return false;
     }
 
+    bool toggle_selection_at(std::uint16_t bar, std::uint8_t track) noexcept {
+        for (std::size_t i = 0; i < clips_.size(); ++i) {
+            Clip& c = clips_[i];
+            if (!c.active || c.track != track || bar < c.start ||
+                bar >= static_cast<unsigned>(c.start) + c.length) continue;
+            c.selected = !c.selected;
+            if (c.selected) selected_ = static_cast<int>(i);
+            else if (selected_ == static_cast<int>(i)) choose_primary();
+            return true;
+        }
+        return false;
+    }
+
+    std::size_t select_rectangle(std::uint16_t first_bar, std::uint16_t end_bar,
+                                 std::uint8_t first_track, std::uint8_t last_track,
+                                 bool additive = false) noexcept {
+        if (!additive) clear_selection();
+        const int begin = std::clamp<int>(first_bar, 0, 16);
+        const int end = std::clamp<int>(end_bar, begin, 16);
+        const int top = std::min<int>(first_track, last_track);
+        const int bottom = std::max<int>(first_track, last_track);
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < clips_.size(); ++i) {
+            Clip& c = clips_[i];
+            if (c.active && c.track >= top && c.track <= bottom &&
+                static_cast<int>(c.start) < end &&
+                static_cast<int>(c.start) + c.length > begin) {
+                c.selected = true;
+                selected_ = static_cast<int>(i);
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    void select_all() noexcept {
+        clear_selection();
+        for (std::size_t i = 0; i < clips_.size(); ++i) if (clips_[i].active) {
+            clips_[i].selected = true;
+            if (selected_ < 0) selected_ = static_cast<int>(i);
+        }
+    }
+
+    void clear_selection() noexcept {
+        for (Clip& c : clips_) c.selected = false;
+        selected_ = -1;
+    }
+
     bool move_selected(int bars, int tracks) noexcept {
-        Clip* c = selected();
-        if (!c) return false;
-        const int start = std::clamp(static_cast<int>(c->start)+bars, 0, 16-static_cast<int>(c->length));
-        const int track = std::clamp(static_cast<int>(c->track)+tracks, 0, 5);
-        c->start = static_cast<std::uint16_t>(start);
-        c->track = static_cast<std::uint8_t>(track);
+        if (selected_count() == 0) return false;
+        int min_start = 16, max_end = 0, min_track = 5, max_track = 0;
+        for (const Clip& c : clips_) if (c.active && c.selected) {
+            min_start = std::min(min_start, static_cast<int>(c.start));
+            max_end = std::max(max_end, static_cast<int>(c.start) + c.length);
+            min_track = std::min(min_track, static_cast<int>(c.track));
+            max_track = std::max(max_track, static_cast<int>(c.track));
+        }
+        const int bar_delta = std::clamp(bars, -min_start, 16 - max_end);
+        const int track_delta = std::clamp(tracks, -min_track, 5 - max_track);
+        for (Clip& c : clips_) if (c.active && c.selected) {
+            c.start = static_cast<std::uint16_t>(static_cast<int>(c.start) + bar_delta);
+            c.track = static_cast<std::uint8_t>(static_cast<int>(c.track) + track_delta);
+        }
         return true;
     }
 
     bool resize_selected(int bars) noexcept {
-        Clip* c = selected();
-        if (!c) return false;
-        c->length = static_cast<std::uint16_t>(std::clamp(static_cast<int>(c->length)+bars, 1, 16-static_cast<int>(c->start)));
+        if (selected_count() == 0) return false;
+        int min_delta = -15, max_delta = 16;
+        for (const Clip& c : clips_) if (c.active && c.selected) {
+            min_delta = std::max(min_delta, 1 - static_cast<int>(c.length));
+            max_delta = std::min(max_delta, 16 - static_cast<int>(c.start) - c.length);
+        }
+        const int delta = std::clamp(bars, min_delta, max_delta);
+        for (Clip& c : clips_) if (c.active && c.selected)
+            c.length = static_cast<std::uint16_t>(static_cast<int>(c.length) + delta);
         return true;
     }
 
     bool erase_selected() noexcept {
-        Clip* c = selected();
-        if (!c) return false;
-        c->active = false;
+        if (selected_count() == 0) return false;
+        for (Clip& c : clips_) if (c.active && c.selected) {
+            c.active = false;
+            c.selected = false;
+        }
         selected_ = -1;
         return true;
     }
 
     bool duplicate_selected() noexcept {
-        const Clip* original = selected();
-        if (!original) return false;
-        const Clip copy = *original;
-        return create(static_cast<std::uint16_t>(std::min<int>(15, copy.start+copy.length)),
-                      copy.track, copy.length, copy.kind);
+        std::array<Clip, kCapacity> originals{};
+        std::size_t count = 0, free_slots = 0;
+        for (const Clip& c : clips_) {
+            if (c.active && c.selected) originals[count++] = c;
+            if (!c.active) ++free_slots;
+        }
+        if (count == 0 || free_slots < count) return false;
+        clear_selection();
+        int last = -1;
+        for (std::size_t n = 0; n < count; ++n) {
+            for (std::size_t i = 0; i < clips_.size(); ++i) if (!clips_[i].active) {
+                Clip copy = originals[n];
+                copy.start = static_cast<std::uint16_t>(std::min<int>(
+                    15, static_cast<int>(copy.start) + copy.length));
+                copy.length = static_cast<std::uint16_t>(
+                    std::min<int>(copy.length, 16 - copy.start));
+                copy.id = next_id_++;
+                copy.active = true;
+                copy.selected = true;
+                clips_[i] = copy;
+                last = static_cast<int>(i);
+                break;
+            }
+        }
+        selected_ = last;
+        return true;
     }
 
     void export_state(std::array<Clip, kCapacity>& out) const noexcept { out = clips_; }
@@ -109,6 +195,12 @@ public:
         return selected_ >= 0 ? &clips_[static_cast<std::size_t>(selected_)] : nullptr;
     }
     int selected_index() const noexcept { return selected_; }
+    std::size_t selected_count() const noexcept {
+        std::size_t n = 0;
+        for (const Clip& c : clips_) if (c.active && c.selected) ++n;
+        return n;
+    }
+
     std::size_t active_count() const noexcept {
         std::size_t n=0; for (const Clip& c: clips_) if (c.active) ++n; return n;
     }
