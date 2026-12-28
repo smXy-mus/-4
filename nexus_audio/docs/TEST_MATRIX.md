@@ -22,6 +22,7 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Typed track/bus/FX routing | `MixerGraphModel` | Build mixed-node routes and inspect destinations | Host test |
 | Mixed-node feedback rejection | `MixerGraphModel` | Reject cycles spanning tracks, buses and FX returns | Host test |
 | Bus and FX-return controls | `MixerGraphModel` / `ProjectStore` | Range validation and NXA v5 round-trip | Host test |
+| Graph-aware Bus solo | `AudioEngine::process_routed` | Solo a Bus fed by one track and verify unrelated direct track is silent | Host test |
 | NXA v5 typed graph persistence | `ProjectStore` | Save/load mixed track-bus-FX routes and channel controls | Host test |
 | NXA v4 to v5 migration | `ProjectStore` | Load v4 fixture with typed graph defaults | Host test |
 | Invalid persisted typed graph | `ProjectStore` | Reject invalid types, mixed-node cycles, NaN send levels and invalid bus controls | Host test |
@@ -36,7 +37,7 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | FSELF output | `create-fself` build step | Check `eboot.bin` FSELF magic | Passed in run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | UI-to-audio engine integration | Not implemented | End-to-end editor transport renders audio | Not implemented |
 | Bus/FX graph persistence | `ProjectStore` NXA v5 | Save/load typed graph and v4 migration fixture | Host test |
-| Bus/FX realtime audio summing | Not implemented | Render track -> bus -> FX return -> master signal path | Not implemented |
+| Bus/FX realtime audio summing | `AudioEngine::process_routed` | Render track -> bus -> FX return -> master signal path | Host tests |
 | PS4 UI insert controls | Not implemented | Edit an insert on console and hear its processing | Not implemented |
 | Audible 48 kHz output | PS4 AudioOut backend | Physical console listen test and return-code capture | Not implemented |
 | AudioOut shutdown/relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
