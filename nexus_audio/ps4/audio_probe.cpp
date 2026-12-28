@@ -772,7 +772,8 @@ void browserClick(int x,int y) {
         browserLastClick=now;browserLastClickIndex=index;
         return;
     }
-    if(x>=1425&&x<1615&&y>=820&&y<900)browserOpenSelected();\n    if(x>=1630&&x<1820&&y>=820&&y<900)browserStopPreview();
+    if(x>=1425&&x<1615&&y>=820&&y<900)browserOpenSelected();
+    if(x>=1630&&x<1820&&y>=820&&y<900)browserStopPreview();
     if(x>=1425&&x<1675&&y>=730&&y<800)browserImportSelected();
 }
 
