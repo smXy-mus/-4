@@ -64,6 +64,9 @@ public:
 
     // Renders the typed Track/Bus/FX-return graph. The workspace must be
     // exclusively owned by this audio stream and allocated before playback.
+    // The graph is an immutable snapshot for the duration of this call; publish
+    // edits through a serialized/double-buffered control boundary, never mutate
+    // the same graph concurrently from the UI thread.
     // Graph routing is topologically ordered once per call; node scratch is
     // processed in bounded 256-frame chunks with no allocation or locking.
     void process_routed(const float* const* inputs,
