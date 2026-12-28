@@ -242,10 +242,10 @@ void cycleMixerOutput(int direction){
     if(s.focus<0||s.focus>=11)return;
     const auto index=static_cast<std::size_t>(s.focus);
     nexus::MixerModel::Routing route{};s.mixer.get_routing(index,route);
-    int current=route.output;
+    int position=static_cast<int>(route.output)+1;
     for(int attempt=0;attempt<129;++attempt){
-        current=(current+direction+129)%129;
-        const std::int16_t candidate=current==0?nexus::MixerModel::kMasterOutput:static_cast<std::int16_t>(current-1);
+        position=(position+direction+129)%129;
+        const std::int16_t candidate=position==0?nexus::MixerModel::kMasterOutput:static_cast<std::int16_t>(position-1);
         if(s.mixer.set_output(index,candidate)){statusMessage="MIXER OUTPUT ROUTED";commitHistory();return;}
     }
     statusMessage="NO VALID ROUTE";
