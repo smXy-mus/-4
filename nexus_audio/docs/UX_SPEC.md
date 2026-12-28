@@ -65,12 +65,12 @@ A dockable mixer:
 - First prototype may render a smaller visible subset while preserving stable track IDs.
 
 Current prototype status:
-- Fixed-capacity model supports 128 channels plus Master, with gain, pan, mute and solo.
-- Current screen shows 11 insert strips plus Master; routing, buses, sends, inserts, meters and audio integration are not implemented.
-- Mouse edits gain and pan by dragging and toggles Mute/Solo with strip buttons.
-- Keyboard Up/Down selects a strip; Left/Right adjusts gain; Shift+Left/Right adjusts pan.
+- Fixed-capacity model supports 128 channels plus Master, with gain, pan, mute, solo, one output destination and four send slots per channel.
+- Current screen shows 11 insert strips plus Master. Mouse edits gain/pan, toggles Mute/Solo, cycles output destination via OUT and creates/removes the first send via ADD SEND/SEND.
+- Keyboard Up/Down selects a strip; Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles output and G toggles the first send.
 - DualShock 4 D-pad selects a strip; L2/R2 adjust gain; Square toggles mute; Triangle toggles solo. Physical controller mapping remains unverified.
-- Mixer state is included in session undo snapshots and NXA v3 project persistence. The controls currently edit project state only and do not change audible output.
+- The routing model rejects self-routes and feedback cycles. Session undo snapshots and NXA v4 persistence include mixer state; v1/v2/v3 migrations are fixture-tested.
+- These controls edit project state only. The audio backend is not connected, so routing and sends do not yet affect audible output; buses, meters and insert/send effects are pending.
 
 ### 6. Browser
 
@@ -187,11 +187,11 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 1. Shared command/selection model so mouse, keyboard and controller call the same edit operations.
 2. Playlist selection, marquee, move, duplicate, resize, slice, mute, snap and zoom.
 3. Piano Roll note selection, move, resize, quantize and velocity editing.
-4. Context menus, Browser drag/drop, Mixer parameter gestures.
+4. Context menus, Browser drag/drop, Mixer parameter and basic routing gestures.
 5. Undo/redo and project persistence must cover all destructive edits.
 6. Host tests for command behavior and CI cross-build; physical DualShock 4 and keyboard/mouse checks on PS4 remain separate required validation gates.
 
-Current implementation status: Playlist clip move, right-edge resize, transactional slicing and grouped mute, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/scroll, Piano Roll quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation and physical input verification remain pending. Playlist and Piano Roll context menus are implemented in the prototype. NXA v2 persists Playlist mute flags and retains v1 read compatibility. Session-only undo/redo now uses a bounded 32-snapshot history; the history is not saved with the project. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
+Current implementation status: Playlist clip move, right-edge resize, transactional slicing and grouped mute, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/scroll, Piano Roll quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation and physical input verification remain pending. Playlist and Piano Roll context menus are implemented in the prototype. NXA v4 persists mixer routing and sends alongside editor state, with v1/v2/v3 migration fixtures and v1 clip-mute compatibility. Session-only undo/redo now uses a bounded 32-snapshot history; the history is not saved with the project. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
 
 
 ### Clipboard behavior
