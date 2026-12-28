@@ -296,31 +296,110 @@ void toggleMixerSend(){
     }
     statusMessage="NO VALID SEND DESTINATION";
 }
+nexus::MixerGraphModel::NodeRef selectedGraphNode(int index){
+    return s.mixerBank==1?nexus::MixerGraphModel::NodeRef::bus(static_cast<std::uint8_t>(index)):
+        nexus::MixerGraphModel::NodeRef::fx(static_cast<std::uint8_t>(index));
+}
+nexus::MixerGraphModel::ChannelControls selectedGraphControls(int index){
+    nexus::MixerGraphModel::ChannelControls c{};
+    if(s.mixerBank==1)s.graph.get_bus_controls(static_cast<std::size_t>(index),c);
+    else s.graph.get_fx_controls(static_cast<std::size_t>(index),c);
+    return c;
+}
+void setSelectedGraphControls(int index,nexus::MixerGraphModel::ChannelControls c){
+    if(s.mixerBank==1)s.graph.set_bus_controls(static_cast<std::size_t>(index),c);
+    else s.graph.set_fx_controls(static_cast<std::size_t>(index),c);
+}
+void cycleGraphOutput(int direction){
+    if(s.focus<0||s.focus>=11)return;
+    const auto source=selectedGraphNode(s.focus);
+    nexus::MixerGraphModel::Routing route{};if(!s.graph.get_routing(source,route))return;
+    int position=route.output.type==nexus::MixerGraphModel::NodeType::master?-1:
+        (route.output.type==nexus::MixerGraphModel::NodeType::track?route.output.index:
+        (route.output.type==nexus::MixerGraphModel::NodeType::bus?128+route.output.index:160+route.output.index));
+    for(int attempt=0;attempt<177;++attempt){
+        position=(position+direction+177)%177;
+        const auto candidate=position==176?nexus::MixerGraphModel::NodeRef::master():graphNode(static_cast<std::size_t>(position));
+        if(s.graph.set_output(source,candidate)){statusMessage="TYPED GRAPH OUTPUT ROUTED";commitHistory();return;}
+    }
+    statusMessage="NO VALID GRAPH OUTPUT";
+}
+void toggleGraphSend(){
+    if(s.focus<0||s.focus>=11)return;
+    const auto source=selectedGraphNode(s.focus);
+    nexus::MixerGraphModel::Routing route{};if(!s.graph.get_routing(source,route))return;
+    if(route.sends[0].active){s.graph.clear_send(source,0);statusMessage="GRAPH SEND REMOVED";commitHistory();return;}
+    const int sourceIndex=s.mixerBank==1?128+s.focus:160+s.focus;
+    for(int offset=1;offset<=177;++offset){
+        const int position=(sourceIndex+offset)%177;
+        const auto destination=position==176?nexus::MixerGraphModel::NodeRef::master():graphNode(static_cast<std::size_t>(position));
+        if(s.graph.set_send(source,0,destination,0.35f)){statusMessage="GRAPH SEND CREATED -35%";commitHistory();return;}
+    }
+    statusMessage="NO VALID GRAPH SEND";
+}
 void mixer(){
-    panel(20,145,1880,900,"MIXER INSERTS AND ROUTING");
-    for(int i=0;i<12;++i){
-        const int x=42+i*151;const bool master=i==11;
-        fill(x,215,132,730,Color{34,38,46,255});border(x,215,132,730,GRID);
-        char n[16];std::snprintf(n,sizeof(n),master?"MASTER":"INSERT %02d",i+1);
-        text(x+10,232,n,(i==s.focus)?BLUE:FG,1);
-        const float gain=master?s.mixer.master_gain():s.mixer.channel(static_cast<std::size_t>(i)).gain;
-        const int knobY=540-static_cast<int>(gain*130.0f);
-        fill(x+18,280,96,260,Color{22,25,31,255});border(x+18,280,96,260,GRID);
-        fill(x+56,knobY,20,10,master?GREEN:BLUE);
-        char value[16];std::snprintf(value,sizeof(value),"%d%%",static_cast<int>(gain*100.0f));
-        text(x+35,555,value,FG,1);
-        if(!master){
-            const auto& c=s.mixer.channel(static_cast<std::size_t>(i));
+    panel(20,145,1880,900,"MIXER / INSERTS / BUS / FX RETURNS");
+    button(45,188,150,24,"INSERTS",s.mixerBank==0);
+    button(202,188,150,24,"BUS",s.mixerBank==1);
+    button(359,188,150,24,"FX RETURNS",s.mixerBank==2);
+    if(s.mixerBank==0){
+        for(int i=0;i<12;++i){
+            const int x=42+i*151;const bool master=i==11;
+            fill(x,215,132,730,Color{34,38,46,255});border(x,215,132,730,GRID);
+            char n[16];std::snprintf(n,sizeof(n),master?"MASTER":"INSERT %02d",i+1);
+            text(x+10,232,n,(i==s.focus)?BLUE:FG,1);
+            const float gain=master?s.mixer.master_gain():s.mixer.channel(static_cast<std::size_t>(i)).gain;
+            const int knobY=540-static_cast<int>(gain*130.0f);
+            fill(x+18,280,96,260,Color{22,25,31,255});border(x+18,280,96,260,GRID);
+            fill(x+56,knobY,20,10,master?GREEN:BLUE);
+            char value[16];std::snprintf(value,sizeof(value),"%d%%",static_cast<int>(gain*100.0f));
+            text(x+35,555,value,FG,1);
+            if(!master){
+                const auto& c=s.mixer.channel(static_cast<std::size_t>(i));
+                fill(x+18,590,96,8,Color{22,25,31,255});fill(x+18,590,static_cast<int>((c.pan+1.0f)*48.0f),8,BLUE);
+                text(x+28,610,c.pan<-.05f?"PAN L":(c.pan>.05f?"PAN R":"PAN C"),DIM,1);
+                nexus::MixerModel::Routing route{};s.mixer.get_routing(static_cast<std::size_t>(i),route);
+                char outputLabel[24];if(route.output<0)std::snprintf(outputLabel,sizeof(outputLabel),"OUT: MASTER");else std::snprintf(outputLabel,sizeof(outputLabel),"OUT: %03d",route.output+1);
+                char sendLabel[24];if(route.sends[0].active)std::snprintf(sendLabel,sizeof(sendLabel),"SEND: %03d",route.sends[0].destination+1);else std::snprintf(sendLabel,sizeof(sendLabel),"ADD SEND");
+                button(x+8,642,116,28,outputLabel,false);button(x+8,676,116,28,sendLabel,route.sends[0].active);
+                button(x+20,790,42,38,"M",c.muted);button(x+68,790,42,38,"S",c.solo);
+            }else{text(x+25,610,"MASTER OUT",DIM,1);button(x+20,790,90,38,"MASTER",true);}
+        }
+    }else{
+        const int total=s.mixerBank==1?32:16;
+        const int visible=11;
+        for(int i=0;i<12;++i){
+            const int x=42+i*151;const bool master=i==11;
+            fill(x,215,132,730,Color{34,38,46,255});border(x,215,132,730,GRID);
+            if(master){text(x+10,232,"MASTER",GREEN,1);text(x+25,610,"MASTER OUT",DIM,1);button(x+20,790,90,38,"MASTER",true);continue;}
+            const int index=(s.focus/visible)*visible+i;
+            const int actual=std::min(index,total-1);
+            char n[20];std::snprintf(n,sizeof(n),s.mixerBank==1?"BUS %02d":"FX %02d",actual+1);
+            text(x+10,232,n,(i==s.focus)?BLUE:FG,1);
+            const auto c=selectedGraphControls(actual);
+            const int knobY=540-static_cast<int>(c.gain*130.0f);
+            fill(x+18,280,96,260,Color{22,25,31,255});border(x+18,280,96,260,GRID);
+            fill(x+56,knobY,20,10,BLUE);
+            char value[16];std::snprintf(value,sizeof(value),"%d%%",static_cast<int>(c.gain*100.0f));text(x+35,555,value,FG,1);
             fill(x+18,590,96,8,Color{22,25,31,255});fill(x+18,590,static_cast<int>((c.pan+1.0f)*48.0f),8,BLUE);
             text(x+28,610,c.pan<-.05f?"PAN L":(c.pan>.05f?"PAN R":"PAN C"),DIM,1);
-            nexus::MixerModel::Routing route{};s.mixer.get_routing(static_cast<std::size_t>(i),route);
-            char outputLabel[24];if(route.output<0)std::snprintf(outputLabel,sizeof(outputLabel),"OUT: MASTER");else std::snprintf(outputLabel,sizeof(outputLabel),"OUT: %03d",route.output+1);
-            char sendLabel[24];if(route.sends[0].active)std::snprintf(sendLabel,sizeof(sendLabel),"SEND: %03d",route.sends[0].destination+1);else std::snprintf(sendLabel,sizeof(sendLabel),"ADD SEND");
+            nexus::MixerGraphModel::Routing route{};s.graph.get_routing(selectedGraphNode(actual),route);
+            auto describe=[](nexus::MixerGraphModel::NodeRef ref,char* out,std::size_t size,const char* prefix){
+                if(ref.type==nexus::MixerGraphModel::NodeType::master)std::snprintf(out,size,"%s MASTER",prefix);
+                else if(ref.type==nexus::MixerGraphModel::NodeType::track)std::snprintf(out,size,"%s T%03d",prefix,ref.index+1);
+                else if(ref.type==nexus::MixerGraphModel::NodeType::bus)std::snprintf(out,size,"%s B%02d",prefix,ref.index+1);
+                else std::snprintf(out,size,"%s F%02d",prefix,ref.index+1);
+            };
+            char outputLabel[24],sendLabel[24];describe(route.output,outputLabel,sizeof(outputLabel),"OUT:");
+            if(route.sends[0].active)describe(route.sends[0].destination,sendLabel,sizeof(sendLabel),"SEND:");
+            else std::snprintf(sendLabel,sizeof(sendLabel),"ADD SEND");
             button(x+8,642,116,28,outputLabel,false);button(x+8,676,116,28,sendLabel,route.sends[0].active);
             button(x+20,790,42,38,"M",c.muted);button(x+68,790,42,38,"S",c.solo);
-        }else{text(x+25,610,"MASTER OUT",DIM,1);button(x+20,790,90,38,"MASTER",true);}
+        }
+        char pageLabel[80];std::snprintf(pageLabel,sizeof(pageLabel),s.mixerBank==1?"BUS BANK 1 / 3  |  32 TOTAL":"FX RETURN BANK 1 / 2  |  16 TOTAL");
+        text(45,886,pageLabel,DIM,1);
     }
-    text(45,910,"DRAG FADER: GAIN  |  PAN: BALANCE  |  OUT / SEND BUTTONS ROUTE SIGNAL  |  AUDIO ENGINE OFFLINE",DIM,1);
+    text(45,910,"DRAG GAIN / PAN  |  OUT CYCLES TYPED ROUTES  |  SEND TOGGLES SLOT 1  |  EDITOR STATE ONLY - AUDIO OFFLINE",DIM,1);
 }
 void browser(){panel(20,145,1880,900,"BROWSER PROJECT CONTENT");const char*n[]={"CURRENT PROJECT","AUDIO FILES","SAMPLES","PATTERNS","PRESETS","PLUGINS","AUTOMATION","RECENT FILES"};for(int i=0;i<8;++i){int y=210+i*82;fill(45,y,420,64,i==s.focus?Color{43,64,86,255}:CELL);border(45,y,420,64,i==s.focus?BLUE:GRID);text(68,y+22,n[i],i==s.focus?FG:DIM);}fill(500,210,1350,700,Color{23,26,32,255});border(500,210,1350,700,GRID);text(540,250,"PROJECT MEDIA WILL APPEAR HERE",DIM,3);}
 void render(){fill(0,0,W,H,BG);transport();tabs();switch(s.page){case PLAYLIST:playlist();break;case RACK:rack();break;case PIANO:piano();break;case MIXER:mixer();break;case BROWSER:browser();break;}drawContextMenu();fill(0,1048,W,32,Color{14,16,20,255});text(22,1056,"NEXUS AUDIO  UI PROTOTYPE  AUDIO DISABLED",DIM,1);text(1110,1056,"M MUTE | C SLICE | CTRL+S SAVE | CTRL+O OPEN | CTRL+Z UNDO | CTRL+Y REDO",DIM,1);text(22,1028,statusMessage,BLUE,1);}
