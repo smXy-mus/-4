@@ -12,7 +12,7 @@ public:
         std::uint16_t start = 0;
         std::uint16_t length = 2;
         std::uint8_t track = 0;
-        std::uint8_t kind = 0; // 0 pattern, 1 audio
+        std::uint8_t kind = 0;
         std::uint32_t id = 0;
         bool active = false;
     };
@@ -83,6 +83,20 @@ public:
         const Clip copy = *original;
         return create(static_cast<std::uint16_t>(std::min<int>(15, copy.start+copy.length)),
                       copy.track, copy.length, copy.kind);
+    }
+
+    void export_state(std::array<Clip, kCapacity>& out) const noexcept { out = clips_; }
+    bool import_state(const std::array<Clip, kCapacity>& in) noexcept {
+        std::uint32_t max_id = 0;
+        for (const Clip& c : in) if (c.active) {
+            if (c.track >= 6 || c.kind > 1 || c.length == 0 ||
+                c.start >= 16 || c.length > 16-c.start || c.id == 0) return false;
+            max_id = std::max(max_id, c.id);
+        }
+        clips_ = in;
+        selected_ = -1;
+        next_id_ = max_id == UINT32_MAX ? 1 : max_id + 1;
+        return true;
     }
 
     const Clip* at(std::size_t index) const noexcept {
