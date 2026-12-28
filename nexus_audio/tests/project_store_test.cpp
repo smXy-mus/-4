@@ -59,6 +59,30 @@ int main() {
     assert(loaded.graph[162].outputType==3);
     assert(loaded.graph[3].sends[0].active==1 && std::fabs(loaded.graph[3].sends[0].level-0.4f)<0.0001f);
 
+    // Version 4 files retain their legacy mixer state and receive default typed graph state.
+    constexpr std::size_t v4PayloadSize=32*13+256*11+128+3+4+128*38;
+    std::array<std::uint8_t,16+v4PayloadSize> version4{};
+    f=std::fopen(path,"rb");
+    assert(f && std::fread(version4.data(),1,version4.size(),f)==version4.size());
+    assert(std::fclose(f)==0);
+    version4[4]=4; version4[5]=0;
+    for(int i=0;i<4;++i)version4[8+i]=static_cast<std::uint8_t>(v4PayloadSize>>(i*8));
+    auto v4crc=[](const std::uint8_t* data,std::size_t size){
+        std::uint32_t value=0xFFFFFFFFu;
+        for(std::size_t i=0;i<size;++i){value^=data[i];for(int bit=0;bit<8;++bit)value=(value>>1)^(0xEDB88320u&static_cast<std::uint32_t>(-static_cast<std::int32_t>(value&1u)));}
+        return ~value;
+    };
+    const auto v4sum=v4crc(version4.data()+16,v4PayloadSize);
+    for(int i=0;i<4;++i)version4[12+i]=static_cast<std::uint8_t>(v4sum>>(i*8));
+    f=std::fopen(path,"wb");
+    assert(f && std::fwrite(version4.data(),1,version4.size(),f)==version4.size());
+    assert(std::fclose(f)==0);
+    nexus::ProjectData migratedV4{};
+    assert(nexus::ProjectStore::load(path,migratedV4));
+    assert(migratedV4.mixer[4].output==5);
+    assert(migratedV4.graph[0].outputType==3 && migratedV4.graph[0].outputIndex==0);
+    assert(migratedV4.buses[1].gain==1.0f && migratedV4.fxReturns[2].gain==1.0f);
+
     // A version-1 fixture remains readable; mute defaults to false after migration.
     std::array<std::uint8_t,16+32*11+256*11+128+3> legacy{};
     std::size_t legacyPos=16;
