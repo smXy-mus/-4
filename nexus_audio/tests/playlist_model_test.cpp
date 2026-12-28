@@ -108,7 +108,9 @@ int main() {
         const auto* clip = mute.at(i);
         if (clip) assert(!clip->muted);
     }
+    assert(mute.toggle_mute_selected());
     assert(mute.erase_selected());
-    assert(!mute.toggle_mute_selected());
+    assert(mute.create(2, 0, 2, 0));
+    assert(mute.selected() && !mute.selected()->muted);
     return 0;
 }
