@@ -107,6 +107,8 @@ void AudioEngine::process(const float* const* inputs,
         for (std::size_t offset=0;offset<frame_count;offset+=kMaxProcessFrames) {
             const std::size_t count=std::min(kMaxProcessFrames,frame_count-offset);
             std::copy_n(source+offset,count,scratch.data());
+            for(std::size_t frame=0;frame<count;++frame)
+                if(!std::isfinite(scratch[frame])) scratch[frame]=0.0f;
             dsp_[track_index].process(scratch.data(),count,controls.inserts);
             for (std::size_t frame=0;frame<count;++frame) {
                 const float sample=scratch[frame];
