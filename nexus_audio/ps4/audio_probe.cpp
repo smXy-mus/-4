@@ -27,7 +27,7 @@ void copySelection();
 void pasteSelection();
 void fill(int x,int y,int w,int h,Color c);
 void border(int x,int y,int w,int h,Color c);
-void text(int x,int y,const char* str,Color c,int z=2);
+void text(int x,int y,const char* str,Color c,int z);
 bool contextMenuOpen=false;
 int contextMenuX=0,contextMenuY=0;
 enum ContextAction{CTX_COPY,CTX_PASTE,CTX_DUPLICATE,CTX_DELETE};
