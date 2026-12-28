@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdint>
+#include <cmath>
 
 int main() {
     const char* path="nexus_project_store_test.nxa";
@@ -22,6 +23,8 @@ int main() {
     source.mixer[4].pan=-0.5f;
     source.mixer[4].muted=1;
     source.mixer[4].solo=1;
+    source.mixer[4].output=5;
+    source.mixer[4].sends[0]={6,0.35f,1};
     source.steps[7][15]=1;
     assert(nexus::ProjectStore::save(path,source));
 
@@ -37,6 +40,9 @@ int main() {
     assert(loaded.masterGain==0.75f);
     assert(loaded.mixer[4].gain==1.25f && loaded.mixer[4].pan==-0.5f);
     assert(loaded.mixer[4].muted==1 && loaded.mixer[4].solo==1);
+    assert(loaded.mixer[4].output==5);
+    assert(loaded.mixer[4].sends[0].destination==6 && loaded.mixer[4].sends[0].active==1);
+    assert(std::fabs(loaded.mixer[4].sends[0].level-0.35f)<0.0001f);
 
     // A version-1 fixture remains readable; mute defaults to false after migration.
     std::array<std::uint8_t,16+32*11+256*11+128+3> legacy{};
@@ -158,6 +164,12 @@ int main() {
     assert(!nexus::ProjectStore::save(path,invalid));
     invalid=source;
     invalid.mixer[2].solo=2;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.mixer[5].output=4; // 4 already routes to 5.
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.mixer[4].sends[1]={4,0.25f,1}; // 4 -> 4 self-send.
     assert(!nexus::ProjectStore::save(path,invalid));
 
     std::remove(path);
