@@ -30,7 +30,7 @@ This DSP chain is currently reachable through the host AudioEngine API and its t
 
 MixerGraphModel defines typed nodes for 128 tracks, 32 buses, 16 FX returns and the Master destination. Every non-Master node has one main output and four sends. Track, bus and FX-return identifiers are distinct types; invalid indices, self-routes and feedback cycles across mixed node types are rejected using a fixed-size graph traversal. Bus and FX-return gain/pan/mute/solo editor controls are also represented.
 
-This is a standalone host-tested model at this stage. It is not yet merged with the existing NXA v4 MixerModel state, serialized into projects, displayed in the PS4 UI or processed by AudioEngine. The current AudioEngine still renders independent mono tracks directly to the stereo master; bus and FX-return audio summing is future work.
+The graph and bus/FX channel controls are persisted by NXA v5, including a tested v4 migration path. The graph is not yet displayed in the PS4 UI or processed by AudioEngine. The current AudioEngine still renders independent mono tracks directly to the stereo master; bus and FX-return audio summing is future work.
 
 ## Planned signal flow
 
