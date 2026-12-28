@@ -72,8 +72,8 @@ void copySelection(){
 }
 void pasteSelection(){
     bool ok=false;
-    if(s.page==PLAYLIST&&playlistClipboardCount){const auto* anchor=s.playlist.selected();const int start=anchor?anchor->start+anchor->length:0;const int track=anchor?anchor->track:0;ok=s.playlist.paste_clips(playlistClipboard,playlistClipboardCount,static_cast<std::uint16_t>(std::min(start,15)),static_cast<std::uint8_t>(track));}
-    else if(s.page==PIANO&&pianoClipboardCount){const auto* anchor=s.piano.selected();const int start=anchor?anchor->start+anchor->length:0;const int pitch=anchor?anchor->pitch:60;ok=s.piano.paste_notes(pianoClipboard,pianoClipboardCount,static_cast<std::uint16_t>(std::min(start,255)),static_cast<std::uint8_t>(pitch));}
+    if(s.page==PLAYLIST&&playlistClipboardCount){int end=0,track=5;for(std::size_t i=0;i<playlistClipboardCount;++i){end=std::max(end,static_cast<int>(playlistClipboard[i].start)+playlistClipboard[i].length);track=std::min(track,static_cast<int>(playlistClipboard[i].track));}ok=s.playlist.paste_clips(playlistClipboard,playlistClipboardCount,static_cast<std::uint16_t>(end),static_cast<std::uint8_t>(track));}
+    else if(s.page==PIANO&&pianoClipboardCount){int end=0,pitch=127;for(std::size_t i=0;i<pianoClipboardCount;++i){end=std::max(end,static_cast<int>(pianoClipboard[i].start)+pianoClipboard[i].length);pitch=std::min(pitch,static_cast<int>(pianoClipboard[i].pitch));}ok=s.piano.paste_notes(pianoClipboard,pianoClipboardCount,static_cast<std::uint16_t>(end),static_cast<std::uint8_t>(pitch));}
     statusMessage=ok?"PASTED":"PASTE FAILED / EMPTY CLIPBOARD";
     if(ok)commitHistory();
 }
