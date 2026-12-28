@@ -139,6 +139,7 @@ public:
 
     void reset() noexcept {
         channels_ = {};
+        routing_ = {};
         master_gain_ = 1.0f;
     }
 
