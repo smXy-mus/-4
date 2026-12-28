@@ -1,4 +1,5 @@
 #include "nexus/audio_engine.hpp"
+#include "nexus/audio_output_adapter.hpp"
 #include "nexus/spsc_queue.hpp"
 
 #include <array>
@@ -38,6 +39,28 @@ namespace {
 
 bool near(float actual, float expected) {
     return std::fabs(actual - expected) < 0.0001f;
+}
+
+void test_output_adapter_interleaves_and_sanitizes_non_finite_samples() {
+    const std::array<float, 4> left{{0.1f, -0.2f,
+        std::numeric_limits<float>::quiet_NaN(),
+        std::numeric_limits<float>::infinity()}};
+    const std::array<float, 4> right{{0.3f, -0.4f,
+        -std::numeric_limits<float>::infinity(),
+        std::numeric_limits<float>::quiet_NaN()}};
+    std::array<float, 8> output{};
+    assert(nexus::AudioOutputAdapter::interleave_float_stereo(
+        left.data(), right.data(), output.data(), left.size()));
+    assert(near(output[0], 0.1f) && near(output[1], 0.3f));
+    assert(near(output[2], -0.2f) && near(output[3], -0.4f));
+    for (std::size_t i = 4; i < output.size(); ++i) assert(near(output[i], 0.0f));
+
+    assert(!nexus::AudioOutputAdapter::interleave_float_stereo(
+        left.data(), right.data(), output.data(), 257));
+    assert(!nexus::AudioOutputAdapter::interleave_float_stereo(
+        nullptr, right.data(), output.data(), 1));
+    assert(nexus::AudioOutputAdapter::interleave_float_stereo(
+        nullptr, nullptr, nullptr, 0));
 }
 
 void test_centre_mix() {
@@ -539,6 +562,7 @@ void test_all_128_tracks_and_no_render_allocations() {
 } // namespace
 
 int main() {
+    test_output_adapter_interleaves_and_sanitizes_non_finite_samples();
     test_centre_mix();
     test_pan_and_gain();
     test_mute_and_solo();
