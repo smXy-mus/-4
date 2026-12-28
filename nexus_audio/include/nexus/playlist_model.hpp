@@ -29,10 +29,11 @@ public:
         if (track >= 6 || kind > 1 || length == 0) return false;
         for (std::size_t i = 0; i < clips_.size(); ++i) {
             if (!clips_[i].active) {
+                clear_selection();
                 Clip& c = clips_[i];
                 c.start = static_cast<std::uint16_t>(std::min<unsigned>(start, 15));
                 c.length = static_cast<std::uint16_t>(std::min<unsigned>(length, 16u-c.start));
-                c.track = track; c.kind = kind; c.id = next_id_++; c.active = true;
+                c.track = track; c.kind = kind; c.id = next_id_++; c.active = true; c.selected = true;
                 selected_ = static_cast<int>(i);
                 return true;
             }
