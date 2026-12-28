@@ -384,7 +384,11 @@ void test_routed_fx_solo_does_not_leak_other_source_routes() {
     streams[0] = a.data();
     streams[1] = b.data();
     float left = 0.0f, right = 0.0f;
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
     engine.process_routed(streams, graph, &left, &right, 1, workspace);
+    count_allocations.store(false, std::memory_order_relaxed);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
     assert(near(left, 0.2f));
     assert(near(right, 0.2f));
 }
