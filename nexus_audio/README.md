@@ -57,3 +57,7 @@ The host AudioEngine exposes `process_routed()`, which topologically processes T
 The engine remains separate from the PS4 UI prototype: effects and graph processing are not yet exposed to the UI's audio path, the Playlist/transport does not feed the engine, and no PS4 AudioOut output is active. The UI build deliberately runs with audio disabled.
 
 **Clipboard prototype:** Playlist clips and Piano Roll notes support bounded group copy/paste. Keyboard: Ctrl+C / Ctrl+V. DualShock 4: Options+Triangle / L2+Triangle. Clipboard is session-only; controller mapping still requires physical console validation.
+
+### PS4 audio output diagnostic
+
+On a PS4 build, press **F8** to start or stop a quiet 440 Hz AudioOut test tone. This is a hardware-path diagnostic, not DAW playback; Playlist and Piano Roll content are not yet connected to audible rendering. The port is opened only while the probe is active.
