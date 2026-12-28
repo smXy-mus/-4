@@ -678,12 +678,13 @@ void browserOpenSelected() {
     if(e.directory){browserScan(full);return;}
     SDL_AudioSpec sourceSpec{};Uint8* sourceBytes=nullptr;Uint32 sourceLength=0;
     if(!SDL_LoadWAV(full,&sourceSpec,&sourceBytes,&sourceLength)){statusMessage="CANNOT DECODE WAV FILE";return;}
+    if(sourceLength==0){SDL_FreeWAV(sourceBytes);statusMessage="EMPTY WAV FILE";return;}
     if(sourceLength>64u*1024u*1024u){SDL_FreeWAV(sourceBytes);statusMessage="WAV TOO LARGE FOR PREVIEW";return;}
     AudioFileCommand command{};
     SDL_AudioCVT cvt{};const int built=SDL_BuildAudioCVT(&cvt,sourceSpec.format,sourceSpec.channels,sourceSpec.freq,AUDIO_F32SYS,2,48000);
     if(built<0){SDL_FreeWAV(sourceBytes);statusMessage="UNSUPPORTED WAV FORMAT";return;}
     if(built==0){command.bytes=sourceBytes;command.length=sourceLength;command.sdlOwned=true;}
-    else if(cvt.len_mult>0){
+    else if(cvt.len_mult>0&&static_cast<std::size_t>(sourceLength)*static_cast<std::size_t>(cvt.len_mult)<=64u*1024u*1024u){
         cvt.len=static_cast<int>(sourceLength);
         cvt.buf=static_cast<Uint8*>(SDL_malloc(static_cast<std::size_t>(sourceLength)*static_cast<std::size_t>(cvt.len_mult)));
         if(!cvt.buf){SDL_FreeWAV(sourceBytes);statusMessage="WAV MEMORY ALLOCATION FAILED";return;}
@@ -733,7 +734,7 @@ void browserClick(int x,int y) {
         return;
     }
     if(x>=1400&&x<1870&&y>=820&&y<900)browserOpenSelected();
-    if(x>=1425&&x<1675&&y>=730&&y<800){if(browserImportSelected())statusMessage="SAMPLE COPIED INTO PROJECT LIBRARY";}
+    if(x>=1425&&x<1675&&y>=730&&y<800)browserImportSelected();
 }
 
 void browser(){
