@@ -67,6 +67,6 @@ int main() {
     assert(clipboard_target.selected_count() == 2);
     assert(clipboard_target.at(3)->start == 8 && clipboard_target.at(3)->track == 3);
     assert(clipboard_target.at(4)->start == 11 && clipboard_target.at(4)->track == 4);
-    assert(!clipboard_target.paste_clips(clip_buffer, clip_count, 0, 5));
+    auto invalid_clips = clip_buffer;\n    invalid_clips[0].length = 0;\n    assert(!clipboard_target.paste_clips(invalid_clips, clip_count, 0, 0));
     return 0;
 }
