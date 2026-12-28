@@ -179,6 +179,18 @@ public:
         return true;
     }
 
+    bool toggle_mute_selected() noexcept {
+        bool any = false, all_muted = true;
+        for (const Clip& clip : clips_) if (clip.active && clip.selected) {
+            any = true;
+            all_muted = all_muted && clip.muted;
+        }
+        if (!any) return false;
+        const bool next_muted = !all_muted;
+        for (Clip& clip : clips_) if (clip.active && clip.selected) clip.muted = next_muted;
+        return true;
+    }
+
     bool erase_selected() noexcept {
         if (selected_count() == 0) return false;
         for (Clip& c : clips_) if (c.active && c.selected) {
