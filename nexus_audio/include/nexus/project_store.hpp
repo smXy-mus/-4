@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cmath>
+#include <limits>
 
 namespace nexus {
 
@@ -24,11 +26,14 @@ struct ProjectData {
     std::array<std::array<std::uint8_t,16>,8> steps{};
     std::uint16_t bpm=128;
     std::uint8_t metronome=0;
+    struct MixerChannelRecord { float gain=1.0f, pan=0.0f; std::uint8_t muted=0, solo=0; };
+    std::array<MixerChannelRecord,128> mixer{};
+    float masterGain=1.0f;
 };
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=2;
+    static constexpr std::uint16_t kVersion=3;
     static constexpr std::size_t kMaxBytes=8192;
 
     static bool save(const char* path,const ProjectData& data) noexcept {
@@ -53,6 +58,14 @@ public:
             put8(bytes,p,v);
         }
         put16(bytes,p,data.bpm); put8(bytes,p,data.metronome);
+        if(!valid_gain(data.masterGain)) return false;
+        put32(bytes,p,float_bits(data.masterGain));
+        for(const auto& channel:data.mixer) {
+            if(!valid_gain(channel.gain) || !std::isfinite(channel.pan) || channel.pan < -1.0f || channel.pan > 1.0f ||
+               channel.muted>1 || channel.solo>1) return false;
+            put32(bytes,p,float_bits(channel.gain)); put32(bytes,p,float_bits(channel.pan));
+            put8(bytes,p,channel.muted); put8(bytes,p,channel.solo);
+        }
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
         bytes[4]=static_cast<std::uint8_t>(kVersion);bytes[5]=static_cast<std::uint8_t>(kVersion>>8);
@@ -89,7 +102,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -105,12 +118,26 @@ public:
         }
         for(auto& row:candidate.steps)for(auto& v:row){v=get8(bytes,p);if(v>1)return false;}
         candidate.bpm=take16(bytes,p);candidate.metronome=get8(bytes,p);
-        if(p!=size||candidate.bpm<20||candidate.bpm>300||candidate.metronome>1)return false;
+        if(candidate.bpm<20||candidate.bpm>300||candidate.metronome>1)return false;
+        if(version>=3) {
+            candidate.masterGain=bits_float(take32(bytes,p));
+            if(!valid_gain(candidate.masterGain)) return false;
+            for(auto& channel:candidate.mixer) {
+                channel.gain=bits_float(take32(bytes,p)); channel.pan=bits_float(take32(bytes,p));
+                channel.muted=get8(bytes,p); channel.solo=get8(bytes,p);
+                if(!valid_gain(channel.gain)||!std::isfinite(channel.pan)||channel.pan < -1.0f||channel.pan > 1.0f||
+                   channel.muted>1||channel.solo>1) return false;
+            }
+        }
+        if(p!=size)return false;
         out=candidate;
         return true;
     }
 
 private:
+    static bool valid_gain(float value) noexcept { return std::isfinite(value) && value >= 0.0f && value <= 2.0f; }
+    static std::uint32_t float_bits(float value) noexcept { std::uint32_t bits=0; std::memcpy(&bits,&value,sizeof(bits)); return bits; }
+    static float bits_float(std::uint32_t bits) noexcept { float value=0.0f; std::memcpy(&value,&bits,sizeof(value)); return value; }
     static void put8(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint8_t v) noexcept {b[p++]=v;}
     static void put16(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint16_t v) noexcept {put8(b,p,static_cast<std::uint8_t>(v));put8(b,p,static_cast<std::uint8_t>(v>>8));}
     static void put32(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint32_t v) noexcept {for(int i=0;i<4;++i)put8(b,p,static_cast<std::uint8_t>(v>>(i*8)));}
