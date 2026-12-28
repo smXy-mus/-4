@@ -36,6 +36,16 @@ The graph and bus/FX channel controls are persisted by NXA v5, including a teste
 
 This is host-engine functionality only. The PS4 UI still edits/persists graph state but does not yet call `process_routed()`; no PS4 AudioOut output is active. Bus/FX mute, gain and pan affect this renderer. Graph-aware solo retains the upstream contributors and downstream route around soloed Track/Bus/FX nodes; host tests cover soloing a Bus while silencing unrelated tracks. Solo reachability uses bounded queue-based graph walks; upstream-only nodes forward signal only along edges leading to the solo target, preventing unrelated parallel routes from leaking into the Master. Host tests cover both Bus solo and FX Return solo with a competing source route.
 
+## Master output metering (host engine)
+
+Both direct and routed renderers publish a lock-free latest-block Master meter snapshot:
+- independent left/right sample peaks;
+- independent left/right RMS values;
+- count of output samples at or above absolute full scale (counted per channel);
+- monotonically increasing rendered-block counter.
+
+The render thread computes the meter after Master gain and stores scalar values through relaxed atomics. The UI can read a snapshot without taking a mutex or touching the render workspace. A read may combine adjacent blocks if it races a publication; each individual field remains data-race-free. Metering does not clamp or limit audio. A nonzero full-scale counter is a warning, not a guarantee of audible distortion, and no limiter is implemented yet.
+
 ## Planned signal flow
 
 ```text
