@@ -172,7 +172,7 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 - Triangle: Redo the next editor snapshot.
 - L1/R1: switch workspace tabs or pattern/mixer bank according to focus.
 - L2/R2: fine adjustment or timeline step movement according to the active editor.
-- Options: application menu; touchpad click may toggle pointer mode if supported by the PS4 input layer.
+- Options + Cross: save the current project; Options + Circle: load the fixed project slot. Options alone toggles the UI Play state in the current prototype. Touchpad pointer mode remains a future input-layer feature.
 - Every action must display a focus/selection indicator. Controller input must not remove keyboard/mouse functionality.
 
 ### Implementation order and acceptance
