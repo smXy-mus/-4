@@ -9,7 +9,7 @@ NEXUS AUDIO is a native PS4 homebrew DAW prototype with an original dark interfa
 - **Playlist:** 16-bar visible ruler, six lanes, fixed-capacity 32-clip model. Pattern and audio clip blocks are placeholders; there is no media playback. Ctrl-drag draws a rectangle selection, Ctrl+Shift-drag adds to it, Shift-click toggles individual clips, and Ctrl+A selects all. Selected clips can be moved/resized as a group, duplicated, deleted, sliced at the current Playlist bar, and muted/unmuted as a group. The visible Playlist toolbar provides Select, Draw, Slice and Mute tools; E/P/C/M select the corresponding tool. In Slice mode, click inside a clip at the cut bar; in Mute mode, click a clip to toggle it. The right-click menu exposes Copy, Paste, Duplicate, Delete, Slice and group Mute. Slice checks free capacity before modifying anything; muted clips are visibly darkened and labeled MUTED.
 - **Channel Rack:** eight rows with independent 16-step boolean patterns. Click toggles a step; left-drag paints the same state across steps in the active row.
 - **Piano Roll:** fixed-capacity 256-note model. The view shows 12 pitch rows and 16 timeline steps. Empty-cell click creates a note; body drag moves it; right-edge drag resizes it; right-click opens a contextual edit menu with Copy, Paste, Duplicate and Delete actions. Ctrl-drag marquee, Ctrl+Shift additive marquee, Shift-click toggle selection, group move/resize/transpose/velocity, duplicate and delete are supported. Note velocity is constrained to the valid 1–127 range both when creating/editing notes and when importing project state. Keyboard arrows edit selected notes; Ctrl+Up/Down transposes by an octave; Shift+Left/Right resizes; PageUp/PageDown scroll by 16 steps.
-- **Mixer:** twelve visible strips (11 inserts plus Master) backed by a 128-channel fixed-capacity model. Gain, pan, mute, solo, output destination and one visible send slot can be edited. Routing is saved in NXA v4 but does not affect sound while the audio backend remains disconnected.
+- **Mixer:** INSERTS, BUS and FX RETURNS banks. Inserts show 11 legacy channels plus Master. Bus and FX banks page through all 32 buses and 16 FX returns plus a Master reference strip. Bus/FX gain, pan, mute, solo, typed output destination and first send slot can be edited. Routing is saved in NXA v5 but does not affect sound while the audio backend remains disconnected.
 - **Browser:** eight category rows and a placeholder content area. File browsing/import is not implemented.
 
 ## Input
@@ -40,13 +40,13 @@ The code polls SDL joystick button indices based on the OpenOrbis SDL2 sample ma
 
 ## Project persistence
 
-The current NXA v4 binary project stores up to 32 Playlist clips, 256 Piano Roll notes, 8×16 Channel Rack steps, BPM/metronome, Master gain, 128 mixer strips (gain/pan/mute/solo), per-strip output destinations and four send slots per strip. The 16-byte NXAP header includes version, payload size and CRC32. New saves use v4; v1/v2/v3 migrations are covered by fixtures. v1/v2 default mixer state to unity and Master routing; v3 preserves mixer gain/pan/mute/solo but defaults routing to Master. Serialization is explicit little-endian and decoding validates into a temporary candidate. Save writes a sibling temporary file then renames it into place. The app loads the main project on startup, falls back to autosave if needed, and writes a recovery snapshot every 60 seconds; Ctrl+Shift+O restores it.
+The current NXA v5 binary project stores up to 32 Playlist clips, 256 Piano Roll notes, 8×16 Channel Rack steps, BPM/metronome, Master gain, 128 legacy mixer strips, 32 buses, 16 FX returns, typed output destinations and four typed send slots per graph node. The 16-byte NXAP header includes version, payload size and CRC32. New saves use v5; v1–v4 migrations are covered by fixtures. v4 projects migrate with buses and FX returns at unity/center, unmuted/unsoloed, routed to Master with empty sends. Serialization is explicit little-endian and decoding validates into a temporary candidate. Save writes a sibling temporary file then renames it into place. The app loads the main project on startup, falls back to autosave if needed, and writes a recovery snapshot every 60 seconds; Ctrl+Shift+O restores it.
 
-Known persistence limits: no Save As, media references, bus/plugin/automation state, persistent undo history or fsync durability guarantee.
+Known persistence limits: no Save As, media references, insert/plugin/automation state, persistent undo history or fsync durability guarantee.
 
 ## History and realtime constraints
 
-A fixed-capacity 32-snapshot in-memory history covers Playlist, Piano Roll, Channel Rack steps, Mixer gain/pan/mute/solo/routing/sends, BPM and metronome state. Undo history is session-only. The editor models use fixed-capacity storage; audio callback allocation behavior is not applicable yet because no audio callback is connected to this UI.
+A fixed-capacity 32-snapshot in-memory history covers Playlist, Piano Roll, Channel Rack steps, legacy Mixer state, typed Bus/FX graph controls and routing, Mixer bank/page selection, BPM and metronome state. Undo history is session-only. The editor models use fixed-capacity storage; audio callback allocation behavior is not applicable yet because no audio callback is connected to this UI.
 
 ## Platform and package
 
@@ -56,10 +56,10 @@ The PS4 package is built with the pinned OpenOrbis toolchain and SDL2 port. OELF
 
 - AudioOut backend integrated with the DAW engine; audible playback, recording, metering or latency handling. Host-side insert DSP exists separately, but the UI does not configure or invoke it.
 - Audio clip decoding/playback, WAV import/export, MIDI file import/export or project media management.
-- Mixer signal processing from the UI, actual audio routing, buses/FX returns, instruments or plugin loading. The separate host AudioEngine has two insert slots per track (low-pass, compressor, saturation and delay), but these effects are not exposed in the PS4 UI or connected to AudioOut. Mixer now has INSERTS, BUS and FX RETURNS banks. Bus and FX Return strips expose gain, pan, mute, solo, typed output routing and the first send slot; mouse, keyboard and DualShock 4 edit the same graph model. All 32 buses and 16 FX returns are reachable through bank paging. These are project/editor controls only: the graph is not connected to realtime audio summing. The PS4 UI does not yet expose typed buses or FX returns, but it preserves NXA v5 typed graph/bus/return data unchanged when loading and re-saving a project.
+- Mixer signal processing from the UI, actual audio routing/summing, instruments or plugin loading. The separate host AudioEngine has two insert slots per track (low-pass, compressor, saturation and delay), but these effects are not exposed in the PS4 UI or connected to AudioOut. The Mixer does expose editable Bus and FX Return project state, but it is not connected to realtime audio.
 - Piano Roll quantize, scale highlighting and an active snap-grid selector.
 - Playlist zoom/scroll.
-- Mixer gestures, Browser file operations, plugin windows, floating/dockable panels and full window management.
+- Advanced mixer gestures (numeric entry, meters and per-send level/destination editor), Browser file operations, plugin windows, floating/dockable panels and full window management.
 - Physical PS4 launch validation, actual DS4 mapping verification, and end-to-end keyboard/mouse/controller acceptance tests.
 
 A successful cross-build proves that the package was produced and its executable format checks passed. It does not prove that the app launches or that controls work on physical hardware.
@@ -87,13 +87,13 @@ Playlist clips carry a mute flag in the editor model. `M` selects the visible Mu
 
 ## Mixer controls (current native UI prototype)
 
-- Mixer state is held in a fixed-capacity 128-channel model with gain, pan, mute and solo plus a Master gain.
-- The visible 12-strip page currently exposes 11 insert channels and Master. The model and project format reserve 128 channels.
-- Mouse: drag the vertical fader area to change gain; drag the pan strip to change balance; M/S buttons toggle mute and solo.
-- Keyboard: focus a strip with Up/Down; Left/Right adjust gain; Shift+Left/Right adjust pan.
-- DualShock 4: D-pad changes strip focus; L2/R2 adjust focused gain; Square toggles mute; Triangle toggles solo. Physical controller mapping remains unverified.
-- Mixer controls participate in the bounded in-memory undo snapshot.
-- NXA v4 saves/restores all 128 channels, Master gain, output routing and four send slots per channel. v1/v2/v3 migration fixtures cover default routing behavior.
-- Mouse: click OUT to cycle the focused strip's destination through Master and available strips; click ADD SEND/SEND to create or remove the first send. Keyboard R cycles output; G toggles the first send.
-- The routing model rejects self-routes and feedback cycles. Four sends are represented in the model and project format, but the current UI exposes only send slot 1.
-- These controls edit project state only. The current prototype remains AUDIO OFFLINE; mixer routing does not yet affect audible output or meters.
+- INSERTS bank: 11 visible legacy insert channels plus Master, backed by the 128-channel MixerModel.
+- BUS bank: all 32 typed buses across three pages (11 visible slots per page).
+- FX RETURNS bank: all 16 typed FX returns across two pages.
+- Bus/FX strips expose gain, pan, mute, solo, typed output destination and first send slot. The Master strip is a reference/output destination, not a graph node.
+- Mouse: click bank tabs and page arrows; drag gain and pan; click M/S; click OUT to cycle valid typed destinations; click ADD SEND/SEND to create or remove send slot 1.
+- Keyboard: Up/Down moves focus across the active bank; Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles typed output; G toggles send slot 1.
+- DualShock 4: D-pad moves focus across bank pages; L2/R2 adjust gain; Left/Right adjust pan; Cross cycles output; L2+Square toggles send slot 1; Square toggles mute; Triangle toggles solo. Options+L1/R1 changes bank. Physical controller mapping remains unverified.
+- All Bus/FX controls operate on the same MixerGraphModel used by NXA v5 serialization and participate in the bounded in-memory undo snapshot.
+- The graph rejects invalid typed destinations, self-routes and feedback cycles. Four sends exist in the model and project format; the current UI exposes only slot 1.
+- These controls edit project state only. The current prototype remains AUDIO OFFLINE; typed routing does not yet affect audible output or meters.
