@@ -47,6 +47,21 @@ public:
     }
 
     std::uint64_t position_ticks() const noexcept { return tick_position_; }
+    std::uint64_t phase_numerator() const noexcept { return phase_; }
+
+    // Converts an absolute musical tick boundary to the first sample offset
+    // at or after it, relative to the current transport state. Saturates when
+    // the requested distance cannot be represented.
+    std::uint64_t samples_until_tick(std::uint64_t absolute_tick) const noexcept {
+        if (absolute_tick <= tick_position_) return 0;
+        const std::uint64_t delta = absolute_tick - tick_position_;
+        const std::uint64_t scale = denominator();
+        if (delta > std::numeric_limits<std::uint64_t>::max() / scale)
+            return std::numeric_limits<std::uint64_t>::max();
+        const std::uint64_t required = delta * scale - phase_;
+        const std::uint64_t numerator = ticks_per_minute_numerator();
+        return required / numerator + (required % numerator != 0 ? 1u : 0u);
+    }
     std::uint16_t tempo() const noexcept { return bpm_; }
     std::uint32_t sample_rate() const noexcept { return sample_rate_; }
 
