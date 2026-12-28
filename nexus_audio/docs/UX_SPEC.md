@@ -170,7 +170,7 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 
 ### Channel Rack and Mixer
 - Channel Rack: click step to toggle; drag across steps paints the current on/off state; right click opens channel/step context menu.
-- Mixer: click fader/knob and drag; Shift-drag fine adjustment; double-click numeric value to enter exact value; right click opens parameter menu. In Bus/FX banks, select send slot with `[` / `]`, toggle it with `G`, cycle its destination with `H`, and adjust its level with `,` / `.`. Mouse selects S1–S4 and drags the send-level bar.
+- Mixer: click fader/knob and drag; Shift-drag fine adjustment; double-click numeric value to enter exact value; right click opens parameter menu. In Bus/FX banks, select send slot with `[` / `]`, toggle it with `G`, cycle its destination with `H`, and adjust its level with `,` / `.`. Mouse selects S1–S4, drags the send-level bar and Shift-clicks the send row to cycle destination.
 - Browser: double-click to open; drag supported assets into compatible destinations; right click opens file actions.
 
 ### DualShock 4 mapping
@@ -182,7 +182,7 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 - Triangle: Redo the next editor snapshot.
 - L1/R1: switch workspace tabs or pattern/mixer bank according to focus.
 - L2/R2: fine adjustment or timeline step movement according to the active editor.
-- Mixer Bus/FX sends: L2+Left/Right selects send slot 1–4; R2+Left/Right adjusts the selected send level. L2+Square toggles the selected send slot.
+- Mixer Bus/FX sends: L2+Left/Right selects send slot 1–4; R2+Left/Right adjusts the selected send level; R2+Square cycles the selected send destination. L2+Square toggles the selected send slot.
 - Options + Cross: save the current project; Options + Circle: load the fixed project slot. Options alone toggles the UI Play state in the current prototype. Touchpad pointer mode remains a future input-layer feature.
 - Every action must display a focus/selection indicator. Controller input must not remove keyboard/mouse functionality.
 
