@@ -89,7 +89,10 @@ void saveProjectTo(const char* targetPath,const char* successText){
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)data.steps[r][c]=s.channelSteps[r][c]?1:0;
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
     data.masterGain=s.mixer.master_gain();
-    for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=s.mixer.channel(i);data.mixer[i]={c.gain,c.pan,static_cast<std::uint8_t>(c.muted),static_cast<std::uint8_t>(c.solo)};}
+    for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=s.mixer.channel(i);data.mixer[i].gain=c.gain;data.mixer[i].pan=c.pan;
+        data.mixer[i].muted=static_cast<std::uint8_t>(c.muted);data.mixer[i].solo=static_cast<std::uint8_t>(c.solo);
+        nexus::MixerModel::Routing route{};s.mixer.get_routing(i,route);data.mixer[i].output=route.output;
+        for(std::size_t j=0;j<route.sends.size();++j)data.mixer[i].sends[j]={route.sends[j].destination,route.sends[j].level,static_cast<std::uint8_t>(route.sends[j].active)};}
     statusMessage=nexus::ProjectStore::save(targetPath,data)?successText:"SAVE FAILED";
     std::printf("NEXUS: %s (%s)\\n",statusMessage,targetPath);
 }
@@ -107,7 +110,11 @@ void loadProjectFrom(const char* sourcePath){
     s.bpm=data.bpm;s.metro=data.metronome!=0;
     nexus::MixerModel restoredMixer;
     if(!restoredMixer.set_master_gain(data.masterGain)){statusMessage="PROJECT MIXER INVALID";return;}
-    for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=data.mixer[i];if(!restoredMixer.set_channel(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})){statusMessage="PROJECT MIXER INVALID";return;}}
+    for(std::size_t i=0;i<data.mixer.size();++i){
+        const auto& c=data.mixer[i];
+        if(!restoredMixer.set_channel(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})||!restoredMixer.set_output(i,c.output)){statusMessage="PROJECT MIXER INVALID";return;}
+        for(std::size_t j=0;j<c.sends.size();++j)if(!restoredMixer.set_send(i,j,c.sends[j].destination,c.sends[j].active?c.sends[j].level:0.0f)){statusMessage="PROJECT MIXER INVALID";return;}
+    }
     s.mixer=restoredMixer;
     history=decltype(history){};history.push(captureEditor());
     statusMessage="PROJECT LOADED";
