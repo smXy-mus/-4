@@ -47,7 +47,8 @@ public:
                         const PianoRollModel& piano_roll,
                         const TransportClock& clock,
                         std::size_t frame_count,
-                        EventBuffer& output) noexcept {
+                        EventBuffer& output,
+                        bool restore_active_notes = true) noexcept {
         output.clear();
         if (frame_count == 0 || frame_count > kMaxFrames) return false;
         if (!clock.running()) return true;
@@ -79,10 +80,13 @@ public:
                 // If playback begins in the middle of a note, restore its
                 // active state at sample zero before scheduling its note-off.
                 if (note_start < block_start && note_end > block_start) {
-                    if (!append(output, Event{0, EventType::note_on, clip->track,
-                                               note->pitch, note->velocity,
-                                               clip->id, note->id})) return false;
-                } else if (note_start >= block_start) {
+                    if (restore_active_notes &&
+                        !append(output, Event{0, EventType::note_on, clip->track,
+                                              note->pitch, note->velocity,
+                                              clip->id, note->id})) return false;
+                } else if (note_start > block_start ||
+                           (note_start == block_start &&
+                            (restore_active_notes || clock.phase_numerator() == 0))) {
                     const std::uint64_t on_offset = clock.samples_until_tick(note_start);
                     if (on_offset < block_end_sample) {
                         if (!append(output, Event{static_cast<std::uint16_t>(on_offset),
