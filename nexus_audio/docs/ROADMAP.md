@@ -27,6 +27,7 @@ Current build evidence: PS4 UI build run [52244957658](https://github.com/smXy-m
 
 ## Stage 2 — PS4 AudioOut proof
 - [x] Inspect AudioOut declarations and compile a minimal native probe against pinned OpenOrbis headers.
+- [x] Document the OpenOrbis AudioOut API contract, proposed worker ownership, buffer boundary and hardware acceptance matrix in `PS4_AUDIOOUT_BACKEND.md`.
 - [ ] Confirm supported 48 kHz configuration and grain sizes on hardware.
 - [ ] Confirm audible output, blocking behavior, port ownership and shutdown on hardware.
 - [ ] Run repeated physical-console stability tests and publish measurements.
