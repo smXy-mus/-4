@@ -8,6 +8,7 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Track gain, pan, mute and solo | Track controls | Endpoint, mute and solo assertions | Host test |
 | Master gain and finite-value handling | Master controls | NaN sanitization and output checks | Host test |
 | Master meter peak/RMS/clipping telemetry | `AudioEngine::process` and `process_routed` | Verify post-master-gain L/R peak and RMS, per-channel over-full-scale count, block counter | Host test |
+| Planar-to-interleaved AudioOut conversion | `AudioOutputAdapter::interleave_float_stereo` | Verify L/R ordering, non-finite sanitization, zero-frame handling and 256-frame bound | Host test |
 | Invalid track index rejected | Track control API | Boundary index assertions | Host test |
 | Runtime parameter handoff | Bounded SPSC command queue | Next-block application test | Host test |
 | Bounded command work per block | 64-command application limit | 101 queued updates across two blocks | Host test |
