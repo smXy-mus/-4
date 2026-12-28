@@ -34,7 +34,7 @@ The graph and bus/FX channel controls are persisted by NXA v5, including a teste
 
 `process_routed()` uses a caller-owned fixed workspace (176 nodes × stereo × 256 frames) that must be allocated before playback. It splits larger requests into bounded 256-frame chunks, preserves per-track insert DSP state, rejects an invalid/cyclic traversal by returning silence, and performs no allocation or locking in the render path. Host tests cover Track → Bus summing, bus gain/pan, parallel send summing through send slot 4, chunk-boundary delay continuity and zero render allocations.
 
-This is host-engine functionality only. The PS4 UI still edits/persists graph state but does not yet call `process_routed()`; no PS4 AudioOut output is active. Bus/FX mute, gain and pan affect this renderer; Bus/FX solo is currently editor state only, while track solo follows the existing track-solo rule.
+This is host-engine functionality only. The PS4 UI still edits/persists graph state but does not yet call `process_routed()`; no PS4 AudioOut output is active. Bus/FX mute, gain and pan affect this renderer. Graph-aware solo retains the upstream contributors and downstream route around soloed Track/Bus/FX nodes; host tests cover soloing a Bus while silencing unrelated tracks. Solo behavior across complex branched send graphs still needs broader tests.
 
 ## Planned signal flow
 
