@@ -2,6 +2,7 @@
 
 #include "nexus/spsc_queue.hpp"
 #include "nexus/dsp_chain.hpp"
+#include "nexus/mixer_graph.hpp"
 
 #include <array>
 #include <cstddef>
@@ -13,6 +14,17 @@ class AudioEngine final {
 public:
     static constexpr std::size_t kMaxTracks = 128;
     static constexpr std::size_t kMaxProcessFrames = 1024;
+
+    // Caller-owned fixed workspace for the typed Track/Bus/FX graph renderer.
+    // 176 nodes x stereo x 256 frames; allocate during setup, never in process.
+    static constexpr std::size_t kMaxRoutedFrames = 256;
+    struct RoutedWorkspace {
+        std::array<std::array<float,kMaxRoutedFrames>,MixerGraphModel::kNodes> left{};
+        std::array<std::array<float,kMaxRoutedFrames>,MixerGraphModel::kNodes> right{};
+        std::array<std::uint16_t,MixerGraphModel::kNodes> order{};
+        std::array<std::uint16_t,MixerGraphModel::kNodes> indegree{};
+        std::array<std::uint16_t,MixerGraphModel::kNodes> queue{};
+    };
 
     struct TrackControls {
         float gain = 1.0f;
@@ -49,6 +61,17 @@ public:
                  float* out_left,
                  float* out_right,
                  std::size_t frame_count) noexcept;
+
+    // Renders the typed Track/Bus/FX-return graph. The workspace must be
+    // exclusively owned by this audio stream and allocated before playback.
+    // Graph routing is topologically ordered once per call; node scratch is
+    // processed in bounded 256-frame chunks with no allocation or locking.
+    void process_routed(const float* const* inputs,
+                        const MixerGraphModel& graph,
+                        float* out_left,
+                        float* out_right,
+                        std::size_t frame_count,
+                        RoutedWorkspace& workspace) noexcept;
 
 private:
     enum class CommandType : std::uint8_t { track, master };
