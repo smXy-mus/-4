@@ -86,17 +86,17 @@ public:
         ProjectData candidate{};
         std::size_t p=16;
         for(auto& c:candidate.clips) {
-            c.start=get16(bytes,p);c.length=get16(bytes,p);
-            c.track=get8(bytes,p);c.kind=get8(bytes,p);c.active=get8(bytes,p);c.id=get32(bytes,p);
+            c.start=take16(bytes,p);c.length=take16(bytes,p);
+            c.track=get8(bytes,p);c.kind=get8(bytes,p);c.active=get8(bytes,p);c.id=take32(bytes,p);
             if(c.active>1||(c.active&&(c.track>=6||c.kind>1||c.start>=16||c.length==0||c.length>16-c.start||c.id==0)))return false;
         }
         for(auto& n:candidate.notes) {
-            n.start=get16(bytes,p);n.length=get16(bytes,p);
-            n.pitch=get8(bytes,p);n.velocity=get8(bytes,p);n.active=get8(bytes,p);n.id=get32(bytes,p);
+            n.start=take16(bytes,p);n.length=take16(bytes,p);
+            n.pitch=get8(bytes,p);n.velocity=get8(bytes,p);n.active=get8(bytes,p);n.id=take32(bytes,p);
             if(n.active>1||(n.active&&(n.start>=256||n.length==0||n.length>256-n.start||n.pitch>127||n.velocity==0||n.velocity>127||n.id==0)))return false;
         }
         for(auto& row:candidate.steps)for(auto& v:row){v=get8(bytes,p);if(v>1)return false;}
-        candidate.bpm=get16(bytes,p);candidate.metronome=get8(bytes,p);
+        candidate.bpm=take16(bytes,p);candidate.metronome=get8(bytes,p);
         if(p!=size||candidate.bpm<20||candidate.bpm>300||candidate.metronome>1)return false;
         out=candidate;
         return true;
@@ -107,8 +107,8 @@ private:
     static void put16(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint16_t v) noexcept {put8(b,p,static_cast<std::uint8_t>(v));put8(b,p,static_cast<std::uint8_t>(v>>8));}
     static void put32(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint32_t v) noexcept {for(int i=0;i<4;++i)put8(b,p,static_cast<std::uint8_t>(v>>(i*8)));}
     static std::uint8_t get8(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {return b[p++];}
-    static std::uint16_t get16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {const auto a=get8(b,p);return static_cast<std::uint16_t>(a|(static_cast<std::uint16_t>(get8(b,p))<<8));}
-    static std::uint32_t get32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {std::uint32_t v=0;for(int i=0;i<4;++i)v|=static_cast<std::uint32_t>(get8(b,p))<<(i*8);return v;}
+    static std::uint16_t take16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {const auto a=get8(b,p);return static_cast<std::uint16_t>(a|(static_cast<std::uint16_t>(get8(b,p))<<8));}
+    static std::uint32_t take32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {std::uint32_t v=0;for(int i=0;i<4;++i)v|=static_cast<std::uint32_t>(get8(b,p))<<(i*8);return v;}
     static std::uint16_t get16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t p) noexcept {return static_cast<std::uint16_t>(b[p]|(static_cast<std::uint16_t>(b[p+1])<<8));}
     static std::uint32_t get32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t p) noexcept {return static_cast<std::uint32_t>(b[p])|(static_cast<std::uint32_t>(b[p+1])<<8)|(static_cast<std::uint32_t>(b[p+2])<<16)|(static_cast<std::uint32_t>(b[p+3])<<24);}
     static std::uint32_t crc32(const std::uint8_t* data,std::size_t size) noexcept {
