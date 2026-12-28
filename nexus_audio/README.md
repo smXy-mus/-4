@@ -11,9 +11,9 @@ The latest source is on `nexus-audio`; use only a PKG from a successful [NEXUS A
 - Native SDL2 application shell for PS4.
 - Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
 - Transport strip with Play/Stop state, tempo adjustment, pattern selector and metronome toggle (UI state only).
-- Playlist with a fixed-capacity 32-clip model: click empty space to create, drag to move, drag the right edge to resize, Ctrl-drag marquee selection, Ctrl+Shift-drag additive marquee, Shift-click toggle selection, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete remove and arrow keys move the selected group; Shift+Left/Right resize the selected group. Channel Rack has eight independent 16-step rows with drag-paint. Piano Roll uses a fixed-capacity 256-note model with draw, move, resize, delete, velocity editing, transpose, group selection/marquee, group edit/duplicate, pitch/time scrolling and Ctrl+wheel zoom. Mixer strips and Browser categories are still visual placeholders.
+- Playlist with a fixed-capacity 32-clip model: click empty space to create, drag to move, drag the right edge to resize, Ctrl-drag marquee selection, Ctrl+Shift-drag additive marquee, Shift-click toggle selection, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete remove and arrow keys move the selected group; Shift+Left/Right resize the selected group. Channel Rack has eight independent 16-step rows with drag-paint. Piano Roll uses a fixed-capacity 256-note model with draw, move, resize, delete, velocity editing, transpose, group selection/marquee, group edit/duplicate, pitch/time scrolling and Ctrl+wheel zoom. Mixer now has a fixed 128-channel editor model; the visible page exposes 11 inserts plus Master with editable gain, pan, mute and solo. Browser categories remain placeholders.
 - Original dark UI palette and built-in bitmap type; no third-party proprietary UI assets.
-- Keyboard/mouse input and initial SDL joystick navigation for DualShock 4. A 32-snapshot session-only undo/redo history covers Playlist, Piano Roll, Channel Rack steps, BPM and metronome state; keyboard Ctrl+Z/Ctrl+Shift+Z (or Ctrl+Y) and DS4 Square/Triangle invoke undo/redo. NXA v1 snapshot save/load now covers Playlist clips, Piano Roll notes, Channel Rack steps, BPM and metronome state: Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
+- Keyboard/mouse input and initial SDL joystick navigation for DualShock 4. A 32-snapshot session-only undo/redo history covers Playlist, Piano Roll, Channel Rack steps, Mixer controls, BPM and metronome state; keyboard Ctrl+Z/Ctrl+Shift+Z (or Ctrl+Y) and DS4 Square/Triangle invoke undo/redo outside the Mixer context. NXA v3 save/load covers Playlist clips, Piano Roll notes, Channel Rack steps, BPM, metronome, all 128 mixer channel controls and Master gain; v1/v2 files migrate with default mixer values. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
 - Audio is deliberately disabled in this pass. No AudioOut initialization is performed.
 
 ## Packaging correction
@@ -33,11 +33,11 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 ## Controls
 
-- Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, drag selected clips to move them, and drag the right edge to resize. Ctrl-drag a rectangle to select multiple clips; Ctrl+Shift-drag adds to the current selection; Shift-click toggles an individual clip.
+- Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, drag selected clips to move them, and drag the right edge to resize. Ctrl-drag a rectangle to select multiple clips; Ctrl+Shift-drag adds to the current selection; Shift-click toggles an individual clip. In Mixer, drag faders for gain, drag the pan strip for balance, and click M/S to toggle mute/solo.
 - Space: toggle UI play state (no sound).
 - F5: Playlist; F6: Channel Rack; F7: Piano Roll; F8: Browser; F9: Mixer.
 - Playlist: Ctrl+N create, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete/Backspace remove, arrows move the selected group, Shift+Left/Right resize the selected group. Piano Roll: click empty cell to draw; drag body to move; drag edge to resize; right-click to delete; Shift-click adds/removes notes; Ctrl-drag selects a marquee; Ctrl+A selects all; Ctrl+D duplicates; Delete removes; arrows move/transpose, Ctrl+Up/Down shifts an octave; Shift+Left/Right resizes; velocity lane supports click/drag. Mouse wheel scrolls pitch, Ctrl+wheel zooms time, Shift+wheel scrolls timeline.
-- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play; Options+Cross saves, Options+Circle loads and Options+Square selects all Playlist clips or Piano Roll notes. L2+Cross deletes, R2+Cross duplicates, L2+Up shrinks and R2+Up extends the selected group; L2/R2 and D-pad otherwise navigate/move content. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
+- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play; Options+Cross saves, Options+Circle loads and Options+Square selects all Playlist clips or Piano Roll notes. L2+Cross deletes, R2+Cross duplicates, L2+Up shrinks and R2+Up extends the selected group. In Mixer, D-pad selects a strip, L2/R2 adjust gain, Square toggles mute and Triangle toggles solo. Controller mapping still needs physical validation. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
 
 ## Not implemented yet
 
@@ -45,7 +45,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 - Save As, rotating autosave generations, recovery-choice dialog, media references, project portability and persistent undo history. A single recovery snapshot is written every 60 seconds; Ctrl+Shift+O restores it, and startup falls back to it if the primary project is missing. Undo/redo currently exists only as a 32-snapshot in-memory session history.
 - Piano Roll copy/paste, quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, slice/mute tools and real context menus.
-- Functional mixer gestures/routing, Browser file operations, plugin hosting and floating windows.
+- Mixer signal routing, buses, inserts, sends, meters and audio-engine integration; Browser file operations, plugin hosting and floating windows.
 - Complete DS4 stick navigation/remapping and physical-console validation.
 
 ## Existing engine
