@@ -89,3 +89,15 @@ The Playlist model supports transactional slicing of all selected clips that cro
 ## Playlist mute
 
 Playlist clips carry a mute flag in the editor model. `M` selects the visible Mute tool; clicking a clip toggles that clip. The context menu's Mute action toggles the selected group: if every selected clip is already muted, it unmutes the group, otherwise it mutes the group. Muted clips are labeled `MUTED` as well as rendered with a subdued fill, so the state is not conveyed by color alone. This is currently arrangement metadata only; it does not silence playback because the audio engine is not connected. DualShock 4 currently uses `L2 + Square` for the group action (the physical mapping remains unverified). NXA v2 persists this flag and v1 projects load with mute disabled.
+
+
+## Mixer controls (current native UI prototype)
+
+- Mixer state is held in a fixed-capacity 128-channel model with gain, pan, mute and solo plus a Master gain.
+- The visible 12-strip page currently exposes 11 insert channels and Master. The model and project format reserve 128 channels.
+- Mouse: drag the vertical fader area to change gain; drag the pan strip to change balance; M/S buttons toggle mute and solo.
+- Keyboard: focus a strip with Up/Down; Left/Right adjust gain; Shift+Left/Right adjust pan.
+- DualShock 4: D-pad changes strip focus; L2/R2 adjust focused gain; Square toggles mute; Triangle toggles solo. Physical controller mapping remains unverified.
+- Mixer controls participate in the bounded in-memory undo snapshot.
+- NXA v3 saves/restores all 128 channels and Master gain; v1/v2 migration defaults mixer values.
+- These are editor controls only. The current prototype remains AUDIO OFFLINE; the mixer does not yet affect audible output, routing or meters.
