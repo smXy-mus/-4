@@ -6,9 +6,9 @@ NEXUS AUDIO is a native PS4 homebrew DAW prototype with an original dark interfa
 
 ## Workspaces
 
-- **Playlist:** 16-bar visible ruler, six lanes, fixed-capacity 32-clip model. Pattern and audio clip blocks are placeholders; there is no media playback. Ctrl-drag draws a rectangle selection, Ctrl+Shift-drag adds to it, Shift-click toggles individual clips, and Ctrl+A selects all. Selected clips can be moved/resized as a group, duplicated, or deleted.
+- **Playlist:** 16-bar visible ruler, six lanes, fixed-capacity 32-clip model. Pattern and audio clip blocks are placeholders; there is no media playback. Ctrl-drag draws a rectangle selection, Ctrl+Shift-drag adds to it, Shift-click toggles individual clips, and Ctrl+A selects all. Selected clips can be moved/resized as a group, duplicated, or deleted. Right-click opens a contextual Copy/Paste/Duplicate/Delete menu.
 - **Channel Rack:** eight rows with independent 16-step boolean patterns. Click toggles a step; left-drag paints the same state across steps in the active row.
-- **Piano Roll:** fixed-capacity 256-note model. The view shows 12 pitch rows and 16 timeline steps. Empty-cell click creates a note; body drag moves it; right-edge drag resizes it; right-click deletes it. Ctrl-drag marquee, Ctrl+Shift additive marquee, Shift-click toggle selection, group move/resize/transpose/velocity, duplicate and delete are supported. Note velocity is constrained to the valid 1–127 range both when creating/editing notes and when importing project state. Keyboard arrows edit selected notes; Ctrl+Up/Down transposes by an octave; Shift+Left/Right resizes; PageUp/PageDown scroll by 16 steps.
+- **Piano Roll:** fixed-capacity 256-note model. The view shows 12 pitch rows and 16 timeline steps. Empty-cell click creates a note; body drag moves it; right-edge drag resizes it; right-click opens a contextual edit menu with Copy, Paste, Duplicate and Delete actions. Ctrl-drag marquee, Ctrl+Shift additive marquee, Shift-click toggle selection, group move/resize/transpose/velocity, duplicate and delete are supported. Note velocity is constrained to the valid 1–127 range both when creating/editing notes and when importing project state. Keyboard arrows edit selected notes; Ctrl+Up/Down transposes by an octave; Shift+Left/Right resizes; PageUp/PageDown scroll by 16 steps.
 - **Mixer:** twelve visual strips including Master. Faders, inserts, routing and effects are not connected to audio.
 - **Browser:** eight category rows and a placeholder content area. File browsing/import is not implemented.
 
@@ -63,8 +63,8 @@ The PS4 package is built with the pinned OpenOrbis toolchain and SDL2 port. OELF
 - AudioOut backend integrated with the DAW engine; audible playback, recording, metering or latency handling.
 - Audio clip decoding/playback, WAV import/export, MIDI file import/export or project media management.
 - Real mixer faders, routing, sends, inserts, effects, instruments or plugin loading.
-- Piano Roll copy/paste, quantize, scale highlighting and an active snap-grid selector.
-- Playlist copy/paste, slice/mute tools, zoom/scroll and context menus.
+- Piano Roll quantize, scale highlighting and an active snap-grid selector.
+- Playlist slice/mute tools and zoom/scroll.
 - Mixer gestures, Browser file operations, plugin windows, floating/dockable panels and full window management.
 - Physical PS4 launch validation, actual DS4 mapping verification, and end-to-end keyboard/mouse/controller acceptance tests.
 
@@ -74,3 +74,8 @@ A successful cross-build proves that the package was produced and its executable
 ## Clipboard (fixed-capacity prototype)
 
 Playlist and Piano Roll models now expose fixed-capacity copy/paste operations. Copy compacts the current selection into bounded arrays; paste preserves relative time/track or time/pitch offsets, assigns fresh IDs, selects the pasted group, validates all source records, and rejects insufficient destination capacity without partial insertion. In the native UI prototype, Ctrl+C/Ctrl+V operate in the active Playlist or Piano Roll. DualShock 4 uses Options+Triangle to copy and L2+Triangle to paste. Clipboard contents are session-only and are not written into the NXA project file. Physical controller behavior remains unverified.
+
+
+## Context menus
+
+Playlist and Piano Roll right-click open an in-app contextual menu with Copy, Paste, Duplicate and Delete. The menu can be dismissed with Escape or by clicking outside it. Copy/Paste use the same fixed-capacity session clipboard as Ctrl+C/Ctrl+V. Menu actions operate on the current selection; right-clicking an unselected clip/note makes it the current target. This menu is implemented in the UI source but still requires physical PS4 mouse testing.
