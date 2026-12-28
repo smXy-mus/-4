@@ -70,5 +70,31 @@ int main() {
     auto invalid_clips = clip_buffer;
     invalid_clips[0].length = 0;
     assert(!clipboard_target.paste_clips(invalid_clips, clip_count, 0, 0));
+    nexus::PlaylistModel slicing;
+    assert(slicing.select_at(3, 1));
+    assert(slicing.slice_selected_at(4));
+    assert(slicing.active_count() == 4);
+    assert(slicing.selected_count() == 2);
+    bool found_left = false, found_right = false;
+    for (std::size_t i = 0; i < nexus::PlaylistModel::kCapacity; ++i) {
+        const auto* clip = slicing.at(i);
+        if (!clip || clip->track != 1) continue;
+        if (clip->start == 3 && clip->length == 1) found_left = true;
+        if (clip->start == 4 && clip->length == 1) found_right = true;
+    }
+    assert(found_left && found_right);
+    assert(!slicing.slice_selected_at(4)); // A cut at an edge is a no-op.
+
+    nexus::PlaylistModel slice_capacity;
+    assert(slice_capacity.erase_selected());
+    for (int i = 0; i < 29; ++i)
+        assert(slice_capacity.create(0, static_cast<std::uint8_t>(i % 6), 2, 0));
+    // Fill all remaining slots, then verify a failed split changes nothing.
+    while (slice_capacity.active_count() < nexus::PlaylistModel::kCapacity)
+        assert(slice_capacity.create(0, 0, 2, 0));
+    slice_capacity.select_all();
+    const auto before_slice_count = slice_capacity.active_count();
+    assert(!slice_capacity.slice_selected_at(1));
+    assert(slice_capacity.active_count() == before_slice_count);
     return 0;
 }
