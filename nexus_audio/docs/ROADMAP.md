@@ -23,7 +23,7 @@ Status labels: **not started**, **in progress**, **verified**. A task is verifie
 - [ ] Verify physical DualShock 4 mapping and keyboard/mouse input.
 - [ ] Verify project save/load and autosave recovery on the console filesystem.
 
-Current build evidence: PS4 UI build run [52244957658](https://github.com/smXy-mus/-4/actions/runs/52244957658), source commit `15a6cf41d21297f058bacdc0b2f4c6873d2406d7`. This proves cross-compilation, FSELF verification and packaging, not physical launch.
+Current build evidence: PS4 UI build run [52294420346](https://github.com/smXy-mus/-4/actions/runs/52294420346), source commit `6baa8b2c786d4c0e8facf8fda2e106cf7e7da116`; host tests [52294483176](https://github.com/smXy-mus/-4/actions/runs/52294483176) and Core/SDL [52294483168](https://github.com/smXy-mus/-4/actions/runs/52294483168) passed. This proves cross-compilation, FSELF verification, packaging and host tests, not physical launch.
 
 ## Stage 2 — PS4 AudioOut proof
 - [x] Inspect AudioOut declarations and compile a minimal native probe against pinned OpenOrbis headers.
@@ -46,7 +46,8 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [x] Add bounded planar-to-interleaved float-stereo conversion adapter with host tests.
 - [ ] Add render deadline and underrun telemetry.
 - [x] Add integer-rational sample-accurate transport clock with exact PPQ phase accumulation and host tests.
-- [ ] Connect transport clock to the output worker and scheduled clip/instrument events.
+- [x] Add bounded sample-offset scheduling from Playlist pattern clips and Piano Roll notes, including note-on/off ordering and block-boundary handling.
+- [ ] Connect the scheduler to instrument voices and the output worker.
 - [ ] Add stereo source support.
 - [ ] Integrate the engine with the PS4 AudioOut backend after hardware probe acceptance.
 
