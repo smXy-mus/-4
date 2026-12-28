@@ -63,5 +63,10 @@ if(NEXUS_AUDIO_BUILD_TESTS)
     target_include_directories(nexus_audio_pattern_scheduler_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_features(nexus_audio_pattern_scheduler_test PRIVATE cxx_std_17)
     add_test(NAME nexus_audio_pattern_scheduler_test COMMAND nexus_audio_pattern_scheduler_test)
+
+    add_executable(nexus_audio_poly_synth_test tests/poly_synth_test.cpp)
+    target_include_directories(nexus_audio_poly_synth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_features(nexus_audio_poly_synth_test PRIVATE cxx_std_17)
+    add_test(NAME nexus_audio_poly_synth_test COMMAND nexus_audio_poly_synth_test)
 endif()
 
