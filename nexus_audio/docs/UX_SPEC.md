@@ -184,3 +184,10 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 6. Host tests for command behavior and CI cross-build; physical DualShock 4 and keyboard/mouse checks on PS4 remain separate required validation gates.
 
 Current implementation status: Playlist clip move and right-edge resize, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/marquee, slice/mute tools, context menus, Piano Roll copy/paste/quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation and project persistence remain pending. Session-only undo/redo now uses a bounded 32-snapshot history; the history is not saved with the project. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
+
+
+### Clipboard behavior
+- Ctrl+C copies the active Playlist clip selection or Piano Roll note selection.
+- Ctrl+V pastes the copied group after the current primary selection while preserving relative spacing and track/pitch intervals; with no anchor, it pastes from the editor origin.
+- DualShock 4: Options+Triangle copies; L2+Triangle pastes.
+- Clipboard is bounded, session-only, and rejects malformed records or insufficient capacity without partial insertion.
