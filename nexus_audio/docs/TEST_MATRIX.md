@@ -73,3 +73,5 @@ make -C nexus_audio/ps4
 - FSELF magic and PKG packaging checks prove artifact structure only.
 - Physical audio output requires a real console, audible confirmation, return-code capture and repeated-run evidence.
 - A feature without implementation or evidence remains explicitly not implemented or hardware-unverified.
+
+| Mixer graph snapshot handoff | `AudioEngine::post_graph_snapshot` + snapshot-driven `process_routed` | Verify copied snapshot isolation, newest queued snapshot adoption, queue-full behavior and zero render allocations | Host test |
