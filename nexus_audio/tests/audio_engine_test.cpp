@@ -197,6 +197,79 @@ void test_command_budget_is_bounded() {
     assert(near(engine.master_gain(), 0.25f));
 }
 
+void test_insert_lowpass_and_compressor() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls{};
+    controls.inserts[0].type=nexus::DspChain::Type::lowpass;
+    controls.inserts[0].a=0.5f;
+    assert(engine.set_track_controls(0,controls));
+    const std::array<float,3> impulse{{1.0f,0.0f,0.0f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0]=impulse.data();
+    std::array<float,3> left{},right{};
+    engine.process(streams,left.data(),right.data(),impulse.size());
+    assert(near(left[0],0.5f)&&near(left[1],0.25f)&&near(left[2],0.125f));
+
+    engine=nexus::AudioEngine{};
+    controls={};
+    controls.inserts[0].type=nexus::DspChain::Type::compressor;
+    controls.inserts[0].a=0.5f;
+    controls.inserts[0].b=4.0f;
+    assert(engine.set_track_controls(0,controls));
+    const std::array<float,1> loud{{1.0f}};
+    streams[0]=loud.data();
+    engine.process(streams,left.data(),right.data(),1);
+    assert(near(left[0],0.625f));
+}
+
+void test_insert_saturation_and_delay() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls{};
+    controls.inserts[0].type=nexus::DspChain::Type::saturation;
+    controls.inserts[0].a=2.0f;
+    assert(engine.set_track_controls(0,controls));
+    const std::array<float,1> half{{0.5f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0]=half.data();
+    float left=0.0f,right=0.0f;
+    engine.process(streams,&left,&right,1);
+    assert(near(left,std::tanh(1.0f)/std::tanh(2.0f)));
+
+    engine=nexus::AudioEngine{};
+    controls={};
+    controls.inserts[0].type=nexus::DspChain::Type::delay;
+    controls.inserts[0].a=0.5f;
+    controls.inserts[0].b=0.0f;
+    controls.inserts[0].delay_samples=2;
+    assert(engine.set_track_controls(0,controls));
+    const std::array<float,3> impulse{{1.0f,0.0f,0.0f}};
+    streams[0]=impulse.data();
+    std::array<float,3> outLeft{},outRight{};
+    engine.process(streams,outLeft.data(),outRight.data(),3);
+    assert(near(outLeft[0],0.5f)&&near(outLeft[1],0.0f)&&near(outLeft[2],0.5f));
+}
+
+void test_insert_validation_and_queued_update() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::TrackControls controls{};
+    controls.inserts[0].type=nexus::DspChain::Type::delay;
+    controls.inserts[0].delay_samples=2048;
+    assert(!engine.set_track_controls(0,controls));
+    controls.inserts[0].delay_samples=128;
+    controls.inserts[1].type=nexus::DspChain::Type::delay;
+    assert(!engine.set_track_controls(0,controls));
+    controls={};
+    controls.inserts[0].type=nexus::DspChain::Type::lowpass;
+    controls.inserts[0].a=0.25f;
+    assert(engine.post_track_controls(0,controls));
+    const std::array<float,1> input{{1.0f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0]=input.data();
+    float left=0.0f,right=0.0f;
+    engine.process(streams,&left,&right,1);
+    assert(near(left,0.25f)&&near(right,0.25f));
+}
+
 void test_spsc_queue_capacity_and_wrap() {
     nexus::SpscQueue<int, 4> queue;
     int value = 0;
@@ -243,6 +316,9 @@ int main() {
     test_invalid_indices_and_null_buffers();
     test_queued_parameter_handoff();
     test_command_budget_is_bounded();
+    test_insert_lowpass_and_compressor();
+    test_insert_saturation_and_delay();
+    test_insert_validation_and_queued_update();
     test_spsc_queue_capacity_and_wrap();
     test_all_128_tracks_and_no_render_allocations();
     return 0;
