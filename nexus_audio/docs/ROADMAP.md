@@ -40,7 +40,7 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [x] Test 128-track summing and zero C++ heap allocations in the host render call.
 - [x] Add bounded immutable mixer-graph snapshot publication into audio-owned renderer state.
 - [x] Add preallocated 256-frame planar-to-interleaved render pipeline for the output worker.
-- [x] Add opt-in PS4 AudioOut probe worker with F8 start/stop and join-before-close lifecycle.
+- [x] Add opt-in PS4 AudioOut probe worker with F10 start/stop and join-before-close lifecycle.
 - [ ] Verify audible output and repeated open/close on physical PS4 hardware.
 - [ ] Replace diagnostic oscillator input with scheduled clips/instrument voices.
 - [x] Add bounded planar-to-interleaved float-stereo conversion adapter with host tests.
