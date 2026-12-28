@@ -83,7 +83,7 @@ Playlist and Piano Roll right-click open an in-app contextual menu with Copy, Pa
 
 ## Playlist slicing
 
-The Playlist model supports transactional slicing of all selected clips that cross a chosen bar. Each crossing clip becomes left and right segments with preserved track/type and a fresh ID for the right segment. Existing selection is retained across the split. The operation first counts required free slots; if capacity is insufficient, no clip is modified. In the UI prototype, the current bar is set by Playlist pointer position; press `C` or choose `SLICE` in the Playlist context menu. Audio remains offline, so this edits arrangement metadata only and does not split media files.
+The Playlist model supports transactional slicing of all selected clips that cross a chosen bar. Each crossing clip becomes left and right segments with preserved track/type and a fresh ID for the right segment. Existing selection is retained across the split. The operation first counts required free slots; if capacity is insufficient, no clip is modified. In the UI prototype, choose the `SLICE` toolbar tool (or press `C`) and click inside the selected clip at the desired cut bar; the context menu also offers an immediate `SLICE` command at the bar under the pointer. Audio remains offline, so this edits arrangement metadata only and does not split media files.
 
 
 ## Playlist mute
