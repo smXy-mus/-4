@@ -312,6 +312,79 @@ void test_insert_validation_and_queued_update() {
     assert(near(left,0.25f)&&near(right,0.25f));
 }
 
+void test_routed_track_through_bus() {
+    nexus::AudioEngine engine;
+    nexus::MixerGraphModel graph;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    assert(graph.set_output(nexus::MixerGraphModel::NodeRef::track(0),
+                            nexus::MixerGraphModel::NodeRef::bus(0)));
+    nexus::MixerGraphModel::ChannelControls bus{};
+    bus.gain = 0.5f;
+    bus.pan = -0.5f;
+    assert(graph.set_bus_controls(0, bus));
+
+    const std::array<float, 3> input{{0.8f, -0.4f, 0.2f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    std::array<float, 3> left{}, right{};
+    engine.process_routed(streams, graph, left.data(), right.data(),
+                          input.size(), workspace);
+    assert(near(left[0], 0.4f));
+    assert(near(right[0], 0.2f));
+    assert(near(left[1], -0.2f));
+    assert(near(right[1], -0.1f));
+}
+
+void test_routed_parallel_send_and_fourth_slot() {
+    nexus::AudioEngine engine;
+    nexus::MixerGraphModel graph;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    const auto track = nexus::MixerGraphModel::NodeRef::track(0);
+    const auto bus = nexus::MixerGraphModel::NodeRef::bus(0);
+    assert(graph.set_output(track, nexus::MixerGraphModel::NodeRef::master()));
+    assert(graph.set_output(bus, nexus::MixerGraphModel::NodeRef::master()));
+    assert(graph.set_send(track, 3, bus, 0.25f));
+
+    const std::array<float, 2> input{{0.8f, -0.4f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    std::array<float, 2> left{}, right{};
+    engine.process_routed(streams, graph, left.data(), right.data(),
+                          input.size(), workspace);
+    assert(near(left[0], 1.0f));
+    assert(near(right[0], 1.0f));
+    assert(near(left[1], -0.5f));
+    assert(near(right[1], -0.5f));
+}
+
+void test_routed_graph_chunks_and_no_allocations() {
+    nexus::AudioEngine engine;
+    nexus::MixerGraphModel graph;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    nexus::AudioEngine::TrackControls controls{};
+    controls.inserts[0].type = nexus::DspChain::Type::delay;
+    controls.inserts[0].a = 1.0f;
+    controls.inserts[0].b = 0.0f;
+    controls.inserts[0].delay_samples = 257;
+    assert(engine.set_track_controls(0, controls));
+
+    std::array<float, 300> input{};
+    std::array<float, 300> left{}, right{};
+    input[0] = 1.0f;
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    engine.process_routed(streams, graph, left.data(), right.data(),
+                          input.size(), workspace);
+    count_allocations.store(false, std::memory_order_relaxed);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
+    assert(near(left[0], 0.0f));
+    assert(near(left[256], 0.0f));
+    assert(near(left[257], 1.0f));
+    assert(near(right[257], 1.0f));
+}
+
 void test_spsc_queue_capacity_and_wrap() {
     nexus::SpscQueue<int, 4> queue;
     int value = 0;
@@ -363,6 +436,9 @@ int main() {
     test_insert_validation_and_queued_update();
     test_delay_state_crosses_render_chunks();
     test_dsp_render_has_no_heap_allocations_and_sanitizes_input();
+    test_routed_track_through_bus();
+    test_routed_parallel_send_and_fourth_slot();
+    test_routed_graph_chunks_and_no_allocations();
     test_spsc_queue_capacity_and_wrap();
     test_all_128_tracks_and_no_render_allocations();
     return 0;
