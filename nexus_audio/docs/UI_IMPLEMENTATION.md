@@ -5,13 +5,14 @@ A native SDL2 workspace with an original NEXUS visual language and a FL Studio-i
 
 ## Panels
 - Persistent transport: UI-only Play/Stop state, Record placeholder, BPM controls, pattern selector, snap and metronome toggle.
-- Playlist: 16-bar visible ruler, six lanes, pattern/audio placeholder clips, selection, movement, right-edge resize and deletion.
+- Playlist: 16-bar visible ruler, six lanes, 32-clip model, Ctrl-drag rectangle multi-selection, Ctrl+Shift additive marquee, Shift-click toggle, Ctrl+A select all, group move/resize/duplicate/delete. Pattern/audio clip blocks remain placeholders without media playback.
 - Channel Rack: eight independent 16-step rows; click toggles a step and left-drag paints the same on/off state across a row.
 - Piano Roll: 12 visible pitch rows × 16 time steps, fixed-capacity note model with 256 notes, note drawing, selection, body drag, edge resize, right-click deletion, keyboard movement/transposition and a velocity lane.
 - Mixer: twelve visible strips including Master; insert slots are placeholders.
 - Browser: project/media categories and placeholder content pane.
 
 ## Shared input behavior
+- Playlist selection is stored in the editor model. Mouse marquee and keyboard group commands operate on the same selected clip set; movement and resizing clamp the group as a unit so relative spacing is preserved.
 - Mouse is the primary precision editor: click, drag, edge resize and context-sensitive right-click actions.
 - Keyboard uses the same model operations: Space Play/Stop; Ctrl+Z undo; Ctrl+Shift+Z or Ctrl+Y redo; F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer; arrows move selection; Shift+Left/Right resize; Delete/Backspace delete; Ctrl+D duplicates; Escape cancels the current gesture.
 - DualShock 4 remains supported: L1/R1 switch workspaces; Cross activates the focused step/note; Square undo; Triangle redo; Circle stops; Options toggles Play; D-pad navigates focus/steps; L2/R2 move selected content horizontally when a selection exists.
