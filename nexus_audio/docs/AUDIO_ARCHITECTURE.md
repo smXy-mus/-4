@@ -26,6 +26,12 @@ AudioEngine::process() copies each input into one reusable 1024-sample scratch b
 
 This DSP chain is currently reachable through the host AudioEngine API and its tests only. It is not connected to the SDL2 PS4 UI or AudioOut backend, and no audible PS4 playback is claimed. The low-pass is a simple tone-shaping filter, not a parametric multi-band EQ.
 
+## Typed bus and FX-return graph model
+
+MixerGraphModel defines typed nodes for 128 tracks, 32 buses, 16 FX returns and the Master destination. Every non-Master node has one main output and four sends. Track, bus and FX-return identifiers are distinct types; invalid indices, self-routes and feedback cycles across mixed node types are rejected using a fixed-size graph traversal. Bus and FX-return gain/pan/mute/solo editor controls are also represented.
+
+This is a standalone host-tested model at this stage. It is not yet merged with the existing NXA v4 MixerModel state, serialized into projects, displayed in the PS4 UI or processed by AudioEngine. The current AudioEngine still renders independent mono tracks directly to the stereo master; bus and FX-return audio summing is future work.
+
 ## Planned signal flow
 
 ```text
