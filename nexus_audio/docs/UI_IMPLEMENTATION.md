@@ -26,6 +26,7 @@ A native SDL2 workspace with an original NEXUS visual language and a FL Studio-i
 - Left/Right: move selected note by one step; Shift+Left/Right: shorten/lengthen by one step.
 - Up/Down: transpose by one semitone; Ctrl+Up/Down: transpose by an octave.
 - Click/drag the velocity lane: select the first note beginning at that step and set its velocity.
+- Mouse wheel: scroll pitch range; Ctrl+wheel: horizontal time zoom; Shift+wheel: horizontal timeline scroll. PageUp/PageDown scroll by one visible 16-step page.
 - Enter or DS4 Cross toggles a note at the focused step and visible pitch row.
 
 ## Models and realtime constraints
@@ -37,7 +38,7 @@ Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSce
 ## Known limitations
 - No AudioOut backend, audio thread, recording, clip playback or audible transport.
 - No project serializer, save/recovery, undo/redo or import/export.
-- No Piano Roll multi-select, marquee, copy/paste, quantize, scale highlighting, snap selector behavior, zoom or scroll.
+- No Piano Roll multi-select, marquee, copy/paste, quantize, scale highlighting or active snap-grid selector. Piano Roll currently has basic pitch/time scrolling and horizontal zoom.
 - Playlist still lacks marquee selection, slice/mute tools, zoom/scroll and real context menus.
 - Mixer gestures, Browser file operations, plugin windows and dock/floating window management remain unimplemented.
 - No physical PS4 launch or DualShock 4 verification has been completed.
