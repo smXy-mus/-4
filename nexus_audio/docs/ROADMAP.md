@@ -57,6 +57,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 ## Stage 4 — arrangement and media
 - [x] Fixed-capacity Playlist clip model and group editing.
 - [x] NXA v1 persistence for Playlist clips, Piano Roll notes, Channel Rack steps, BPM and metronome.
+- [x] Add bounded RIFF/WAVE metadata reader with chunk-order handling, odd-byte padding, PCM/IEEE-float format checks and malformed-file rejection; integrate it into Browser metadata inspection with host tests.
 - [~] SDL_LoadWAV + SDL_AudioCVT path decodes supported WAV files for preview and converts to 48 kHz float stereo; full media metadata model and playlist sample source integration remain open.
 - [ ] Background decode and streaming cache.
 - [ ] Audio clip model connected to decoded media and transport.
