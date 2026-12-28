@@ -77,3 +77,5 @@ make -C nexus_audio/ps4
 | Mixer graph snapshot handoff | `AudioEngine::post_graph_snapshot` + snapshot-driven `process_routed` | Verify copied snapshot isolation, newest queued snapshot adoption, queue-full behavior and zero render allocations | Host test |
 
 | Engine-to-device render pipeline | `AudioOutputPipeline::render` | Verify graph snapshot consumption, stereo interleaving, 256-frame bound and zero render allocations | Host test |
+
+| PS4 AudioOut diagnostic tone | F8 starts/stops opt-in 440 Hz probe | Verify port open, audible stereo output, stop/join/close and error reporting on PS4 Slim | Physical console required; not yet verified |
