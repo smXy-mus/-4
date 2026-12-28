@@ -32,7 +32,8 @@ const char* statusMessage="READY";
 bool contextMenuOpen=false;
 int contextMenuX=0,contextMenuY=0;
 enum ContextAction{CTX_COPY,CTX_PASTE,CTX_DUPLICATE,CTX_DELETE,CTX_SLICE};
-int contextMenuItemCount(){return s.page==PLAYLIST?5:4;}\nvoid openContextMenu(int x,int y){contextMenuOpen=true;const int height=contextMenuItemCount()*44;contextMenuX=std::clamp(x,0,W-230);contextMenuY=std::clamp(y,74,H-height);}
+int contextMenuItemCount(){return s.page==PLAYLIST?5:4;}
+void openContextMenu(int x,int y){contextMenuOpen=true;const int height=contextMenuItemCount()*44;contextMenuX=std::clamp(x,0,W-230);contextMenuY=std::clamp(y,74,H-height);}
 void runContextAction(ContextAction action){
     if(action==CTX_COPY){copySelection();contextMenuOpen=false;return;}
     if(action==CTX_PASTE){pasteSelection();contextMenuOpen=false;return;}
