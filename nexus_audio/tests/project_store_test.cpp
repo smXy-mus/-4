@@ -74,7 +74,7 @@ int main() {
     };
     const auto v4sum=v4crc(version4.data()+16,v4PayloadSize);
     for(int i=0;i<4;++i)version4[12+i]=static_cast<std::uint8_t>(v4sum>>(i*8));
-    std::FILE* v4file=std::fopen(path,"wb");
+    v4file=std::fopen(path,"wb");
     assert(v4file && std::fwrite(version4.data(),1,version4.size(),v4file)==version4.size());
     assert(std::fclose(v4file)==0);
     nexus::ProjectData migratedV4{};
