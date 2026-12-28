@@ -12,7 +12,7 @@ Panels in the first pass
 - Browser: project/media categories and a content pane.
 
 Input
-Mouse clicks and drag, Space, F1-F5, arrows and Enter. Playlist clips are selected by clicking; clicking empty timeline space creates a pattern clip, and dragging a selected clip moves it across bars and tracks. Ctrl+N creates a clip, Ctrl+D duplicates the selected clip, Delete/Backspace removes it, arrow keys move the selected clip, and Shift+Left/Right resizes it by one bar. Escape cancels an active drag/resize before it can exit the app. SDL joystick polling uses the OpenOrbis SDL2 sample's DualShock 4 button indices: L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle, L2/R2 step movement and D-pad focus/step navigation. Physical-console mapping still needs verification. Validate button indices and screen coordinate mapping on the actual DualShock 4.
+Mouse clicks and drag, Space, F1-F5, arrows and Enter. Playlist clips are selected by clicking; clicking empty timeline space creates a pattern clip, and dragging a selected clip moves it across bars and tracks. Ctrl+N creates a clip, Ctrl+D duplicates the selected clip, Delete/Backspace removes it, arrow keys move the selected clip, and Shift+Left/Right resizes it by one bar. Escape cancels an active drag/resize and does not exit the application. SDL joystick polling uses the OpenOrbis SDL2 sample's DualShock 4 button indices: L1/R1 workspace switching, Cross activation, Circle stop, Options play toggle, L2/R2 step movement and D-pad focus/step navigation. Physical-console mapping still needs verification. Validate button indices and screen coordinate mapping on the actual DualShock 4.
 
 Platform/build
 Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSceAudioOut` required by the SDL2 archive. Runtime modules are taken from the toolchain's `samples/piglet` tree (`libc.prx`, `libSceFios2.prx`, `right.sprx`). create-fself writes the final eboot.bin; the OELF is an intermediate artifact only. Do not copy OELF over eboot.bin.
@@ -27,3 +27,5 @@ Recent interaction increment
 - Shift+Left / Shift+Right resize the selected clip by one bar; plain arrows continue to move it.
 - Escape first cancels an active move/resize gesture and only exits when no gesture is active.
 - Still pending: Ctrl+wheel zoom, marquee selection, slice/mute tools, right-click context menus, and true undo/redo. Do not treat these as implemented.
+
+- Workspace keys now follow the FL-style layout: F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer. Ctrl+B duplicates the selected Playlist clip as an alternate duplicate shortcut.
