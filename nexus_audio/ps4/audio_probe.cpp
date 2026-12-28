@@ -114,7 +114,11 @@ int audioOutProbeThread(void* opaque) {
             const std::size_t totalFrames = previewLength / (sizeof(float) * 2u);
             const std::size_t currentFrame = previewOffset / (sizeof(float) * 2u);
             const std::size_t count = std::min<std::size_t>(256, totalFrames - currentFrame);
-            std::memcpy(previewBlock.data(), previewBytes + previewOffset, count * sizeof(float) * 2u);
+            const float* decoded = reinterpret_cast<const float*>(previewBytes + previewOffset);
+            for(std::size_t sample=0;sample<count*2;++sample) {
+                const float value=decoded[sample];
+                previewBlock[sample]=std::isfinite(value)?std::clamp(value*0.8f,-1.0f,1.0f):0.0f;
+            }
             if (count < 256) std::fill(previewBlock.begin() + static_cast<std::ptrdiff_t>(count * 2), previewBlock.end(), 0.0f);
             previewOffset += static_cast<Uint32>(count * sizeof(float) * 2u);
             output = previewBlock.data();
