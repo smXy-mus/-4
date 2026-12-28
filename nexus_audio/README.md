@@ -37,7 +37,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 - Space: toggle UI play state (no sound).
 - F5: Playlist; F6: Channel Rack; F7: Piano Roll; F8: Browser; F9: Mixer.
 - Playlist: Ctrl+N create, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete/Backspace remove, arrows move the selected group, Shift+Left/Right resize the selected group. Piano Roll: click empty cell to draw; drag body to move; drag edge to resize; right-click to delete; Shift-click adds/removes notes; Ctrl-drag selects a marquee; Ctrl+A selects all; Ctrl+D duplicates; Delete removes; arrows move/transpose, Ctrl+Up/Down shifts an octave; Shift+Left/Right resizes; velocity lane supports click/drag. Mouse wheel scrolls pitch, Ctrl+wheel zooms time, Shift+wheel scrolls timeline.
-- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play; Options+Cross saves and Options+Circle loads the project. L2/R2 and D-pad navigate steps/focus. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
+- DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play; Options+Cross saves, Options+Circle loads and Options+Square selects all Playlist clips or Piano Roll notes. L2/R2 and D-pad navigate steps/focus. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
 
 ## Not implemented yet
 
