@@ -43,5 +43,10 @@ if(NEXUS_AUDIO_BUILD_TESTS)
     target_include_directories(nexus_audio_project_store_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_features(nexus_audio_project_store_test PRIVATE cxx_std_17)
     add_test(NAME nexus_audio_project_store_test COMMAND nexus_audio_project_store_test)
+
+    add_executable(nexus_audio_mixer_model_test tests/mixer_model_test.cpp)
+    target_include_directories(nexus_audio_mixer_model_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_features(nexus_audio_mixer_model_test PRIVATE cxx_std_17)
+    add_test(NAME nexus_audio_mixer_model_test COMMAND nexus_audio_mixer_model_test)
 endif()
 
