@@ -29,14 +29,14 @@ NEXUS AUDIO is a native PS4 homebrew DAW prototype with an original dark interfa
 
 The code polls SDL joystick button indices based on the OpenOrbis SDL2 sample mapping. The physical mapping has not yet been confirmed on a console.
 
-- L1/R1 switch workspaces.
-- Cross activates the focused editor item; Circle stops the UI transport; Options toggles the UI Play state.
-- D-pad navigates focus or the selected content; L2/R2 move selected content horizontally.
+- L1/R1 switch workspaces; while Mixer is active, Options+L1/Options+R1 cycle the INSERTS/BUS/FX RETURNS bank.
+- Cross activates the focused editor item; in Mixer it cycles the selected strip's valid output destination. Circle stops the UI transport; Options toggles the UI Play state.
+- D-pad navigates focus or the selected content; in Bus/FX banks it also crosses page boundaries. L2/R2 adjust Mixer gain when Mixer is active; otherwise they move selected content horizontally.
 - Options+Cross saves; Options+Circle loads.
 - Options+Square selects all in Playlist/Piano Roll.
 - L2+Cross deletes; R2+Cross duplicates.
 - L2+Up / R2+Up shrink or extend selected clips/notes.
-- Square undo; Triangle redo.
+- Square toggles Mixer mute; Triangle toggles Mixer solo. Outside Mixer, Square undo and Triangle redo. L2+Square toggles the first Mixer send while Mixer is active.
 
 ## Project persistence
 
