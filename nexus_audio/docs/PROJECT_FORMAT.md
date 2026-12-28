@@ -38,7 +38,10 @@ Record fields use fixed-width integers. Active records are validated before repl
 - Save writes a sibling temporary file, flushes and closes it, then renames it over the target where the filesystem supports atomic replacement.
 - Failed writes remove the temporary file and leave the previous target untouched.
 - The audio render thread never performs project I/O.
-- The prototype currently has one fixed save slot, no Save As dialog and no autosave generations.
+- The prototype has one fixed manual save slot plus a separate periodic recovery snapshot at `/data/nexus_audio/autosave.nxa`.
+- The UI writes the recovery snapshot every 60 seconds; Ctrl+Shift+O explicitly restores it.
+- Startup loads the primary project first and falls back to the recovery snapshot when the primary file is absent or invalid.
+- Autosave currently snapshots the editor state unconditionally; dirty-state tracking, rotating generations and a recovery-choice dialog are not implemented.
 - The implementation calls `fflush`; durable `fsync`/directory-sync behavior is not yet implemented or verified on PS4.
 
 ## Current limitations and future compatibility
@@ -46,7 +49,7 @@ Record fields use fixed-width integers. Active records are validated before repl
 - Version 1 is a prototype snapshot, not yet the full production project schema.
 - The original directory/JSON layout below is a future design target, not accepted by the current parser.
 - Future versions must add deterministic migrations and fixture tests; version 1 must not be silently reinterpreted.
-- Media references, relative-path validation, content hashes, track UUIDs, automation, plugin state, autosave recovery and Save As remain future work.
+- Media references, relative-path validation, content hashes, track UUIDs, automation, plugin state, autosave generations and Save As remain future work.
 
 ## Future expanded project layout
 
