@@ -1,6 +1,6 @@
 # NXA project format
 
-**Status:** Version 2 binary snapshot is implemented and host-tested. It stores Playlist clips (including mute state), Piano Roll notes, Channel Rack steps, BPM and metronome state. Version 1 files remain readable; legacy clips migrate with mute disabled. Audio media, track routing, plugins, automation, workspace layout and undo history are not yet serialized.
+**Status:** Version 3 binary snapshot is implemented and host-tested. It stores Playlist clips (including mute state), Piano Roll notes, Channel Rack steps, BPM, metronome, 128 mixer channel gain/pan/mute/solo states and Master gain. Versions 1 and 2 remain readable; legacy mixer values default to unity gain, centred pan, unmuted and unsoloed.
 
 ## File layout
 
@@ -14,24 +14,28 @@ Keyboard shortcuts: `Ctrl+S` saves to this file; `Ctrl+O` loads it. Save/load op
 
 ## Versioned binary container
 
-All integer fields are little-endian. The 16-byte header contains:
+All integer fields are little-endian. Floating-point mixer fields are serialized as IEEE-754 binary32 bit patterns in little-endian byte order. The 16-byte header contains:
 
 | Offset | Size | Meaning |
 |---:|---:|---|
 | 0 | 4 | ASCII magic `NXAP` |
-| 4 | 2 | Format version (2 for new saves; 1 remains readable) |
+| 4 | 2 | Format version (3 for new saves; 1 and 2 remain readable) |
 | 6 | 2 | Reserved, must be zero |
 | 8 | 4 | Payload byte count |
 | 12 | 4 | CRC-32 of the payload (IEEE polynomial) |
 
-Version 2 payload is a fixed sequence:
+Version 3 payload is a fixed sequence:
 
 1. 32 Playlist clip records: start, length, track, kind, active flag, stable ID, muted flag.
 2. 256 Piano Roll note records: start, length, MIDI pitch, velocity, active flag, stable ID.
 3. 8 × 16 Channel Rack step flags.
 4. BPM (unsigned 16-bit) and metronome flag.
+5. Master gain (binary32).
+6. 128 mixer records, each containing gain (binary32), pan (binary32), muted flag and solo flag.
 
-Version 1 used the same sequence without the clip muted flag. The loader accepts both versions; v1 clips are migrated with `muted=false`. New saves always write version 2.
+Mixer gain range is 0.0–2.0, pan range is -1.0–+1.0, and boolean fields must be 0 or 1. Invalid or non-finite values are rejected. The editor applies the loaded mixer snapshot transactionally through a temporary model before replacing live state.
+
+Version 2 used the same sequence as v1 with an additional clip muted flag. Version 1 had no clip muted flag. Both versions load with default mixer settings. New saves always write version 3.
 
 Record fields use fixed-width integers. Active records are validated before replacing the current editor state. Unknown versions, incorrect payload sizes, invalid field ranges, truncated files, trailing bytes and checksum mismatches are rejected. Loading is transactional: data is decoded and validated into a temporary structure before it is applied to the editor.
 
@@ -48,9 +52,11 @@ Record fields use fixed-width integers. Active records are validated before repl
 
 ## Current limitations and future compatibility
 
-- Versions 1 and 2 are prototype snapshots, not yet the full production project schema.
+- Versions 1–3 are prototype snapshots, not yet the full production project schema.
+- Mixer parameters are editor state only; the audio backend does not yet consume them.
+- The current Mixer model does not yet serialize routing, buses, inserts, sends, meters, automation or plugin state.
 - The original directory/JSON layout below is a future design target, not accepted by the current parser.
-- Future versions must add deterministic migrations and fixture tests; existing version 1 files must not be silently reinterpreted.
+- Future versions must add deterministic migrations and fixture tests; existing versions must not be silently reinterpreted.
 - Media references, relative-path validation, content hashes, track UUIDs, automation, plugin state, autosave generations and Save As remain future work.
 
 ## Future expanded project layout
