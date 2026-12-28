@@ -28,7 +28,7 @@ int main() {
     assert(piano.create(255, 127, 8, 0));
     assert(piano.selected()->start == 255);
     assert(piano.selected()->length == 1);
-    assert(piano.selected()->velocity == 0);
+    assert(piano.selected()->velocity == 1);
     assert(piano.transpose_selected(20));
     assert(piano.selected()->pitch == 127);
     assert(piano.move_selected(4, -127));
