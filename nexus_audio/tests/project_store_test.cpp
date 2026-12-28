@@ -65,6 +65,29 @@ int main() {
     assert(nexus::ProjectStore::load(path,migrated));
     assert(migrated.clips[0].start==2 && migrated.clips[0].muted==0);
 
+    // Version 2 migration retains clip mute and supplies default mixer state.
+    std::array<std::uint8_t,16+32*12+256*11+128+3> version2{};
+    std::size_t v2pos=16;
+    auto v2put8=[&](std::uint8_t v){version2[v2pos++]=v;};
+    auto v2put16=[&](std::uint16_t v){v2put8(static_cast<std::uint8_t>(v));v2put8(static_cast<std::uint8_t>(v>>8));};
+    auto v2put32=[&](std::uint32_t v){for(int i=0;i<4;++i)v2put8(static_cast<std::uint8_t>(v>>(i*8)));};
+    for(const auto& clip:source.clips){v2put16(clip.start);v2put16(clip.length);v2put8(clip.track);v2put8(clip.kind);v2put8(clip.active);v2put32(clip.id);v2put8(clip.muted);}
+    for(const auto& note:source.notes){v2put16(note.start);v2put16(note.length);v2put8(note.pitch);v2put8(note.velocity);v2put8(note.active);v2put32(note.id);}
+    for(const auto& row:source.steps)for(auto value:row)v2put8(value);
+    v2put16(source.bpm);v2put8(source.metronome);
+    version2[0]='N';version2[1]='X';version2[2]='A';version2[3]='P';version2[4]=2;
+    const auto v2payload=static_cast<std::uint32_t>(v2pos-16);
+    for(int i=0;i<4;++i)version2[8+i]=static_cast<std::uint8_t>(v2payload>>(i*8));
+    const auto v2crc=crc(version2.data()+16,v2payload);
+    for(int i=0;i<4;++i)version2[12+i]=static_cast<std::uint8_t>(v2crc>>(i*8));
+    std::FILE* v2file=std::fopen(path,"wb");
+    assert(v2file && std::fwrite(version2.data(),1,version2.size(),v2file)==version2.size());
+    assert(std::fclose(v2file)==0);
+    nexus::ProjectData migratedV2{};
+    assert(nexus::ProjectStore::load(path,migratedV2));
+    assert(migratedV2.clips[0].muted==1);
+    assert(migratedV2.masterGain==1.0f && migratedV2.mixer[4].gain==1.0f);
+    
     // Model snapshots restore authored data but intentionally clear editor selection.
     nexus::PlaylistModel playlist;
     std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> clipState{};
