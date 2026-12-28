@@ -89,6 +89,8 @@ int main() {
     assert(clipboard_target.at(0)->start == 20 && clipboard_target.at(0)->pitch == 72);
     assert(clipboard_target.at(1)->start == 24 && clipboard_target.at(1)->pitch == 77);
     assert(clipboard_target.at(0)->velocity == 90 && clipboard_target.at(1)->velocity == 70);
-    auto invalid_notes = note_buffer;\n    invalid_notes[0].velocity = 0;\n    assert(!clipboard_target.paste_notes(invalid_notes, note_count, 0, 60));
+    auto invalid_notes = note_buffer;
+    invalid_notes[0].velocity = 0;
+    assert(!clipboard_target.paste_notes(invalid_notes, note_count, 0, 60));
     return 0;
 }
