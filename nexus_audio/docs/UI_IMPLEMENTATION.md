@@ -69,3 +69,8 @@ The PS4 package is built with the pinned OpenOrbis toolchain and SDL2 port. OELF
 - Physical PS4 launch validation, actual DS4 mapping verification, and end-to-end keyboard/mouse/controller acceptance tests.
 
 A successful cross-build proves that the package was produced and its executable format checks passed. It does not prove that the app launches or that controls work on physical hardware.
+
+
+## Clipboard (fixed-capacity prototype)
+
+Playlist and Piano Roll models now expose fixed-capacity copy/paste operations. Copy compacts the current selection into bounded arrays; paste preserves relative time/track or time/pitch offsets, assigns fresh IDs, selects the pasted group, validates all source records, and rejects insufficient destination capacity without partial insertion. In the native UI prototype, Ctrl+C/Ctrl+V operate in the active Playlist or Piano Roll. DualShock 4 uses Options+Triangle to copy and L2+Triangle to paste. Clipboard contents are session-only and are not written into the NXA project file. Physical controller behavior remains unverified.
