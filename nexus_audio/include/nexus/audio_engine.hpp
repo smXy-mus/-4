@@ -60,6 +60,10 @@ public:
     // process() is the sole consumer. False means the bounded queue is full.
     bool post_track_controls(std::size_t track, TrackControls controls) noexcept;
     bool post_master_gain(float gain) noexcept;
+    // Publish a complete immutable routing snapshot from the single control
+    // producer. The audio thread adopts the newest queued snapshot at block
+    // boundaries; false means the bounded snapshot queue is full.
+    bool post_graph_snapshot(const MixerGraphModel& graph) noexcept;
 
     // Mixes 128 mono float32 inputs into two caller-owned stereo output arrays.
     // inputs[track] may be null for a silent track. No allocation, locks, file
@@ -105,7 +109,7 @@ private:
     std::array<TrackControls, kMaxTracks> tracks_{};
     std::array<DspChain, kMaxTracks> dsp_{};
     float master_gain_ = 1.0f;
-    SpscQueue<Command, 256> commands_{};
+    SpscQueue<Command, 256> commands_{};\n    SpscQueue<MixerGraphModel, 3> graph_snapshots_{};\n    MixerGraphModel active_graph_{};
     std::atomic<float> meter_peak_left_{0.0f};
     std::atomic<float> meter_peak_right_{0.0f};
     std::atomic<float> meter_rms_left_{0.0f};
