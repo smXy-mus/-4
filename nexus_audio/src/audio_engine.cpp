@@ -202,8 +202,77 @@ void AudioEngine::process_routed(const float* const* inputs,
     }
     if (order_count != MixerGraphModel::kNodes) return;
 
-    bool any_track_solo = false;
-    for (const auto& track : tracks_) any_track_solo = any_track_solo || track.solo;
+    // Solo is graph-aware: retain the complete signal path feeding a
+    // soloed node and the downstream path from it to Master. This allows
+    // soloing a Bus/FX Return without accidentally silencing its source tracks.
+    std::array<bool, MixerGraphModel::kNodes> solo_ancestors{};
+    std::array<bool, MixerGraphModel::kNodes> solo_descendants{};
+    bool any_graph_solo = false;
+    for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+        bool solo = false;
+        if (node < kMaxTracks) {
+            solo = tracks_[node].solo;
+        } else if (node < kMaxTracks + MixerGraphModel::kBuses) {
+            MixerGraphModel::ChannelControls controls{};
+            if (!graph.get_bus_controls(node - kMaxTracks, controls)) return;
+            solo = controls.solo;
+        } else {
+            MixerGraphModel::ChannelControls controls{};
+            if (!graph.get_fx_controls(node - kMaxTracks - MixerGraphModel::kBuses, controls)) return;
+            solo = controls.solo;
+        }
+        if (solo) {
+            solo_ancestors[node] = true;
+            solo_descendants[node] = true;
+            any_graph_solo = true;
+        }
+    }
+
+    const auto edge_exists = [&](std::size_t source, std::size_t destination) noexcept {
+        MixerGraphModel::Routing route{};
+        if (!graph.get_routing(node_ref(source), route)) return false;
+        std::size_t index = 0;
+        if (route.output.type != MixerGraphModel::NodeType::master &&
+            node_index(route.output, index) && index == destination) return true;
+        for (const auto& send : route.sends) {
+            if (send.active && send.destination.type != MixerGraphModel::NodeType::master &&
+                node_index(send.destination, index) && index == destination) return true;
+        }
+        return false;
+    };
+
+    if (any_graph_solo) {
+        // Reverse reachability: every upstream contributor to a solo target.
+        for (std::size_t pass = 0; pass < MixerGraphModel::kNodes; ++pass) {
+            bool changed = false;
+            for (std::size_t source = 0; source < MixerGraphModel::kNodes; ++source) {
+                if (solo_ancestors[source]) continue;
+                for (std::size_t destination = 0; destination < MixerGraphModel::kNodes; ++destination) {
+                    if (solo_ancestors[destination] && edge_exists(source, destination)) {
+                        solo_ancestors[source] = true;
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+        // Forward reachability: retain the route from each solo target onward.
+        for (std::size_t pass = 0; pass < MixerGraphModel::kNodes; ++pass) {
+            bool changed = false;
+            for (std::size_t source = 0; source < MixerGraphModel::kNodes; ++source) {
+                if (!solo_descendants[source]) continue;
+                for (std::size_t destination = 0; destination < MixerGraphModel::kNodes; ++destination) {
+                    if (!solo_descendants[destination] && edge_exists(source, destination)) {
+                        solo_descendants[destination] = true;
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+    }
+
     std::array<float, kMaxRoutedFrames> mono_scratch{};
 
     for (std::size_t offset = 0; offset < frame_count; offset += kMaxRoutedFrames) {
@@ -235,7 +304,7 @@ void AudioEngine::process_routed(const float* const* inputs,
             if (source < kMaxTracks) {
                 const auto& controls = tracks_[source];
                 gain = controls.gain; pan = controls.pan;
-                muted = controls.muted || (any_track_solo && !controls.solo);
+                muted = controls.muted;
             } else if (source < kMaxTracks + MixerGraphModel::kBuses) {
                 MixerGraphModel::ChannelControls controls{};
                 if (!graph.get_bus_controls(source - kMaxTracks, controls)) return;
@@ -245,6 +314,8 @@ void AudioEngine::process_routed(const float* const* inputs,
                 if (!graph.get_fx_controls(source - kMaxTracks - MixerGraphModel::kBuses, controls)) return;
                 gain = controls.gain; pan = controls.pan; muted = controls.muted;
             }
+            if (any_graph_solo &&
+                (!solo_ancestors[source] || !solo_descendants[source])) muted = true;
 
             const float left_gain = gain * (pan > 0.0f ? 1.0f - pan : 1.0f);
             const float right_gain = gain * (pan < 0.0f ? 1.0f + pan : 1.0f);
