@@ -68,6 +68,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
 - [ ] Bus and FX-return processing model (32 buses / 16 returns).
 - [ ] Parametric EQ, reverb, master metering and optional safety limiter.
+- [ ] Persist and integrate the typed bus/FX graph with the NXA project model.
 - [ ] Connect mixer and insert controls to the PS4 UI, then to the AudioOut backend after hardware probe acceptance.
 - [ ] Performance profiling under realistic project loads.
 
