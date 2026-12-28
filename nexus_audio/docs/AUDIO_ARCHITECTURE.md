@@ -120,3 +120,7 @@ Telemetry must not allocate or print from the real-time thread. Aggregate and di
 - The SPSC command queue requires exactly one producer; UI events must be serialized before posting.
 - The typed bus/FX-return graph renderer exists and is host-tested, but is not connected to the PS4 UI or AudioOut. Automation, clip scheduling and plugin hosting remain future work. The two-slot track insert DSP and graph renderer are host-engine-only.
 - No limiter is implemented; summing can exceed full scale. Clipping prevention is a later explicit stage, not hidden inside the mixer.
+
+## Mixer graph publication
+
+The engine accepts complete `MixerGraphModel` snapshots through a bounded single-producer/single-consumer queue (two usable snapshots). The snapshot-driven routed renderer adopts queued snapshots at the start of a block into audio-thread-owned storage. Publication copies the graph, so the producer may continue editing its own instance; queue-full is reported to the control side and never blocks rendering. The output stream must use one serialized producer and one consumer, as required by the SPSC contract.
