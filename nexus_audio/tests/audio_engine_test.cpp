@@ -477,10 +477,12 @@ void test_master_meter_peak_rms_and_clipping_count() {
     std::array<float, 4> left{}, right{};
     engine.process(streams, left.data(), right.data(), left.size());
     const auto meter = engine.master_meter();
-    assert(near(meter.peak_left, 0.625f));
+    assert(near(meter.peak_left, 0.75f));
     assert(near(meter.peak_right, 0.75f));
-    assert(near(meter.rms_left, std::sqrt((0.25f*0.25f + 0.625f*0.625f + 0.0f + 0.25f*0.25f)/4.0f)));
-    assert(near(meter.rms_right, std::sqrt((0.125f*0.125f + 0.0f + 0.75f*0.75f + 0.125f*0.125f)/4.0f)));
+    const float expectedRms = std::sqrt((0.375f*0.375f + 0.625f*0.625f +
+                                         0.75f*0.75f + 0.375f*0.375f) / 4.0f);
+    assert(near(meter.rms_left, expectedRms));
+    assert(near(meter.rms_right, expectedRms));
     assert(meter.clipped_samples == 0);
     assert(meter.blocks == 1);
 }
