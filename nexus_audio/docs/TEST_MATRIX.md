@@ -1,32 +1,37 @@
 # NEXUS AUDIO test matrix
 
-This matrix separates automated evidence from hardware-only evidence. A CI pass must never be reported as a physical-console test.
+This matrix separates host tests, cross-build evidence and hardware-only acceptance. A CI pass is never a physical-console test.
 
 | Requirement / behavior | Implementation | Verification | Current evidence |
 |---|---|---|---|
-| 128 audio input slots | `AudioEngine::kMaxTracks` | Mix all 128 inputs | Host test |
-| Stereo sum at unity | `AudioEngine::process` | Centre-pan sample comparison | Host test |
-| Track gain and balance pan | Track controls | Left/right endpoint assertions | Host test |
-| Mute and solo | Track controls | Muted track excluded; solo isolates | Host test |
-| Master gain and finite-value handling | Master controls | NaN sanitization and output check | Host test |
+| 128-track stereo summing | `AudioEngine::process` | Mix all 128 inputs and compare output | Host test |
+| Track gain, pan, mute and solo | Track controls | Endpoint, mute and solo assertions | Host test |
+| Master gain and finite-value handling | Master controls | NaN sanitization and output checks | Host test |
 | Invalid track index rejected | Track control API | Boundary index assertions | Host test |
-| Runtime UI-to-audio parameter handoff | SPSC command queue | Next-block application test | Host test |
+| Runtime parameter handoff | Bounded SPSC command queue | Next-block application test | Host test |
 | Bounded command work per block | 64-command application limit | 101 queued updates across two blocks | Host test |
 | SPSC queue capacity and wrap | `SpscQueue` | Full, empty, pop, wrap and reuse | Host test |
 | No C++ heap allocation in mixer block | Fixed arrays and `process()` | Global new/new[] counter around render | Host test |
-| SDL2 UI platform link compatibility | `nexus_audio/ps4/audio_probe.cpp` + PS4 Makefile | Pinned OpenOrbis v0.5.4 cross-build and FSELF header check | Passed on commit `4cf2b06` (run [52183567998](https://github.com/smXy-mus/-4/actions/runs/52183567998)) |
-| Audible output at 48 kHz | PS4 AudioOut backend | Physical console listen/test | Not implemented |
-| AudioOut port shutdown and relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
-| NXA v1 project snapshot | `ProjectStore` + Playlist/Piano Roll state import/export | Host save/load, field round-trip, invalid BPM and checksum-corruption tests | Host tests passed on commit `b5703d1`; PS4 integration build pending |
-| Fixed-capacity Piano Roll note editing | `PianoRollModel` | Host tests for draw, select, move, resize, transpose, velocity, multi-select, group operations and bounds | Host tests passed on commit `b4d1114` |
-| Bounded editor undo/redo | `FixedHistory<EditorSnapshot, 32>` | Host tests for undo, redo, branch truncation and capacity rollover | Host tests passed on commit `62eeb5a` |
-| DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed on `b4d1114` (run [52222021656](https://github.com/smXy-mus/-4/actions/runs/52222021656)); physical console check pending |
-
-| Playlist multi-select and group edits | `PlaylistModel` + SDL2 marquee input | Host tests for rectangle selection, additive/toggle selection, bounded group move/resize, duplicate and delete | Host tests passed on `b8bc2391`; PS4 UI cross-build passed on `dca5c560` |
+| Playlist clip editing | `PlaylistModel` | Create, select, move, resize, duplicate, delete and bounds | Host test |
+| Playlist multi-selection | `PlaylistModel` | Rectangle/additive/toggle selection and bounded group edits | Host test |
+| Piano Roll note editing | `PianoRollModel` | Create, select, move, resize, transpose, velocity, duplicate, delete and bounds | Host test |
+| Piano Roll multi-selection | `PianoRollModel` | Multi-select, group operations and selection clearing | Host test |
+| Bounded editor undo/redo | `FixedHistory<EditorSnapshot, 32>` | Undo, redo, branch truncation and capacity rollover | Host test |
+| NXA v1 serialization | `ProjectStore` | Round-trip, CRC corruption, invalid BPM, truncated/invalid input | Host test |
+| Model state import/export | Playlist/Piano Roll models | Restore state and reconstruct IDs | Host test |
+| Native SDL2 PS4 UI build | OpenOrbis SDL2 + PS4 Makefile | Clean cross-build, executable format checks and PKG packaging | Passed on source commit `1fc769b92cfbbba36c0eb5e8005df552dcb888b2`, Actions run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
+| FSELF output | `create-fself` build step | Check `eboot.bin` FSELF magic | Passed in run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
+| UI-to-audio engine integration | Not implemented | End-to-end editor transport renders audio | Not implemented |
+| Audible 48 kHz output | PS4 AudioOut backend | Physical console listen test and return-code capture | Not implemented |
+| AudioOut shutdown/relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
+| Keyboard/mouse end-to-end behavior | SDL2 UI event handling | Physical PS4 interaction test | Not hardware-verified |
+| DualShock 4 physical mapping | SDL joystick polling | Confirm button indices and repeat behavior on target | Not hardware-verified |
+| Project save/load on console filesystem | NXA v1 integration in UI | Save, restart, load, corrupt-file and recovery tests on PS4 | Cross-build passed; hardware test pending |
+| Autosave recovery | 60-second autosave + startup fallback | Physical interruption/relaunch test | Code path present; hardware test pending |
 
 ## Automated test commands
 
-Host engine:
+Host:
 
 ```sh
 cmake -S nexus_audio -B nexus_audio/build -DCMAKE_BUILD_TYPE=Debug
@@ -37,12 +42,14 @@ ctest --test-dir nexus_audio/build --output-on-failure
 PS4 SDL2 UI cross-build (audio deliberately disabled):
 
 ```sh
+make -C nexus_audio/ps4 clean
 make -C nexus_audio/ps4
 ```
 
 ## Acceptance rules
 
 - Host tests prove deterministic host behavior only.
-- Cross-compilation proves the selected SDK declarations and linker inputs are sufficient to produce the probe executable.
+- Cross-compilation proves that the selected SDK declarations and linker inputs produce the executable/package; it does not prove launch.
+- FSELF magic and PKG packaging checks prove artifact structure only.
 - Physical audio output requires a real console, audible confirmation, return-code capture and repeated-run evidence.
-- A feature without implementation or tests remains explicitly not implemented.
+- A feature without implementation or evidence remains explicitly not implemented or hardware-unverified.
