@@ -166,10 +166,7 @@ public:
             right.selected = true;
             right_halves[next++] = right;
         }
-        clear_selection();
-        for (Clip& clip : clips_) if (clip.active &&
-            (clip.start < bar && bar <= static_cast<unsigned>(clip.start) + clip.length))
-            clip.selected = true;
+        // Preserve the pre-existing selection, including selected clips that did not cross the cut.
         for (std::size_t n = 0; n < split_count; ++n) {
             for (std::size_t i = 0; i < clips_.size(); ++i) if (!clips_[i].active) {
                 clips_[i] = right_halves[n];
