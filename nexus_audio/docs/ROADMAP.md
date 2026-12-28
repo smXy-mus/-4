@@ -57,7 +57,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 ## Stage 4 — arrangement and media
 - [x] Fixed-capacity Playlist clip model and group editing.
 - [x] NXA v1 persistence for Playlist clips, Piano Roll notes, Channel Rack steps, BPM and metronome.
-- [ ] WAV parser and metadata validation.
+- [~] SDL_LoadWAV + SDL_AudioCVT path decodes supported WAV files for preview and converts to 48 kHz float stereo; full media metadata model and playlist sample source integration remain open.
 - [ ] Background decode and streaming cache.
 - [ ] Audio clip model connected to decoded media and transport.
 - [ ] Save As, autosave generations and recovery-choice flow.
@@ -98,7 +98,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [~] DualShock 4 button navigation (initial mapping; physical verification pending).
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
-- [ ] Browser file operations.
+- [~] PS4 Browser scans project, USB 0/1 and system data folders; supports WAV filtering, folder navigation, sample audition through AudioOut, and copying USB WAVs into the project sample library. Playlist sample placement and persistent media references remain open.
 - [ ] Dock/floating window manager and responsive scaling.
 - [ ] Complete controller remapping and stick navigation.
 
