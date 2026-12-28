@@ -30,6 +30,7 @@ CREATE_GP4 := $(TOOLCHAIN)/bin/$(PKG_DIR)/create-gp4
 BUILD_DIR := build
 SOURCE := audio_probe.cpp
 OBJECT := $(BUILD_DIR)/audio_probe.o
+CORE_OBJECT := $(BUILD_DIR)/audio_engine.o
 ELF := $(BUILD_DIR)/nexus_audio.elf
 OELF := $(BUILD_DIR)/nexus_audio.oelf
 EBOOT := eboot.bin
@@ -60,8 +61,12 @@ $(OBJECT): $(SOURCE) | check-toolchain
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-$(ELF): $(OBJECT)
-	$(LD) $< -o $@ $(LDFLAGS)
+$(CORE_OBJECT): ../src/audio_engine.cpp | check-toolchain
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -o $@ $<
+
+$(ELF): $(OBJECT) $(CORE_OBJECT)
+	$(LD) $(OBJECT) $(CORE_OBJECT) -o $@ $(LDFLAGS)
 
 # OpenOrbis create-fself writes the launchable eboot.bin itself.
 # The OELF is only an intermediate artifact and must never overwrite eboot.bin.
