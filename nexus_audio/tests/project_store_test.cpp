@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cmath>
+#include <cstring>
 
 int main() {
     const char* path="nexus_project_store_test.nxa";
@@ -94,6 +95,31 @@ int main() {
     assert(migratedV2.clips[0].muted==1);
     assert(migratedV2.masterGain==1.0f && migratedV2.mixer[4].gain==1.0f);
     
+    // Version 3 mixer settings migrate while routing defaults to Master.
+    std::array<std::uint8_t,16+32*12+256*11+128+3+4+128*10> version3{};
+    std::size_t v3pos=16;
+    auto v3put8=[&](std::uint8_t v){version3[v3pos++]=v;};
+    auto v3put16=[&](std::uint16_t v){v3put8(static_cast<std::uint8_t>(v));v3put8(static_cast<std::uint8_t>(v>>8));};
+    auto v3put32=[&](std::uint32_t v){for(int i=0;i<4;++i)v3put8(static_cast<std::uint8_t>(v>>(i*8)));};
+    auto v3putFloat=[&](float v){std::uint32_t bits=0;std::memcpy(&bits,&v,sizeof(bits));v3put32(bits);};
+    for(const auto& clip:source.clips){v3put16(clip.start);v3put16(clip.length);v3put8(clip.track);v3put8(clip.kind);v3put8(clip.active);v3put32(clip.id);v3put8(clip.muted);}
+    for(const auto& note:source.notes){v3put16(note.start);v3put16(note.length);v3put8(note.pitch);v3put8(note.velocity);v3put8(note.active);v3put32(note.id);}
+    for(const auto& row:source.steps)for(auto value:row)v3put8(value);
+    v3put16(source.bpm);v3put8(source.metronome);v3putFloat(0.75f);
+    for(std::size_t i=0;i<128;++i){v3putFloat(i==4?1.25f:1.0f);v3putFloat(i==4?-0.5f:0.0f);v3put8(i==4?1:0);v3put8(i==4?1:0);}
+    version3[0]='N';version3[1]='X';version3[2]='A';version3[3]='P';version3[4]=3;
+    const auto v3payload=static_cast<std::uint32_t>(v3pos-16);
+    for(int i=0;i<4;++i)version3[8+i]=static_cast<std::uint8_t>(v3payload>>(i*8));
+    const auto v3crc=crc(version3.data()+16,v3payload);
+    for(int i=0;i<4;++i)version3[12+i]=static_cast<std::uint8_t>(v3crc>>(i*8));
+    std::FILE* v3file=std::fopen(path,"wb");
+    assert(v3file && std::fwrite(version3.data(),1,version3.size(),v3file)==version3.size());
+    assert(std::fclose(v3file)==0);
+    nexus::ProjectData migratedV3{};
+    assert(nexus::ProjectStore::load(path,migratedV3));
+    assert(migratedV3.masterGain==0.75f && migratedV3.mixer[4].gain==1.25f);
+    assert(migratedV3.mixer[4].output==-1 && !migratedV3.mixer[4].sends[0].active);
+
     // Model snapshots restore authored data but intentionally clear editor selection.
     nexus::PlaylistModel playlist;
     std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> clipState{};
