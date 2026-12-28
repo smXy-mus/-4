@@ -64,6 +64,14 @@ A dockable mixer:
 - CPU meter and overload indicator.
 - First prototype may render a smaller visible subset while preserving stable track IDs.
 
+Current prototype status:
+- Fixed-capacity model supports 128 channels plus Master, with gain, pan, mute and solo.
+- Current screen shows 11 insert strips plus Master; routing, buses, sends, inserts, meters and audio integration are not implemented.
+- Mouse edits gain and pan by dragging and toggles Mute/Solo with strip buttons.
+- Keyboard Up/Down selects a strip; Left/Right adjusts gain; Shift+Left/Right adjusts pan.
+- DualShock 4 D-pad selects a strip; L2/R2 adjust gain; Square toggles mute; Triangle toggles solo. Physical controller mapping remains unverified.
+- Mixer state is included in session undo snapshots and NXA v3 project persistence. The controls currently edit project state only and do not change audible output.
+
 ### 6. Browser
 
 A dockable asset browser:
