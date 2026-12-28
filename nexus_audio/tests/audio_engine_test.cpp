@@ -466,6 +466,38 @@ void test_routed_master_gain_across_chunk_boundary() {
     }
 }
 
+void test_master_meter_peak_rms_and_clipping_count() {
+    nexus::AudioEngine engine;
+    const std::array<float, 4> leftInput{{0.5f, -1.25f, 0.0f, 0.5f}};
+    const std::array<float, 4> rightInput{{0.25f, 0.0f, -1.5f, 0.25f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = leftInput.data();
+    streams[1] = rightInput.data();
+    engine.set_master_gain(0.5f);
+    std::array<float, 4> left{}, right{};
+    engine.process(streams, left.data(), right.data(), left.size());
+    const auto meter = engine.master_meter();
+    assert(near(meter.peak_left, 0.625f));
+    assert(near(meter.peak_right, 0.75f));
+    assert(near(meter.rms_left, std::sqrt((0.25f*0.25f + 0.625f*0.625f + 0.0f + 0.25f*0.25f)/4.0f)));
+    assert(near(meter.rms_right, std::sqrt((0.125f*0.125f + 0.0f + 0.75f*0.75f + 0.125f*0.125f)/4.0f)));
+    assert(meter.clipped_samples == 0);
+    assert(meter.blocks == 1);
+}
+
+void test_master_meter_counts_over_full_scale_samples() {
+    nexus::AudioEngine engine;
+    const std::array<float, 2> input{{1.0f, -1.1f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    float left[2]{}, right[2]{};
+    engine.process(streams, left, right, 2);
+    const auto meter = engine.master_meter();
+    assert(meter.peak_left > 1.09f);
+    assert(meter.peak_right > 1.09f);
+    assert(meter.clipped_samples == 4);
+}
+
 void test_spsc_queue_capacity_and_wrap() {
     nexus::SpscQueue<int, 4> queue;
     int value = 0;
@@ -523,6 +555,8 @@ int main() {
     test_routed_parallel_send_and_fourth_slot();
     test_routed_graph_chunks_and_no_allocations();
     test_routed_master_gain_across_chunk_boundary();
+    test_master_meter_peak_rms_and_clipping_count();
+    test_master_meter_counts_over_full_scale_samples();
     test_spsc_queue_capacity_and_wrap();
     test_all_128_tracks_and_no_render_allocations();
     return 0;
