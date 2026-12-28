@@ -360,6 +360,35 @@ void test_routed_bus_solo_keeps_its_source_and_silences_unrelated_tracks() {
     assert(near(right[0], 0.2f));
 }
 
+void test_routed_fx_solo_does_not_leak_other_source_routes() {
+    nexus::AudioEngine engine;
+    nexus::MixerGraphModel graph;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    const auto track0 = nexus::MixerGraphModel::NodeRef::track(0);
+    const auto track1 = nexus::MixerGraphModel::NodeRef::track(1);
+    const auto bus0 = nexus::MixerGraphModel::NodeRef::bus(0);
+    const auto fx0 = nexus::MixerGraphModel::NodeRef::fx(0);
+    assert(graph.set_output(track0, bus0));
+    assert(graph.set_send(track0, 0, fx0, 1.0f));
+    assert(graph.set_output(bus0, nexus::MixerGraphModel::NodeRef::master()));
+    assert(graph.set_output(fx0, nexus::MixerGraphModel::NodeRef::master()));
+    assert(graph.set_output(track1, nexus::MixerGraphModel::NodeRef::master()));
+
+    nexus::MixerGraphModel::ChannelControls fxControls{};
+    fxControls.solo = true;
+    assert(graph.set_fx_controls(0, fxControls));
+
+    const std::array<float, 1> a{{0.2f}};
+    const std::array<float, 1> b{{0.3f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = a.data();
+    streams[1] = b.data();
+    float left = 0.0f, right = 0.0f;
+    engine.process_routed(streams, graph, &left, &right, 1, workspace);
+    assert(near(left, 0.2f));
+    assert(near(right, 0.2f));
+}
+
 void test_routed_parallel_send_and_fourth_slot() {
     nexus::AudioEngine engine;
     nexus::MixerGraphModel graph;
@@ -486,6 +515,7 @@ int main() {
     test_dsp_render_has_no_heap_allocations_and_sanitizes_input();
     test_routed_track_through_bus();
     test_routed_bus_solo_keeps_its_source_and_silences_unrelated_tracks();
+    test_routed_fx_solo_does_not_leak_other_source_routes();
     test_routed_parallel_send_and_fourth_slot();
     test_routed_graph_chunks_and_no_allocations();
     test_routed_master_gain_across_chunk_boundary();
