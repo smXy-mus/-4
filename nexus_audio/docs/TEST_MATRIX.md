@@ -17,7 +17,7 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | SDL2 UI platform link compatibility | `nexus_audio/ps4/audio_probe.cpp` + PS4 Makefile | Pinned OpenOrbis v0.5.4 cross-build and FSELF header check | Passed on commit `4cf2b06` (run [52183567998](https://github.com/smXy-mus/-4/actions/runs/52183567998)) |
 | Audible output at 48 kHz | PS4 AudioOut backend | Physical console listen/test | Not implemented |
 | AudioOut port shutdown and relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
-| NXA project serialization | NXA format specification | Parser/serializer fixtures | Not implemented |
+| NXA v1 project snapshot | `ProjectStore` + Playlist/Piano Roll state import/export | Host save/load, field round-trip, invalid BPM and checksum-corruption tests | Host tests passed on commit `b5703d1`; PS4 integration build pending |
 | Fixed-capacity Piano Roll note editing | `PianoRollModel` | Host tests for draw, select, move, resize, transpose, velocity, multi-select, group operations and bounds | Host tests passed on commit `b4d1114` |
 | Bounded editor undo/redo | `FixedHistory<EditorSnapshot, 32>` | Host tests for undo, redo, branch truncation and capacity rollover | Host tests passed on commit `62eeb5a` |
 | DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed on `b4d1114` (run [52222021656](https://github.com/smXy-mus/-4/actions/runs/52222021656)); physical console check pending |
