@@ -2,6 +2,14 @@
 
 ## Current implementation
 
+## Sample-accurate transport clock
+
+TransportClock is a fixed-state, integer-rational timeline clock with 960 PPQ ticks per quarter note. It converts rendered sample counts to musical ticks using a numerator of BPM × PPQ and a denominator of sample rate × 60, retaining the fractional remainder between blocks. This avoids floating-point drift when audio callbacks use irregular block sizes. The clock reports the number of samples until the next tick boundary so a future scheduler can split a render block at exact event offsets.
+
+Tempo is bounded to 20–400 BPM and sample rate to 8–192 kHz. Tempo changes retain fractional tick phase; sample-rate changes reset the fractional phase; seeking sets an exact tick position and clears the remainder. Stop freezes the timeline, and start resumes it. The model is host-tested at 48 kHz and 44.1 kHz, including one-minute accumulation at 123 BPM.
+
+The clock is not yet wired to Playlist clips, Piano Roll note events, or the PS4 AudioOut worker. It is the timing primitive for that next integration step; no project playback is implied by this component alone.
+
 The first host-tested component is a fixed-capacity stereo summing engine:
 - 128 mono float32 input slots;
 - per-track gain, balance pan, mute and solo;
