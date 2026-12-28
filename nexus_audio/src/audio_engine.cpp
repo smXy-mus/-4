@@ -331,7 +331,15 @@ void AudioEngine::process_routed(const float* const* inputs,
 
             MixerGraphModel::Routing route{};
             if (!graph.get_routing(node_ref(source), route)) return;
+            const bool upstream_only = any_graph_solo &&
+                solo_ancestors[source] && !solo_descendants[source];
             const auto send_to = [&](MixerGraphModel::NodeRef destination, float level) noexcept {
+                if (upstream_only) {
+                    std::size_t destination_index = 0;
+                    if (destination.type == MixerGraphModel::NodeType::master ||
+                        !node_index(destination, destination_index) ||
+                        !solo_ancestors[destination_index]) return;
+                }
                 if (destination.type == MixerGraphModel::NodeType::master) {
                     for (std::size_t frame = 0; frame < count; ++frame) {
                         out_left[offset + frame] += workspace.left[source][frame] * level;
