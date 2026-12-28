@@ -12,6 +12,13 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Bounded command work per block | 64-command application limit | 101 queued updates across two blocks | Host test |
 | SPSC queue capacity and wrap | `SpscQueue` | Full, empty, pop, wrap and reuse | Host test |
 | No C++ heap allocation in mixer block | Fixed arrays and `process()` | Global new/new[] counter around render | Host test |
+| Low-pass insert DSP | `DspChain` / `AudioEngine::process` | Impulse response decay values | Host test |
+| Compressor insert DSP | `DspChain` / `AudioEngine::process` | Threshold/ratio output assertion | Host test |
+| Saturation insert DSP | `DspChain` / `AudioEngine::process` | Normalized tanh output assertion | Host test |
+| Delay insert DSP | `DspChain` / `AudioEngine::process` | Wet/dry impulse and feedback-delay checks | Host test |
+| Insert config validation | `DspChain::valid` | Reject invalid values and multiple delay slots | Host test |
+| Delay continuity across render chunks | `AudioEngine::process` | 1024-sample chunk-boundary continuity assertion | Host test |
+| Queued insert update | SPSC track-control command | Effect config applied at next render block | Host test |
 | Playlist clip editing | `PlaylistModel` | Create, select, move, resize, duplicate, delete and bounds | Host test |
 | Playlist multi-selection | `PlaylistModel` | Rectangle/additive/toggle selection and bounded group edits | Host test |
 | Piano Roll note editing | `PianoRollModel` | Create, select, move, resize, transpose, velocity, duplicate, delete and bounds | Host test |
@@ -22,6 +29,7 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Native SDL2 PS4 UI build | OpenOrbis SDL2 + PS4 Makefile | Clean cross-build, executable format checks and PKG packaging | Passed on source commit `1fc769b92cfbbba36c0eb5e8005df552dcb888b2`, Actions run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | FSELF output | `create-fself` build step | Check `eboot.bin` FSELF magic | Passed in run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | UI-to-audio engine integration | Not implemented | End-to-end editor transport renders audio | Not implemented |
+| PS4 UI insert controls | Not implemented | Edit an insert on console and hear its processing | Not implemented |
 | Audible 48 kHz output | PS4 AudioOut backend | Physical console listen test and return-code capture | Not implemented |
 | AudioOut shutdown/relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
 | Keyboard/mouse end-to-end behavior | SDL2 UI event handling | Physical PS4 interaction test | Not hardware-verified |
