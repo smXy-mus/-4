@@ -75,5 +75,20 @@ int main() {
     invalid[1].velocity = 0;
     assert(!restored.import_state(invalid));
     assert(restored.at(1) && restored.at(1)->velocity == 1);
+
+    nexus::PianoRollModel clipboard_source;
+    assert(clipboard_source.create(3, 60, 2, 90));
+    assert(clipboard_source.create(7, 65, 3, 70));
+    clipboard_source.select_all();
+    std::array<nexus::PianoRollModel::Note, nexus::PianoRollModel::kCapacity> note_buffer{};
+    std::size_t note_count = 0;
+    assert(clipboard_source.copy_selected(note_buffer, note_count) && note_count == 2);
+    nexus::PianoRollModel clipboard_target;
+    assert(clipboard_target.paste_notes(note_buffer, note_count, 20, 72));
+    assert(clipboard_target.selected_count() == 2);
+    assert(clipboard_target.at(0)->start == 20 && clipboard_target.at(0)->pitch == 72);
+    assert(clipboard_target.at(1)->start == 24 && clipboard_target.at(1)->pitch == 77);
+    assert(clipboard_target.at(0)->velocity == 90 && clipboard_target.at(1)->velocity == 70);
+    assert(!clipboard_target.paste_notes(note_buffer, note_count, 255, 127));
     return 0;
 }
