@@ -1,4 +1,6 @@
 #include "nexus/project_store.hpp"
+#include "nexus/playlist_model.hpp"
+#include "nexus/piano_roll_model.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -25,6 +27,21 @@ int main() {
     assert(loaded.notes[0].pitch==64 && loaded.notes[0].velocity==111);
     assert(loaded.notes[9].start==220 && loaded.notes[9].length==12);
     assert(loaded.steps[0][0]==1 && loaded.steps[7][15]==1);
+
+    // Model snapshots restore authored data but intentionally clear editor selection.
+    nexus::PlaylistModel playlist;
+    std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> clipState{};
+    playlist.export_state(clipState);
+    nexus::PlaylistModel restoredPlaylist;
+    assert(restoredPlaylist.import_state(clipState));
+    assert(restoredPlaylist.active_count()==playlist.active_count());
+    nexus::PianoRollModel piano;
+    assert(piano.create(31,72,5,96));
+    std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> noteState{};
+    piano.export_state(noteState);
+    nexus::PianoRollModel restoredPiano;
+    assert(restoredPiano.import_state(noteState));
+    assert(restoredPiano.active_count()==1 && restoredPiano.at(0)->pitch==72);
 
     // Reject a checksum mismatch without changing the caller's output.
     std::FILE* f=std::fopen(path,"r+b");
