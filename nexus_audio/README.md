@@ -6,12 +6,12 @@ The interface follows the familiar pattern-based workflow of FL Studio while usi
 
 ## Current UI prototype
 
-Latest verified CI package: see the latest successful run in [NEXUS AUDIO PS4 UI build](https://github.com/smXy-mus/-4/actions/workflows/nexus-audio-ps4-probe.yml?query=branch%3Anexus-audio). A newer NXA persistence integration is being cross-built; do not install an artifact until that run passes. Physical-console launch and controller mapping remain unverified.
+The latest source is on `nexus-audio`; use only a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-mus/-4/actions/workflows/nexus-audio-ps4-probe.yml?query=branch%3Anexus-audio). Physical-console launch and controller mapping remain unverified.
 
 - Native SDL2 application shell for PS4.
 - Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
 - Transport strip with Play/Stop state, tempo adjustment, pattern selector and metronome toggle (UI state only).
-- Playlist with a fixed-capacity 32-clip model: click empty space to create, drag to move, drag the right edge to resize, Ctrl+N create, Ctrl+D duplicate, Delete remove and arrow keys move; Shift+Left/Right resize. Channel Rack has eight independent 16-step rows with drag-paint. Piano Roll uses a fixed-capacity 256-note model with draw, move, resize, delete, velocity editing, transpose, group selection/marquee, group edit/duplicate, pitch/time scrolling and Ctrl+wheel zoom. Mixer strips and Browser categories are still visual placeholders.
+- Playlist with a fixed-capacity 32-clip model: click empty space to create, drag to move, drag the right edge to resize, Ctrl-drag marquee selection, Ctrl+Shift-drag additive marquee, Shift-click toggle selection, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete remove and arrow keys move the selected group; Shift+Left/Right resize the selected group. Channel Rack has eight independent 16-step rows with drag-paint. Piano Roll uses a fixed-capacity 256-note model with draw, move, resize, delete, velocity editing, transpose, group selection/marquee, group edit/duplicate, pitch/time scrolling and Ctrl+wheel zoom. Mixer strips and Browser categories are still visual placeholders.
 - Original dark UI palette and built-in bitmap type; no third-party proprietary UI assets.
 - Keyboard/mouse input and initial SDL joystick navigation for DualShock 4. A 32-snapshot session-only undo/redo history covers Playlist, Piano Roll, Channel Rack steps, BPM and metronome state; keyboard Ctrl+Z/Ctrl+Shift+Z (or Ctrl+Y) and DS4 Square/Triangle invoke undo/redo. NXA v1 snapshot save/load now covers Playlist clips, Piano Roll notes, Channel Rack steps, BPM and metronome state: Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
 - Audio is deliberately disabled in this pass. No AudioOut initialization is performed.
@@ -33,10 +33,10 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 ## Controls
 
-- Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, click an existing clip to select it, and drag it to move across bars/tracks.
+- Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, drag selected clips to move them, and drag the right edge to resize. Ctrl-drag a rectangle to select multiple clips; Ctrl+Shift-drag adds to the current selection; Shift-click toggles an individual clip.
 - Space: toggle UI play state (no sound).
 - F5: Playlist; F6: Channel Rack; F7: Piano Roll; F8: Browser; F9: Mixer.
-- Playlist: Ctrl+N create, Ctrl+D duplicate, Delete/Backspace remove, arrows move selected clip, Shift+Left/Right resize. Piano Roll: click empty cell to draw; drag body to move; drag edge to resize; right-click to delete; Shift-click adds/removes notes; Ctrl-drag selects a marquee; Ctrl+A selects all; Ctrl+D duplicates; Delete removes; arrows move/transpose, Ctrl+Up/Down shifts an octave; Shift+Left/Right resizes; velocity lane supports click/drag. Mouse wheel scrolls pitch, Ctrl+wheel zooms time, Shift+wheel scrolls timeline.
+- Playlist: Ctrl+N create, Ctrl+A select all, Ctrl+D duplicate selected clips, Delete/Backspace remove, arrows move the selected group, Shift+Left/Right resize the selected group. Piano Roll: click empty cell to draw; drag body to move; drag edge to resize; right-click to delete; Shift-click adds/removes notes; Ctrl-drag selects a marquee; Ctrl+A selects all; Ctrl+D duplicates; Delete removes; arrows move/transpose, Ctrl+Up/Down shifts an octave; Shift+Left/Right resizes; velocity lane supports click/drag. Mouse wheel scrolls pitch, Ctrl+wheel zooms time, Shift+wheel scrolls timeline.
 - DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play; Options+Cross saves and Options+Circle loads the project. L2/R2 and D-pad navigate steps/focus. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
 
 ## Not implemented yet
