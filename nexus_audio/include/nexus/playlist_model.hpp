@@ -183,6 +183,7 @@ public:
             max_id = std::max(max_id, c.id);
         }
         clips_ = in;
+        for (Clip& clip : clips_) clip.selected = false;
         selected_ = -1;
         next_id_ = max_id == UINT32_MAX ? 1 : max_id + 1;
         return true;
@@ -209,6 +210,14 @@ public:
     }
 
 private:
+    void choose_primary() noexcept {
+        selected_ = -1;
+        for (std::size_t i = 0; i < clips_.size(); ++i)
+            if (clips_[i].active && clips_[i].selected) {
+                selected_ = static_cast<int>(i);
+                break;
+            }
+    }
     std::array<Clip, kCapacity> clips_{};
     int selected_ = -1;
     std::uint32_t next_id_ = 1;
