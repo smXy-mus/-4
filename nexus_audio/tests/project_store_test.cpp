@@ -62,9 +62,9 @@ int main() {
     // Version 4 files retain their legacy mixer state and receive default typed graph state.
     constexpr std::size_t v4PayloadSize=32*13+256*11+128+3+4+128*38;
     std::array<std::uint8_t,16+v4PayloadSize> version4{};
-    f=std::fopen(path,"rb");
-    assert(f && std::fread(version4.data(),1,version4.size(),f)==version4.size());
-    assert(std::fclose(f)==0);
+    std::FILE* v4file=std::fopen(path,"rb");
+    assert(v4file && std::fread(version4.data(),1,version4.size(),v4file)==version4.size());
+    assert(std::fclose(v4file)==0);
     version4[4]=4; version4[5]=0;
     for(int i=0;i<4;++i)version4[8+i]=static_cast<std::uint8_t>(v4PayloadSize>>(i*8));
     auto v4crc=[](const std::uint8_t* data,std::size_t size){
@@ -74,9 +74,9 @@ int main() {
     };
     const auto v4sum=v4crc(version4.data()+16,v4PayloadSize);
     for(int i=0;i<4;++i)version4[12+i]=static_cast<std::uint8_t>(v4sum>>(i*8));
-    f=std::fopen(path,"wb");
-    assert(f && std::fwrite(version4.data(),1,version4.size(),f)==version4.size());
-    assert(std::fclose(f)==0);
+    std::FILE* v4file=std::fopen(path,"wb");
+    assert(v4file && std::fwrite(version4.data(),1,version4.size(),v4file)==version4.size());
+    assert(std::fclose(v4file)==0);
     nexus::ProjectData migratedV4{};
     assert(nexus::ProjectStore::load(path,migratedV4));
     assert(migratedV4.mixer[4].output==5);
