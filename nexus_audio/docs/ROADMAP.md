@@ -45,7 +45,9 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [ ] Replace diagnostic oscillator input with scheduled clips/instrument voices.
 - [x] Add bounded planar-to-interleaved float-stereo conversion adapter with host tests.
 - [ ] Add render deadline and underrun telemetry.
-- [ ] Add sample-accurate transport clock and stereo source support.
+- [x] Add integer-rational sample-accurate transport clock with exact PPQ phase accumulation and host tests.
+- [ ] Connect transport clock to the output worker and scheduled clip/instrument events.
+- [ ] Add stereo source support.
 - [ ] Integrate the engine with the PS4 AudioOut backend after hardware probe acceptance.
 
 Exit criterion: long-running test with zero allocations/locks in the render path and measured deadline headroom.
