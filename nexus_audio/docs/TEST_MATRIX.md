@@ -19,6 +19,9 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Insert config validation | `DspChain::valid` | Reject invalid values and multiple delay slots | Host test |
 | Delay continuity across render chunks | `AudioEngine::process` | 1024-sample chunk-boundary continuity assertion | Host test |
 | Queued insert update | SPSC track-control command | Effect config applied at next render block | Host test |
+| Typed track/bus/FX routing | `MixerGraphModel` | Build mixed-node routes and inspect destinations | Host test |
+| Mixed-node feedback rejection | `MixerGraphModel` | Reject cycles spanning tracks, buses and FX returns | Host test |
+| Bus and FX-return controls | `MixerGraphModel` | Range validation and control round-trip | Host test |
 | Playlist clip editing | `PlaylistModel` | Create, select, move, resize, duplicate, delete and bounds | Host test |
 | Playlist multi-selection | `PlaylistModel` | Rectangle/additive/toggle selection and bounded group edits | Host test |
 | Piano Roll note editing | `PianoRollModel` | Create, select, move, resize, transpose, velocity, duplicate, delete and bounds | Host test |
@@ -29,6 +32,7 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Native SDL2 PS4 UI build | OpenOrbis SDL2 + PS4 Makefile | Clean cross-build, executable format checks and PKG packaging | Passed on source commit `1fc769b92cfbbba36c0eb5e8005df552dcb888b2`, Actions run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | FSELF output | `create-fself` build step | Check `eboot.bin` FSELF magic | Passed in run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237) |
 | UI-to-audio engine integration | Not implemented | End-to-end editor transport renders audio | Not implemented |
+| Bus/FX graph persistence and audio summing | Not implemented | Save graph and render bus/return signal paths | Not implemented |
 | PS4 UI insert controls | Not implemented | Edit an insert on console and hear its processing | Not implemented |
 | Audible 48 kHz output | PS4 AudioOut backend | Physical console listen test and return-code capture | Not implemented |
 | AudioOut shutdown/relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
