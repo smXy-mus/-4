@@ -23,7 +23,7 @@ Status labels: **not started**, **in progress**, **verified**. A task is verifie
 - [ ] Verify physical DualShock 4 mapping and keyboard/mouse input.
 - [ ] Verify project save/load and autosave recovery on the console filesystem.
 
-Current build evidence: PS4 UI build run [52227384237](https://github.com/smXy-mus/-4/actions/runs/52227384237), source commit `1fc769b92cfbbba36c0eb5e8005df552dcb888b2`. This proves cross-compilation, FSELF verification and packaging, not physical launch.
+Current build evidence: PS4 UI build run [52244957658](https://github.com/smXy-mus/-4/actions/runs/52244957658), source commit `15a6cf41d21297f058bacdc0b2f4c6873d2406d7`. This proves cross-compilation, FSELF verification and packaging, not physical launch.
 
 ## Stage 2 — PS4 AudioOut proof
 - [x] Inspect AudioOut declarations and compile a minimal native probe against pinned OpenOrbis headers.
@@ -71,8 +71,8 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [ ] Realtime bus and FX-return audio summing (the editor graph and persistence exist).
 - [ ] Parametric EQ, reverb, master metering and optional safety limiter.
 - [x] Persist the typed bus/FX graph and channel controls in NXA v5.
-- [ ] Integrate the typed graph with realtime audio summing and PS4 UI controls.
-- [ ] Connect mixer and insert controls to the PS4 UI, then to the AudioOut backend after hardware probe acceptance.
+- [x] Expose typed Bus and FX Return gain/pan/mute/solo/output/first-send controls in paged PS4 Mixer banks; mouse, keyboard and DS4 input share MixerGraphModel.
+- [ ] Integrate the typed graph with realtime audio summing and connect mixer/insert controls to AudioOut after hardware probe acceptance.
 - [ ] Performance profiling under realistic project loads.
 
 ## Stage 7 — NXA plugin system
@@ -86,8 +86,9 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Initial Playlist, Channel Rack and Piano Roll panels.
 - [~] Keyboard/mouse editing gestures and shortcuts (partial).
 - [~] DualShock 4 button navigation (initial mapping; physical verification pending).
-- [ ] Playlist/Piano Roll copy/paste and context menus.
-- [ ] Mixer and Browser functional controls.
+- [x] Playlist/Piano Roll copy/paste and context menus.
+- [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
+- [ ] Browser file operations.
 - [ ] Dock/floating window manager and responsive scaling.
 - [ ] Complete controller remapping and stick navigation.
 
