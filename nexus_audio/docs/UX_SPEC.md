@@ -65,14 +65,14 @@ A dockable mixer:
 - First prototype may render a smaller visible subset while preserving stable track IDs.
 
 Current prototype status:
-- Fixed-capacity legacy model supports 128 inserts plus Master, with gain, pan, mute, solo, one output destination and four send slots per channel.
-- The PS4 Mixer UI now has INSERTS, BUS and FX RETURNS banks. It exposes 32 buses and 16 FX returns in paged banks with gain, pan, mute, solo, typed output routing and the first send slot. Mouse, keyboard and DualShock 4 edit the same MixerGraphModel. Graph state is persisted in NXA v5.
-- These typed Bus/FX controls currently edit project state only; realtime bus/return audio summing is not implemented.
-- Current screen shows 11 insert strips plus Master. Mouse edits gain/pan, toggles Mute/Solo, cycles output destination via OUT and creates/removes the first send via ADD SEND/SEND.
-- Keyboard Up/Down selects a strip; Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles output and G toggles the first send.
-- DualShock 4 D-pad selects a strip; L2/R2 adjust gain; Square toggles mute; Triangle toggles solo. Physical controller mapping remains unverified.
-- The routing model rejects self-routes and feedback cycles. Session undo snapshots and NXA v4 persistence include mixer state; v1/v2/v3 migrations are fixture-tested.
-- These controls edit project state only. The audio backend is not connected, so routing and sends do not yet affect audible output; buses, meters and insert/send effects are pending.
+- Legacy INSERTS bank: 11 visible strips plus Master, backed by the 128-channel MixerModel.
+- BUS bank: all 32 typed buses across three pages; FX RETURNS bank: all 16 typed returns across two pages.
+- Bus/FX strips expose gain, pan, mute, solo, typed output destination and the first send slot. The Master strip is a reference/output destination.
+- Mouse: select INSERTS/BUS/FX RETURNS, page with < and >, drag gain/pan, toggle M/S, click OUT to cycle valid typed destinations, click ADD SEND/SEND to toggle send slot 1.
+- Keyboard: Up/Down navigates the active bank (including paging); Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles output and G toggles send slot 1.
+- DualShock 4: D-pad navigates strips/pages; L2/R2 adjust gain; Left/Right adjust pan; Cross cycles output; L2+Square toggles send slot 1; Square toggles mute; Triangle toggles solo; Options+L1/R1 changes bank. Physical controller mapping remains unverified.
+- MixerGraphModel validates typed destinations and rejects self-routes and feedback cycles. NXA v5 persists graph routing and bus/return controls; v1–v4 migrations are covered by fixtures.
+- All controls edit project state only. The audio backend is not connected, so routing and sends do not yet affect audible output; meters, realtime bus summing and actual FX-return processing remain pending.
 
 ### 6. Browser
 
@@ -193,7 +193,7 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 5. Undo/redo and project persistence must cover all destructive edits.
 6. Host tests for command behavior and CI cross-build; physical DualShock 4 and keyboard/mouse checks on PS4 remain separate required validation gates.
 
-Current implementation status: Playlist clip move, right-edge resize, transactional slicing and grouped mute, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/scroll, Piano Roll quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation and physical input verification remain pending. Playlist and Piano Roll context menus are implemented in the prototype. NXA v4 persists mixer routing and sends alongside editor state, with v1/v2/v3 migration fixtures and v1 clip-mute compatibility. Session-only undo/redo now uses a bounded 32-snapshot history; the history is not saved with the project. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
+Current implementation status: Playlist clip move, right-edge resize, transactional slicing and grouped mute, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/scroll, Piano Roll quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation and physical input verification remain pending. Playlist and Piano Roll context menus are implemented in the prototype. NXA v5 persists legacy mixer routing, typed Track/Bus/FX Return graph routing and bus/return channel controls, with v1–v4 migration fixtures and v1 clip-mute compatibility. Session-only undo/redo now uses a bounded 32-snapshot history; the history is not saved with the project. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
 
 
 ### Clipboard behavior
