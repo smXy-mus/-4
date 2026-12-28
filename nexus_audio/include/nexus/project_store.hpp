@@ -7,6 +7,7 @@
 #include <cmath>
 #include <limits>
 #include "nexus/mixer_model.hpp"
+#include "nexus/mixer_graph.hpp"
 
 namespace nexus {
 
@@ -36,11 +37,20 @@ struct ProjectData {
     };
     std::array<MixerChannelRecord,128> mixer{};
     float masterGain=1.0f;
+    struct GraphNodeRecord {
+        std::uint8_t outputType=3, outputIndex=0;
+        struct SendRecord { std::uint8_t destinationType=3, destinationIndex=0; float level=0.0f; std::uint8_t active=0; };
+        std::array<SendRecord,4> sends{};
+    };
+    struct GraphChannelRecord { float gain=1.0f, pan=0.0f; std::uint8_t muted=0, solo=0; };
+    std::array<GraphNodeRecord,176> graph{};
+    std::array<GraphChannelRecord,32> buses{};
+    std::array<GraphChannelRecord,16> fxReturns{};
 };
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=4;
+    static constexpr std::uint16_t kVersion=5;
     static constexpr std::size_t kMaxBytes=16384;
 
     static bool save(const char* path,const ProjectData& data) noexcept {
@@ -88,6 +98,35 @@ public:
                 put32(bytes,p,float_bits(send.level)); put8(bytes,p,send.active);
             }
         }
+        MixerGraphModel graphValidator;
+        for(std::size_t i=0;i<data.buses.size();++i) {
+            const auto& c=data.buses[i];
+            if(!valid_graph_channel(c) || !graphValidator.set_bus_controls(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})) return false;
+            put_graph_channel(bytes,p,c);
+        }
+        for(std::size_t i=0;i<data.fxReturns.size();++i) {
+            const auto& c=data.fxReturns[i];
+            if(!valid_graph_channel(c) || !graphValidator.set_fx_controls(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})) return false;
+            put_graph_channel(bytes,p,c);
+        }
+        for(std::size_t i=0;i<data.graph.size();++i) {
+            const auto& node=data.graph[i];
+            const auto source=graph_node(i);
+            if(!graphValidator.set_output(source,graph_ref(node.outputType,node.outputIndex))) return false;
+            for(std::size_t j=0;j<node.sends.size();++j) {
+                const auto& send=node.sends[j];
+                if(send.active>1 || !std::isfinite(send.level) ||
+                   !graphValidator.set_send(source,j,graph_ref(send.destinationType,send.destinationIndex),send.active?send.level:0.0f) ||
+                   (send.active && send.level<=0.0f) || (!send.active && send.level!=0.0f)) return false;
+            }
+        }
+        for(const auto& node:data.graph) {
+            put8(bytes,p,node.outputType); put8(bytes,p,node.outputIndex);
+            for(const auto& send:node.sends) {
+                put8(bytes,p,send.destinationType); put8(bytes,p,send.destinationIndex);
+                put32(bytes,p,float_bits(send.level)); put8(bytes,p,send.active);
+            }
+        }
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
         bytes[4]=static_cast<std::uint8_t>(kVersion);bytes[5]=static_cast<std::uint8_t>(kVersion>>8);
@@ -124,7 +163,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=2&&version!=3&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -158,7 +197,38 @@ public:
                 }
             }
         }
+        if(version>=5) {
+            for(auto& c:candidate.buses) { c=take_graph_channel(bytes,p); if(!valid_graph_channel(c)) return false; }
+            for(auto& c:candidate.fxReturns) { c=take_graph_channel(bytes,p); if(!valid_graph_channel(c)) return false; }
+            for(auto& node:candidate.graph) {
+                node.outputType=get8(bytes,p); node.outputIndex=get8(bytes,p);
+                for(auto& send:node.sends) {
+                    send.destinationType=get8(bytes,p); send.destinationIndex=get8(bytes,p);
+                    send.level=bits_float(take32(bytes,p)); send.active=get8(bytes,p);
+                }
+            }
+        }
         if(p!=size)return false;
+        MixerGraphModel graphValidator;
+        if(version>=5) {
+            for(std::size_t i=0;i<candidate.buses.size();++i) {
+                const auto& c=candidate.buses[i];
+                if(!graphValidator.set_bus_controls(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})) return false;
+            }
+            for(std::size_t i=0;i<candidate.fxReturns.size();++i) {
+                const auto& c=candidate.fxReturns[i];
+                if(!graphValidator.set_fx_controls(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})) return false;
+            }
+            for(std::size_t i=0;i<candidate.graph.size();++i)
+                if(!graphValidator.set_output(graph_node(i),graph_ref(candidate.graph[i].outputType,candidate.graph[i].outputIndex))) return false;
+            for(std::size_t i=0;i<candidate.graph.size();++i)
+                for(std::size_t j=0;j<candidate.graph[i].sends.size();++j) {
+                    const auto& send=candidate.graph[i].sends[j];
+                    if(send.active>1 || !std::isfinite(send.level) ||
+                       !graphValidator.set_send(graph_node(i),j,graph_ref(send.destinationType,send.destinationIndex),send.active?send.level:0.0f) ||
+                       (send.active && send.level<=0.0f) || (!send.active && send.level!=0.0f)) return false;
+                }
+        }
         MixerModel routingValidator;
         for(std::size_t i=0;i<candidate.mixer.size();++i) {
             const auto& channel=candidate.mixer[i];
@@ -175,6 +245,29 @@ public:
     }
 
 private:
+    static bool valid_graph_channel(const ProjectData::GraphChannelRecord& c) noexcept {
+        return valid_gain(c.gain) && std::isfinite(c.pan) && c.pan>=-1.0f && c.pan<=1.0f && c.muted<=1 && c.solo<=1;
+    }
+    static void put_graph_channel(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,const ProjectData::GraphChannelRecord& c) noexcept {
+        put32(b,p,float_bits(c.gain)); put32(b,p,float_bits(c.pan)); put8(b,p,c.muted); put8(b,p,c.solo);
+    }
+    static ProjectData::GraphChannelRecord take_graph_channel(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {
+        ProjectData::GraphChannelRecord c{}; c.gain=bits_float(take32(b,p)); c.pan=bits_float(take32(b,p)); c.muted=get8(b,p); c.solo=get8(b,p); return c;
+    }
+    static MixerGraphModel::NodeRef graph_node(std::size_t index) noexcept {
+        if(index<128)return MixerGraphModel::NodeRef::track(static_cast<std::uint8_t>(index));
+        if(index<160)return MixerGraphModel::NodeRef::bus(static_cast<std::uint8_t>(index-128));
+        return MixerGraphModel::NodeRef::fx(static_cast<std::uint8_t>(index-160));
+    }
+    static MixerGraphModel::NodeRef graph_ref(std::uint8_t type,std::uint8_t index) noexcept {
+        switch(static_cast<MixerGraphModel::NodeType>(type)) {
+            case MixerGraphModel::NodeType::track:return MixerGraphModel::NodeRef::track(index);
+            case MixerGraphModel::NodeType::bus:return MixerGraphModel::NodeRef::bus(index);
+            case MixerGraphModel::NodeType::fx_return:return MixerGraphModel::NodeRef::fx(index);
+            case MixerGraphModel::NodeType::master:return index==0?MixerGraphModel::NodeRef::master():MixerGraphModel::NodeRef::track(255);
+            default:return MixerGraphModel::NodeRef::track(255);
+        }
+    }
     static bool valid_gain(float value) noexcept { return std::isfinite(value) && value >= 0.0f && value <= 2.0f; }
     static std::uint32_t float_bits(float value) noexcept { std::uint32_t bits=0; std::memcpy(&bits,&value,sizeof(bits)); return bits; }
     static float bits_float(std::uint32_t bits) noexcept { float value=0.0f; std::memcpy(&value,&bits,sizeof(value)); return value; }
