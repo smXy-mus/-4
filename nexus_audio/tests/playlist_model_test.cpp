@@ -56,5 +56,17 @@ int main() {
     assert(bounds.at(1)->start == 1 && bounds.at(1)->track == 1);
     assert(bounds.resize_selected(100));
     assert(bounds.at(0)->length == 16 && bounds.at(1)->length == 15);
+
+    nexus::PlaylistModel clipboard_source;
+    clipboard_source.select_rectangle(0, 5, 0, 1);
+    std::array<nexus::PlaylistModel::Clip, nexus::PlaylistModel::kCapacity> clip_buffer{};
+    std::size_t clip_count = 0;
+    assert(clipboard_source.copy_selected(clip_buffer, clip_count) && clip_count == 2);
+    nexus::PlaylistModel clipboard_target;
+    assert(clipboard_target.paste_clips(clip_buffer, clip_count, 8, 3));
+    assert(clipboard_target.selected_count() == 2);
+    assert(clipboard_target.at(3)->start == 8 && clipboard_target.at(3)->track == 3);
+    assert(clipboard_target.at(4)->start == 11 && clipboard_target.at(4)->track == 4);
+    assert(!clipboard_target.paste_clips(clip_buffer, clip_count, 0, 5));
     return 0;
 }
