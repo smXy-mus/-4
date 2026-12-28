@@ -656,7 +656,8 @@ void browserScan(const char* path) {
     closedir(dir);
     std::sort(browserEntries.begin(),browserEntries.begin()+static_cast<std::ptrdiff_t>(browserEntryCount),
         [](const BrowserEntry& a,const BrowserEntry& b){if(a.directory!=b.directory)return a.directory>b.directory;return std::strcmp(a.name,b.name)<0;});
-    browserReadWavInfo();\n    statusMessage=browserEntryCount?"BROWSER READY":"NO WAV FILES IN THIS FOLDER";
+    browserReadWavInfo();
+    statusMessage=browserEntryCount?"BROWSER READY":"NO WAV FILES IN THIS FOLDER";
 }
 void browserInit() {
     ::mkdir("/data/nexus_audio",0777); ::mkdir("/data/nexus_audio/samples",0777);
