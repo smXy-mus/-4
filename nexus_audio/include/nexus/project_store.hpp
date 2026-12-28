@@ -52,6 +52,9 @@ class ProjectStore {
 public:
     static constexpr std::uint16_t kVersion=5;
     static constexpr std::size_t kMaxBytes=16384;
+    static constexpr std::size_t kV5PayloadBytes=
+        32*12 + 256*11 + 128 + 3 + 4 + 128*40 + (32+16)*10 + 176*(2+4*7);
+    static_assert(16+kV5PayloadBytes<=kMaxBytes,"NXA v5 payload exceeds fixed project buffer");
 
     static bool save(const char* path,const ProjectData& data) noexcept {
         if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
@@ -127,6 +130,7 @@ public:
                 put32(bytes,p,float_bits(send.level)); put8(bytes,p,send.active);
             }
         }
+        if(p>kMaxBytes) return false;
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
         bytes[4]=static_cast<std::uint8_t>(kVersion);bytes[5]=static_cast<std::uint8_t>(kVersion>>8);
