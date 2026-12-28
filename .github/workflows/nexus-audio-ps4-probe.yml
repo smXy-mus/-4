@@ -2,16 +2,8 @@ name: NEXUS AUDIO PS4 UI build
 on:
   push:
     branches: [nexus-audio]
-    paths:
-      - "nexus_audio/ps4/**"
-      - "nexus_audio/include/nexus/**"
-      - ".github/workflows/nexus-audio-ps4-probe.yml"
   pull_request:
     branches: [nexus-audio]
-    paths:
-      - "nexus_audio/ps4/**"
-      - "nexus_audio/include/nexus/**"
-      - ".github/workflows/nexus-audio-ps4-probe.yml"
   workflow_dispatch:
 
 jobs:
