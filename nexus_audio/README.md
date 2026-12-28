@@ -6,12 +6,12 @@ The interface follows the familiar pattern-based workflow of FL Studio while usi
 
 ## Current UI prototype
 
-Latest verified CI package: code commit `4cf2b06c7a35c058fd5f4486e2a8d66c69036081` (OpenOrbis v0.5.4, GitHub Actions run [52183567998](https://github.com/smXy-mus/-4/actions/runs/52183567998)). PS4 cross-build, package creation and FSELF header checks passed. Physical-console launch and controller mapping remain unverified.
+Latest verified CI package: code commit `b4d1114d44b07502ed4ba2e38788b3e59bfc5f23` (OpenOrbis v0.5.4, GitHub Actions run [52222021656](https://github.com/smXy-mus/-4/actions/runs/52222021656)). PS4 cross-build, package creation and FSELF header checks passed. PKG size: 6,619,136 bytes; SHA-256: `065b560877d3663e377eee5dbc46b7fbf79c5c7b07845a55d63cb949c3490e40`. Physical-console launch and controller mapping remain unverified.
 
 - Native SDL2 application shell for PS4.
 - Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
 - Transport strip with Play/Stop state, tempo adjustment, pattern selector and metronome toggle (UI state only).
-- Playlist with a fixed-capacity 32-clip model: click empty space to create, click a clip to select, Ctrl+N create, Ctrl+D duplicate, Delete remove, arrows move; DualShock 4 Cross creates/duplicates and D-pad/L2/R2 moves the selection. Eight independent 16-step Channel Rack rows; a 12-pitch × 16-step Piano Roll note matrix; selectable Mixer strips and Browser categories.
+- Playlist with a fixed-capacity 32-clip model: click empty space to create, drag to move, drag the right edge to resize, Ctrl+N create, Ctrl+D duplicate, Delete remove and arrow keys move; Shift+Left/Right resize. Channel Rack has eight independent 16-step rows with drag-paint. Piano Roll uses a fixed-capacity 256-note model with draw, move, resize, delete, velocity editing, transpose, group selection/marquee, group edit/duplicate, pitch/time scrolling and Ctrl+wheel zoom. Mixer strips and Browser categories are still visual placeholders.
 - Original dark UI palette and built-in bitmap type; no third-party proprietary UI assets.
 - Keyboard/mouse input and initial SDL joystick navigation for DualShock 4.
 - Audio is deliberately disabled in this pass. No AudioOut initialization is performed.
@@ -35,16 +35,19 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 - Mouse: click tabs, transport and editor cells; in Playlist click empty timeline space to create a pattern clip, click an existing clip to select it, and drag it to move across bars/tracks.
 - Space: toggle UI play state (no sound).
-- F1–F5: switch workspaces.
-- Playlist: Ctrl+N create, Ctrl+D duplicate, Delete/Backspace remove, arrow keys move selected clip; elsewhere Left/Right + Enter navigate and activate.
+- F5: Playlist; F6: Channel Rack; F7: Piano Roll; F8: Browser; F9: Mixer.
+- Playlist: Ctrl+N create, Ctrl+D duplicate, Delete/Backspace remove, arrows move selected clip, Shift+Left/Right resize. Piano Roll: click empty cell to draw; drag body to move; drag edge to resize; right-click to delete; Shift-click adds/removes notes; Ctrl-drag selects a marquee; Ctrl+A selects all; Ctrl+D duplicates; Delete removes; arrows move/transpose, Ctrl+Up/Down shifts an octave; Shift+Left/Right resizes; velocity lane supports click/drag. Mouse wheel scrolls pitch, Ctrl+wheel zooms time, Shift+wheel scrolls timeline.
 - DS4: L1/R1 switch workspaces, Cross activate, Circle stop, Options toggle play, L2/R2 and D-pad navigate steps/focus. Indices follow the OpenOrbis SDL2 sample; physical mapping still needs validation.
 
 ## Not implemented yet
 
 - Audio playback, recording, synthesis or AudioOut backend.
 - Persistent NXA project editing and save/load.
-- Real clip editing, automation lanes, plugin hosting and functional mixer routing.
-- Final responsive scaling and complete controller remapping.
+- Project serialization/save/load, autosave, undo/redo and audio playback/recording.
+- Piano Roll copy/paste, quantize, scale highlighting and active snap grid.
+- Playlist marquee/zoom, slice/mute tools and real context menus.
+- Functional mixer gestures/routing, Browser file operations, plugin hosting and floating windows.
+- Complete DS4 stick navigation/remapping and physical-console validation.
 
 ## Existing engine
 
