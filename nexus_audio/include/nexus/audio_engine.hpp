@@ -85,6 +85,14 @@ public:
     // the same graph concurrently from the UI thread.
     // Graph routing is topologically ordered once per call; node scratch is
     // processed in bounded 256-frame chunks with no allocation or locking.
+    // Snapshot-driven overload: the audio stream owns the active graph and
+    // adopts queued UI snapshots without sharing mutable graph memory.
+    void process_routed(const float* const* inputs,
+                        float* out_left,
+                        float* out_right,
+                        std::size_t frame_count,
+                        RoutedWorkspace& workspace) noexcept;
+
     void process_routed(const float* const* inputs,
                         const MixerGraphModel& graph,
                         float* out_left,
@@ -109,7 +117,9 @@ private:
     std::array<TrackControls, kMaxTracks> tracks_{};
     std::array<DspChain, kMaxTracks> dsp_{};
     float master_gain_ = 1.0f;
-    SpscQueue<Command, 256> commands_{};\n    SpscQueue<MixerGraphModel, 3> graph_snapshots_{};\n    MixerGraphModel active_graph_{};
+    SpscQueue<Command, 256> commands_{};
+    SpscQueue<MixerGraphModel, 3> graph_snapshots_{};
+    MixerGraphModel active_graph_{};
     std::atomic<float> meter_peak_left_{0.0f};
     std::atomic<float> meter_peak_right_{0.0f};
     std::atomic<float> meter_rms_left_{0.0f};
