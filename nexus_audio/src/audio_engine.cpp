@@ -17,10 +17,10 @@ float AudioEngine::sanitize_pan(float value) noexcept {
 
 bool AudioEngine::set_track_controls(std::size_t track,
                                      TrackControls controls) noexcept {
-    if (track >= kMaxTracks) return false;
+    if (track >= kMaxTracks || !DspChain::valid(controls.inserts)) return false;
     controls.gain = sanitize_gain(controls.gain);
     controls.pan = sanitize_pan(controls.pan);
-    tracks_[track] = controls;
+    apply_track_controls(track, controls);
     return true;
 }
 
@@ -37,7 +37,7 @@ void AudioEngine::set_master_gain(float gain) noexcept {
 
 bool AudioEngine::post_track_controls(std::size_t track,
                                       TrackControls controls) noexcept {
-    if (track >= kMaxTracks) return false;
+    if (track >= kMaxTracks || !DspChain::valid(controls.inserts)) return false;
     Command command;
     command.type = CommandType::track;
     command.track = static_cast<std::uint8_t>(track);
@@ -54,6 +54,11 @@ bool AudioEngine::post_master_gain(float gain) noexcept {
     return commands_.try_push(command);
 }
 
+void AudioEngine::apply_track_controls(std::size_t track, const TrackControls& controls) noexcept {
+    if (!DspChain::same(tracks_[track].inserts, controls.inserts)) dsp_[track].reset();
+    tracks_[track] = controls;
+}
+
 void AudioEngine::apply_pending_commands() noexcept {
     // Hard upper bound: a producer cannot keep this loop alive indefinitely
     // by posting while the audio thread is draining the queue.
@@ -63,7 +68,7 @@ void AudioEngine::apply_pending_commands() noexcept {
          applied < kMaxCommandsPerBlock && commands_.try_pop(command);
          ++applied) {
         if (command.type == CommandType::track && command.track < kMaxTracks) {
-            tracks_[command.track] = command.controls;
+            apply_track_controls(command.track, command.controls);
         } else if (command.type == CommandType::master) {
             master_gain_ = command.gain;
         }
@@ -86,22 +91,28 @@ void AudioEngine::process(const float* const* inputs,
         any_solo = any_solo || track.solo;
     }
 
+    // One bounded scratch block is reused for every track. Large requests are
+    // split into fixed chunks so stack use and per-iteration work stay bounded.
+    std::array<float, kMaxProcessFrames> scratch{};
     for (std::size_t track_index = 0; track_index < kMaxTracks; ++track_index) {
         const auto& controls = tracks_[track_index];
         const float* source = inputs[track_index];
-        if (source == nullptr || controls.muted || (any_solo && !controls.solo)) {
-            continue;
-        }
+        if (source == nullptr || controls.muted || (any_solo && !controls.solo)) continue;
 
         const float left_gain = controls.gain *
             (controls.pan > 0.0f ? 1.0f - controls.pan : 1.0f);
         const float right_gain = controls.gain *
             (controls.pan < 0.0f ? 1.0f + controls.pan : 1.0f);
 
-        for (std::size_t frame = 0; frame < frame_count; ++frame) {
-            const float sample = source[frame];
-            out_left[frame] += sample * left_gain;
-            out_right[frame] += sample * right_gain;
+        for (std::size_t offset=0;offset<frame_count;offset+=kMaxProcessFrames) {
+            const std::size_t count=std::min(kMaxProcessFrames,frame_count-offset);
+            std::copy_n(source+offset,count,scratch.data());
+            dsp_[track_index].process(scratch.data(),count,controls.inserts);
+            for (std::size_t frame=0;frame<count;++frame) {
+                const float sample=scratch[frame];
+                out_left[offset+frame]+=sample*left_gain;
+                out_right[offset+frame]+=sample*right_gain;
+            }
         }
     }
 
