@@ -202,7 +202,7 @@ void test_insert_lowpass_and_compressor() {
     nexus::AudioEngine::TrackControls controls{};
     controls.inserts[0].type=nexus::DspChain::Type::lowpass;
     controls.inserts[0].a=0.5f;
-    assert(delayEngine.set_track_controls(0,controls));
+    assert(engine.set_track_controls(0,controls));
     const std::array<float,3> impulse{{1.0f,0.0f,0.0f}};
     const float* streams[nexus::AudioEngine::kMaxTracks]{};
     streams[0]=impulse.data();
@@ -241,7 +241,7 @@ void test_insert_saturation_and_delay() {
     controls.inserts[0].a=0.5f;
     controls.inserts[0].b=0.0f;
     controls.inserts[0].delay_samples=2;
-    assert(engine.set_track_controls(0,controls));
+    assert(delayEngine.set_track_controls(0,controls));
     const std::array<float,3> impulse{{1.0f,0.0f,0.0f}};
     streams[0]=impulse.data();
     std::array<float,3> outLeft{},outRight{};
