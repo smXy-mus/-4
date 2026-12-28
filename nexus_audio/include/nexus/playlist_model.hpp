@@ -143,6 +143,45 @@ public:
         return true;
     }
 
+    // Split every selected clip crossing the requested bar. The operation is
+    // transactional: capacity is checked before any clip is modified.
+    bool slice_selected_at(std::uint16_t bar) noexcept {
+        std::size_t split_count = 0, free_count = 0;
+        for (const Clip& clip : clips_) {
+            if (!clip.active) ++free_count;
+            else if (clip.selected && bar > clip.start &&
+                     bar < static_cast<unsigned>(clip.start) + clip.length) ++split_count;
+        }
+        if (split_count == 0 || free_count < split_count) return false;
+        std::array<Clip, kCapacity> right_halves{};
+        std::size_t next = 0;
+        for (Clip& clip : clips_) if (clip.active && clip.selected &&
+            bar > clip.start && bar < static_cast<unsigned>(clip.start) + clip.length) {
+            Clip right = clip;
+            const auto old_end = static_cast<unsigned>(clip.start) + clip.length;
+            clip.length = static_cast<std::uint16_t>(bar - clip.start);
+            right.start = bar;
+            right.length = static_cast<std::uint16_t>(old_end - bar);
+            right.id = next_id_++;
+            right.selected = true;
+            right_halves[next++] = right;
+        }
+        clear_selection();
+        for (Clip& clip : clips_) if (clip.active &&
+            (clip.start < bar && bar <= static_cast<unsigned>(clip.start) + clip.length))
+            clip.selected = true;
+        for (std::size_t n = 0; n < split_count; ++n) {
+            for (std::size_t i = 0; i < clips_.size(); ++i) if (!clips_[i].active) {
+                clips_[i] = right_halves[n];
+                clips_[i].active = true;
+                clips_[i].selected = true;
+                break;
+            }
+        }
+        choose_primary();
+        return true;
+    }
+
     bool erase_selected() noexcept {
         if (selected_count() == 0) return false;
         for (Clip& c : clips_) if (c.active && c.selected) {
