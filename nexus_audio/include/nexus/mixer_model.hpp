@@ -85,7 +85,7 @@ public:
     bool set_output(std::size_t source, std::int16_t destination) noexcept {
         if (source >= kMaxChannels || !valid_destination(destination) ||
             (destination >= 0 && (static_cast<std::size_t>(destination) == source ||
-                                  would_create_cycle(source, static_cast<std::size_t>(destination), -1)))) return false;
+                                  would_create_cycle(source, static_cast<std::size_t>(destination))))) return false;
         routing_[source].output = destination;
         return true;
     }
@@ -94,7 +94,7 @@ public:
         if (source >= kMaxChannels || slot >= kMaxSends || !valid_destination(destination) ||
             !finite(level) || level < 0.0f || level > 1.0f ||
             (destination >= 0 && (static_cast<std::size_t>(destination) == source ||
-                                  would_create_cycle(source, static_cast<std::size_t>(destination), static_cast<int>(slot))))) return false;
+                                  would_create_cycle(source, static_cast<std::size_t>(destination))))) return false;
         routing_[source].sends[slot] = {destination, level, level > 0.0f};
         return true;
     }
@@ -147,7 +147,7 @@ private:
     static bool valid_destination(std::int16_t destination) noexcept {
         return destination == kMasterOutput || (destination >= 0 && destination < static_cast<std::int16_t>(kMaxChannels));
     }
-    bool would_create_cycle(std::size_t source, std::size_t destination, int) const noexcept {
+    bool would_create_cycle(std::size_t source, std::size_t destination) const noexcept {
         std::array<std::uint8_t, kMaxChannels> visited{};
         std::array<std::size_t, kMaxChannels> queue{};
         std::size_t head = 0, tail = 0;
