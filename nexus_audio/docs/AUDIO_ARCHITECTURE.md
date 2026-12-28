@@ -162,7 +162,7 @@ The native Browser workspace now scans real directories instead of showing place
 
 Directories are listed before supported audio files. The first implementation filters PCM/decoder-supported `.wav` files, supports folder navigation, selection, mouse wheel and keyboard navigation, and displays file size. USB files can be copied into the project sample library with **Add to Project Library**. The browser can queue a WAV preview through the native AudioOut worker.
 
-Preview decoding uses SDL_LoadWAV and SDL_AudioCVT to convert supported WAV input to 48 kHz float stereo. The file is decoded off the render path; the worker submits bounded 256-frame output blocks. A preview temporarily takes priority over pattern synthesis and then returns to the current transport stream. F10 stops/closes the AudioOut worker.
+Preview decoding uses SDL_LoadWAV and SDL_AudioCVT on the UI/control side to convert supported WAV input to 48 kHz float stereo, with a 64 MiB decoded-buffer ceiling. The decoded buffer is transferred to the audio worker through a bounded SPSC queue; the worker only copies predecoded frames into its fixed 256-frame block and submits them to AudioOut. A preview temporarily takes priority over pattern synthesis and then returns to the current transport stream. F10 stops/closes the AudioOut worker.
 
 Important boundaries:
 - This is WAV browsing, project-library copying and auditioning—not yet drag-and-drop sample placement into Playlist.
