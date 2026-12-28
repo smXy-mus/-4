@@ -15,7 +15,7 @@ A native SDL2 workspace with an original NEXUS visual language and a FL Studio-i
 - Playlist selection is stored in the editor model. Mouse marquee and keyboard group commands operate on the same selected clip set; movement and resizing clamp the group as a unit so relative spacing is preserved.
 - Mouse is the primary precision editor: click, drag, edge resize and context-sensitive right-click actions.
 - Keyboard uses the same model operations: Space Play/Stop; Ctrl+Z undo; Ctrl+Shift+Z or Ctrl+Y redo; F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer; arrows move selection; Shift+Left/Right resize; Delete/Backspace delete; Ctrl+D duplicates; Escape cancels the current gesture.
-- DualShock 4 remains supported: L1/R1 switch workspaces; Cross activates the focused step/note; Options+Square selects all clips/notes in the active editor; Square undo; Triangle redo; Circle stops; Options toggles Play; D-pad navigates focus/steps; L2/R2 move selected content horizontally when a selection exists.
+- DualShock 4 remains supported: L1/R1 switch workspaces; Cross activates the focused step/note; Options+Square selects all clips/notes in the active editor; L2+Cross deletes selection; R2+Cross duplicates selection; L2+Up and R2+Up shrink/extend selected clips or notes; Square undo; Triangle redo; Circle stops; Options toggles Play; D-pad navigates focus/steps; L2/R2 move selected content horizontally when a selection exists.
 - Physical controller indices and screen-coordinate behavior still require verification on the target PS4.
 
 ## Piano Roll editing
