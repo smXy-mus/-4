@@ -42,7 +42,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 ## Not implemented yet
 
 - Audio playback, recording, synthesis or the PS4 AudioOut backend.
-- Save As, autosave generations, crash recovery, media references, project portability and persistent undo history. Undo/redo currently exists only as a 32-snapshot in-memory session history.
+- Save As, rotating autosave generations, recovery-choice dialog, media references, project portability and persistent undo history. A single recovery snapshot is written every 60 seconds; Ctrl+Shift+O restores it, and startup falls back to it if the primary project is missing. Undo/redo currently exists only as a 32-snapshot in-memory session history.
 - Piano Roll copy/paste, quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, slice/mute tools and real context menus.
 - Functional mixer gestures/routing, Browser file operations, plugin hosting and floating windows.
