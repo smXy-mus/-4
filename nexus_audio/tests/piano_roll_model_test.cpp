@@ -35,5 +35,31 @@ int main() {
     assert(piano.selected()->start == 255 && piano.selected()->pitch == 0);
     assert(!piano.create(0, 128, 1, 100));
     assert(!piano.create(0, 60, 0, 100));
+
+    nexus::PianoRollModel multi;
+    assert(multi.create(2, 60, 2, 80));
+    assert(multi.create(5, 64, 3, 90));
+    assert(multi.selected_count() == 1);
+    assert(multi.toggle_selection_at(2, 60));
+    assert(multi.selected_count() == 2);
+    assert(multi.move_selected(1, 2));
+    assert(multi.at(0)->start == 3 && multi.at(0)->pitch == 62);
+    assert(multi.at(1)->start == 6 && multi.at(1)->pitch == 66);
+    assert(multi.resize_selected(1));
+    assert(multi.at(0)->length == 3 && multi.at(1)->length == 4);
+    assert(multi.transpose_selected(-1));
+    assert(multi.at(0)->pitch == 61 && multi.at(1)->pitch == 65);
+    assert(multi.set_velocity_selected(64));
+    assert(multi.at(0)->velocity == 64 && multi.at(1)->velocity == 64);
+    assert(multi.select_rectangle(2, 10, 60, 66));
+    assert(multi.selected_count() == 2);
+    assert(multi.duplicate_selected());
+    assert(multi.active_count() == 4 && multi.selected_count() == 2);
+    assert(multi.erase_selected());
+    assert(multi.active_count() == 2);
+    multi.select_all();
+    assert(multi.selected_count() == 2);
+    assert(multi.erase_selected());
+    assert(multi.active_count() == 0);
     return 0;
 }
