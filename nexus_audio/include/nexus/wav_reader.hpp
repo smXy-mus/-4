@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <climits>
 #include <cstring>
 
 namespace nexus {
