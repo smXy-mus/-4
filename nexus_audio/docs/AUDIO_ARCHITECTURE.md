@@ -12,6 +12,20 @@ The first host-tested component is a fixed-capacity stereo summing engine:
 
 The setup setters/getters are for use only while the engine is stopped. At runtime, exactly one control thread posts commands and the audio thread consumes them. Queue overflow is reported to the producer; the UI must not silently assume a rejected update was applied. The SPSC queue is not safe for multiple UI producers without an additional serialized producer boundary.
 
+## Implemented track insert DSP (host engine only)
+
+DspChain provides two fixed insert slots per mono track. The current effects are:
+- one-pole low-pass filter;
+- peak-envelope compressor;
+- normalized tanh saturation;
+- mono feedback delay (up to 2047 samples).
+
+Each track owns its own filter/envelope/delay state. A track may use at most one delay slot because its delay line is shared by the two-slot chain. Insert configuration is validated before direct setup or SPSC handoff. A changed chain resets that track's DSP state when the new controls are applied at a block boundary.
+
+AudioEngine::process() copies each input into one reusable 1024-sample scratch block, processes the insert chain in-place, then applies track gain/pan and accumulates the stereo output. Requests larger than 1024 frames are split into bounded chunks; effect state persists across chunks. The delay buffer is preallocated per track. The render path remains allocation-free and does not perform locks or I/O.
+
+This DSP chain is currently reachable through the host AudioEngine API and its tests only. It is not connected to the SDL2 PS4 UI or AudioOut backend, and no audible PS4 playback is claimed. The low-pass is a simple tone-shaping filter, not a parametric multi-band EQ.
+
 ## Planned signal flow
 
 ```text
@@ -78,5 +92,5 @@ Telemetry must not allocate or print from the real-time thread. Aggregate and di
 - The mixer currently accepts mono source pointers and creates stereo output. Stereo clips, channel mapping and resampling are future work.
 - No audio device backend exists yet.
 - The SPSC command queue requires exactly one producer; UI events must be serialized before posting.
-- No effect graph, automation, clip scheduler or plugin host exists yet.
+- No bus/FX-return processing graph, automation, clip scheduler or plugin host exists yet. The two-slot track insert DSP is host-engine-only and is not wired to the PS4 UI.
 - No limiter is implemented; summing can exceed full scale. Clipping prevention is a later explicit stage, not hidden inside the mixer.
