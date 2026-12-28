@@ -30,6 +30,33 @@ int main() {
     assert(loaded.notes[9].start==220 && loaded.notes[9].length==12);
     assert(loaded.steps[0][0]==1 && loaded.steps[7][15]==1);
 
+    // A version-1 fixture remains readable; mute defaults to false after migration.
+    std::array<std::uint8_t,16+32*11+256*11+128+3> legacy{};
+    std::size_t legacyPos=16;
+    auto put8=[&](std::uint8_t v){legacy[legacyPos++]=v;};
+    auto put16=[&](std::uint16_t v){put8(static_cast<std::uint8_t>(v));put8(static_cast<std::uint8_t>(v>>8));};
+    auto put32=[&](std::uint32_t v){for(int i=0;i<4;++i)put8(static_cast<std::uint8_t>(v>>(i*8)));};
+    for(const auto& clip:source.clips){put16(clip.start);put16(clip.length);put8(clip.track);put8(clip.kind);put8(clip.active);put32(clip.id);}
+    for(const auto& note:source.notes){put16(note.start);put16(note.length);put8(note.pitch);put8(note.velocity);put8(note.active);put32(note.id);}
+    for(const auto& row:source.steps)for(auto value:row)put8(value);
+    put16(source.bpm);put8(source.metronome);
+    legacy[0]='N';legacy[1]='X';legacy[2]='A';legacy[3]='P';legacy[4]=1;
+    const auto legacyPayload=static_cast<std::uint32_t>(legacyPos-16);
+    for(int i=0;i<4;++i)legacy[8+i]=static_cast<std::uint8_t>(legacyPayload>>(i*8));
+    auto crc=[](const std::uint8_t* data,std::size_t size){
+        std::uint32_t value=0xFFFFFFFFu;
+        for(std::size_t i=0;i<size;++i){value^=data[i];for(int bit=0;bit<8;++bit)value=(value>>1)^(0xEDB88320u&static_cast<std::uint32_t>(-static_cast<std::int32_t>(value&1u)));}
+        return ~value;
+    };
+    const auto legacyCrc=crc(legacy.data()+16,legacyPayload);
+    for(int i=0;i<4;++i)legacy[12+i]=static_cast<std::uint8_t>(legacyCrc>>(i*8));
+    std::FILE* legacyFile=std::fopen(path,"wb");
+    assert(legacyFile && std::fwrite(legacy.data(),1,legacy.size(),legacyFile)==legacy.size());
+    assert(std::fclose(legacyFile)==0);
+    nexus::ProjectData migrated{};
+    assert(nexus::ProjectStore::load(path,migrated));
+    assert(migrated.clips[0].start==2 && migrated.clips[0].muted==0);
+
     // Model snapshots restore authored data but intentionally clear editor selection.
     nexus::PlaylistModel playlist;
     std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> clipState{};
