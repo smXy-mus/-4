@@ -98,6 +98,7 @@ void AudioEngine::process_routed(const float* const* inputs,
                                  float* out_right,
                                  std::size_t frame_count,
                                  RoutedWorkspace& workspace) noexcept {
+    if (out_left == nullptr || out_right == nullptr || frame_count == 0) return;
     // Pop directly into audio-owned storage: avoid a second graph-sized
     // temporary on the output worker's stack. The final popped item is newest.
     while (graph_snapshots_.try_pop(active_graph_)) {}
