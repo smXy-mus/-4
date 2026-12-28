@@ -10,7 +10,7 @@ Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and 
 - Piano Roll: fixed-capacity 256-note model, draw/move/resize/delete, velocity, transpose, group selection and scrolling.
 - Mixer: INSERTS, BUS and FX RETURNS banks; 128 legacy tracks, 32 buses and 16 FX returns. Gain, pan, mute, solo, typed routing and four sends per graph node.
 - Session undo/redo: 32 snapshots. NXA v5 saves Playlist, Piano Roll, Channel Rack, tempo, metronome, mixer controls, buses, FX returns, graph routes and sends. v1-v4 migrations are supported. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
-- Keyboard/mouse and initial DualShock 4 navigation. Physical controller mapping still needs validation.
+- Keyboard/mouse and initial DualShock 4 navigation. A custom high-contrast mouse pointer is drawn above every workspace and context menu, tracks motion and button events, and remains visible independently of the platform cursor. Mouse interaction coverage is still being expanded; physical controller mapping still needs validation.
 
 ## Browser and sample library
 
@@ -48,6 +48,7 @@ Use a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-m
 
 ## Controls
 
+- **Mouse pointer:** persistent software-drawn arrow cursor, rendered as the topmost UI layer in every workspace and over context menus. It follows SDL mouse motion/button coordinates; the pointer is not hidden by workspace changes.
 - **Space:** toggle transport play state.
 - **F5:** Playlist; **F6:** Channel Rack; **F7:** Piano Roll; **F8:** Browser; **F9:** Mixer.
 - **F10:** start/stop native AudioOut worker.
