@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 #include <sys/stat.h>
 #include "nexus/playlist_model.hpp"
 #include "nexus/piano_roll_model.hpp"
