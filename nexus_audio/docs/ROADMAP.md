@@ -62,7 +62,9 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [ ] Automation lanes and persistent undo/redo history.
 
 ## Stage 6 — Mixer and DSP
-- [x] Fixed-capacity editor routing graph with feedback-cycle rejection and NXA v4 persistence (editor state only).
+- [x] Legacy 128-strip mixer routing with feedback-cycle rejection and NXA v4 persistence (editor state only).
+- [x] Typed 128-track / 32-bus / 16-FX-return graph with four sends per node and mixed-node cycle rejection.
+- [x] NXA v5 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
 - [x] Two fixed insert slots per mono track in the host AudioEngine, with bounded SPSC parameter handoff.
 - [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
 - [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
