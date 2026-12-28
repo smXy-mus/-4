@@ -19,6 +19,7 @@ This matrix separates automated evidence from hardware-only evidence. A CI pass 
 | AudioOut port shutdown and relaunch stability | PS4 AudioOut backend | Repeated console runs | Not implemented |
 | NXA project serialization | NXA format specification | Parser/serializer fixtures | Not implemented |
 | Fixed-capacity Piano Roll note editing | `PianoRollModel` | Host tests for draw, select, move, resize, transpose, velocity, multi-select, group operations and bounds | Host tests passed on commit `b4d1114` |
+| Bounded editor undo/redo | `FixedHistory<EditorSnapshot, 32>` | Host tests for undo, redo, branch truncation and capacity rollover | Host tests passed on commit `62eeb5a` |
 | DAW panel rendering and initial controller navigation | SDL2 UI prototype | Cross-build, then physical PS4 visual/input check | Cross-build passed on `b4d1114` (run [52222021656](https://github.com/smXy-mus/-4/actions/runs/52222021656)); physical console check pending |
 
 ## Automated test commands
