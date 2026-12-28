@@ -42,12 +42,13 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [x] Add preallocated 256-frame planar-to-interleaved render pipeline for the output worker.
 - [x] Add opt-in PS4 AudioOut probe worker with F10 start/stop and join-before-close lifecycle.
 - [ ] Verify audible output and repeated open/close on physical PS4 hardware.
-- [ ] Replace diagnostic oscillator input with scheduled clips/instrument voices.
+- [~] Replace the host software path's diagnostic source with scheduled Piano Roll notes and a fixed 64-voice sine instrument; the PS4 AudioOut probe remains a separate diagnostic tone.
 - [x] Add bounded planar-to-interleaved float-stereo conversion adapter with host tests.
 - [ ] Add render deadline and underrun telemetry.
 - [x] Add integer-rational sample-accurate transport clock with exact PPQ phase accumulation and host tests.
 - [x] Add bounded sample-offset scheduling from Playlist pattern clips and Piano Roll notes, including note-on/off ordering and block-boundary handling.
-- [ ] Connect the scheduler to instrument voices and the output worker.
+- [x] Connect scheduler events to a fixed-voice wavetable sine instrument and the preallocated typed-mixer output pipeline; host-tested end to end.
+- [ ] Publish immutable UI model snapshots to this pipeline and connect it to the PS4 AudioOut worker.
 - [ ] Add stereo source support.
 - [ ] Integrate the engine with the PS4 AudioOut backend after hardware probe acceptance.
 
