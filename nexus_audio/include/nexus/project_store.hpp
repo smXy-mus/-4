@@ -1,0 +1,121 @@
+#pragma once
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+
+namespace nexus {
+
+struct ProjectData {
+    struct ClipRecord {
+        std::uint16_t start=0, length=0;
+        std::uint8_t track=0, kind=0, active=0;
+        std::uint32_t id=0;
+    };
+    struct NoteRecord {
+        std::uint16_t start=0, length=0;
+        std::uint8_t pitch=0, velocity=0, active=0;
+        std::uint32_t id=0;
+    };
+    std::array<ClipRecord,32> clips{};
+    std::array<NoteRecord,256> notes{};
+    std::array<std::array<std::uint8_t,16>,8> steps{};
+    std::uint16_t bpm=128;
+    std::uint8_t metronome=0;
+};
+
+class ProjectStore {
+public:
+    static constexpr std::uint16_t kVersion=1;
+    static constexpr std::size_t kMaxBytes=8192;
+
+    static bool save(const char* path,const ProjectData& data) noexcept {
+        if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
+        std::array<std::uint8_t,kMaxBytes> bytes{};
+        std::size_t p=16;
+        for(const auto& c:data.clips) {
+            if(c.active>1) return false;
+            put16(bytes,p,c.start); put16(bytes,p,c.length);
+            put8(bytes,p,c.track); put8(bytes,p,c.kind); put8(bytes,p,c.active); put32(bytes,p,c.id);
+        }
+        for(const auto& n:data.notes) {
+            if(n.active>1) return false;
+            put16(bytes,p,n.start); put16(bytes,p,n.length);
+            put8(bytes,p,n.pitch); put8(bytes,p,n.velocity); put8(bytes,p,n.active); put32(bytes,p,n.id);
+        }
+        for(const auto& row:data.steps) for(std::uint8_t v:row) {
+            if(v>1) return false;
+            put8(bytes,p,v);
+        }
+        put16(bytes,p,data.bpm); put8(bytes,p,data.metronome);
+        const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
+        bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
+        bytes[4]=static_cast<std::uint8_t>(kVersion);bytes[5]=static_cast<std::uint8_t>(kVersion>>8);
+        for(int i=0;i<4;++i)bytes[8+i]=static_cast<std::uint8_t>(payloadSize>>(i*8));
+        const std::uint32_t crc=crc32(bytes.data()+16,payloadSize);
+        for(int i=0;i<4;++i)bytes[12+i]=static_cast<std::uint8_t>(crc>>(i*8));
+
+        const std::string temp=std::string(path)+".tmp";
+        std::FILE* f=std::fopen(temp.c_str(),"wb");
+        if(!f)return false;
+        const bool wrote=std::fwrite(bytes.data(),1,p,f)==p;
+        const bool flushed=std::fflush(f)==0;
+        const bool closed=std::fclose(f)==0;
+        if(!wrote||!flushed||!closed){std::remove(temp.c_str());return false;}
+        if(std::rename(temp.c_str(),path)!=0){std::remove(temp.c_str());return false;}
+        return true;
+    }
+
+    static bool load(const char* path,ProjectData& out) noexcept {
+        if(!path || !*path)return false;
+        std::array<std::uint8_t,kMaxBytes> bytes{};
+        std::FILE* f=std::fopen(path,"rb");
+        if(!f)return false;
+        const std::size_t size=std::fread(bytes.data(),1,bytes.size(),f);
+        const int extra=std::fgetc(f);
+        const bool ioError=std::ferror(f)!=0;
+        std::fclose(f);
+        if(ioError||extra!=EOF||size<16)return false;
+        if(bytes[0]!='N'||bytes[1]!='X'||bytes[2]!='A'||bytes[3]!='P')return false;
+        const std::uint16_t version=get16(bytes,4);
+        const std::uint32_t payload=get32(bytes,8);
+        const std::uint32_t expected=get32(bytes,12);
+        if(version!=kVersion||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+
+        ProjectData candidate{};
+        std::size_t p=16;
+        for(auto& c:candidate.clips) {
+            c.start=get16(bytes,p);c.length=get16(bytes,p);
+            c.track=get8(bytes,p);c.kind=get8(bytes,p);c.active=get8(bytes,p);c.id=get32(bytes,p);
+            if(c.active>1||(c.active&&(c.track>=6||c.kind>1||c.start>=16||c.length==0||c.length>16-c.start||c.id==0)))return false;
+        }
+        for(auto& n:candidate.notes) {
+            n.start=get16(bytes,p);n.length=get16(bytes,p);
+            n.pitch=get8(bytes,p);n.velocity=get8(bytes,p);n.active=get8(bytes,p);n.id=get32(bytes,p);
+            if(n.active>1||(n.active&&(n.start>=256||n.length==0||n.length>256-n.start||n.pitch>127||n.velocity==0||n.velocity>127||n.id==0)))return false;
+        }
+        for(auto& row:candidate.steps)for(auto& v:row){v=get8(bytes,p);if(v>1)return false;}
+        candidate.bpm=get16(bytes,p);candidate.metronome=get8(bytes,p);
+        if(p!=size||candidate.bpm<20||candidate.bpm>300||candidate.metronome>1)return false;
+        out=candidate;
+        return true;
+    }
+
+private:
+    static void put8(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint8_t v) noexcept {b[p++]=v;}
+    static void put16(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint16_t v) noexcept {put8(b,p,static_cast<std::uint8_t>(v));put8(b,p,static_cast<std::uint8_t>(v>>8));}
+    static void put32(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint32_t v) noexcept {for(int i=0;i<4;++i)put8(b,p,static_cast<std::uint8_t>(v>>(i*8)));}
+    static std::uint8_t get8(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {return b[p++];}
+    static std::uint16_t get16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {const auto a=get8(b,p);return static_cast<std::uint16_t>(a|(static_cast<std::uint16_t>(get8(b,p))<<8));}
+    static std::uint32_t get32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {std::uint32_t v=0;for(int i=0;i<4;++i)v|=static_cast<std::uint32_t>(get8(b,p))<<(i*8);return v;}
+    static std::uint16_t get16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t p) noexcept {return static_cast<std::uint16_t>(b[p]|(static_cast<std::uint16_t>(b[p+1])<<8));}
+    static std::uint32_t get32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t p) noexcept {return static_cast<std::uint32_t>(b[p])|(static_cast<std::uint32_t>(b[p+1])<<8)|(static_cast<std::uint32_t>(b[p+2])<<16)|(static_cast<std::uint32_t>(b[p+3])<<24);}
+    static std::uint32_t crc32(const std::uint8_t* data,std::size_t size) noexcept {
+        std::uint32_t crc=0xFFFFFFFFu;
+        for(std::size_t i=0;i<size;++i){crc^=data[i];for(int bit=0;bit<8;++bit)crc=(crc>>1)^(0xEDB88320u&static_cast<std::uint32_t>(-static_cast<std::int32_t>(crc&1u)));}
+        return ~crc;
+    }
+};
+
+} // namespace nexus
