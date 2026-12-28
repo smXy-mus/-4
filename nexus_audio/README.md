@@ -51,3 +51,6 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 ## Existing engine
 
 The fixed-capacity 128-track stereo engine and host-side tests remain in `include/`, `src/` and `tests/`. They are not connected to the UI prototype yet.
+
+
+**Clipboard prototype:** Playlist clips and Piano Roll notes support bounded group copy/paste. Keyboard: Ctrl+C / Ctrl+V. DualShock 4: Options+Triangle / L2+Triangle. Clipboard is session-only; controller mapping still requires physical console validation.
