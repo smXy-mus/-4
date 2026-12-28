@@ -40,7 +40,7 @@ Keep AudioOut isolated from SDL event/render code and from the UI thread.
 
 ## Opt-in hardware tone probe
 
-The PS4 UI build now exposes an explicit diagnostic tone on **F8**. It initializes AudioOut, opens the main port as system user `0xFF` at 48 kHz / 256 frames / float stereo, and starts an SDL-owned worker that submits a low-level 440 Hz stereo sine block. F8 again stops the worker, joins it before closing the handle, and reports init/open/output/close failures in the status line and log. The probe is deliberately independent of the DAW transport: it validates the native output path only and does not imply that Playlist clips or instruments are audible. It is opt-in and does not open an AudioOut port at application startup.
+The PS4 UI build now exposes an explicit diagnostic tone on **F10**. It initializes AudioOut, opens the main port as system user `0xFF` at 48 kHz / 256 frames / float stereo, and starts an SDL-owned worker that submits a low-level 440 Hz stereo sine block. F10 again stops the worker, joins it before closing the handle, and reports init/open/output/close failures in the status line and log. The probe is deliberately independent of the DAW transport: it validates the native output path only and does not imply that Playlist clips or instruments are audible. It is opt-in and does not open an AudioOut port at application startup.
 
 The worker uses fixed stack storage and no allocation in its submission loop. `sceAudioOutOutput` is the pacing call; stop waits for any in-flight grain to return before closing the port. Only one AudioOut port is opened by this probe.
 
@@ -49,7 +49,7 @@ The worker uses fixed stack storage and no allocation in its submission loop. `s
 The following remain unverified until tested on the physical PS4 Slim / firmware 14.05:
 
 - AudioOut init and already-initialized behavior in this app process.
-- F8 probe on the physical console: port open, audible 440 Hz stereo output, F8 stop, and clean close.
+- F10 probe on the physical console: port open, audible 440 Hz stereo output, F10 stop, and clean close.
 - Main-port open with 48 kHz / 256-frame / float-stereo settings.
 - Whether `sceAudioOutOutput` blocks until the grain is consumed.
 - Correct sample interleaving and audible left/right channel mapping.
