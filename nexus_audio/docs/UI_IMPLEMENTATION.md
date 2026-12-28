@@ -13,8 +13,8 @@ A native SDL2 workspace with an original NEXUS visual language and a FL Studio-i
 
 ## Shared input behavior
 - Mouse is the primary precision editor: click, drag, edge resize and context-sensitive right-click actions.
-- Keyboard uses the same model operations: Space Play/Stop; F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer; arrows move selection; Shift+Left/Right resize; Delete/Backspace delete; Ctrl+D duplicates; Escape cancels the current gesture.
-- DualShock 4 remains supported: L1/R1 switch workspaces; Cross activates the focused step/note; Circle stops; Options toggles Play; D-pad navigates focus/steps; L2/R2 move selected content horizontally when a selection exists.
+- Keyboard uses the same model operations: Space Play/Stop; Ctrl+Z undo; Ctrl+Shift+Z or Ctrl+Y redo; F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer; arrows move selection; Shift+Left/Right resize; Delete/Backspace delete; Ctrl+D duplicates; Escape cancels the current gesture.
+- DualShock 4 remains supported: L1/R1 switch workspaces; Cross activates the focused step/note; Square undo; Triangle redo; Circle stops; Options toggles Play; D-pad navigates focus/steps; L2/R2 move selected content horizontally when a selection exists.
 - Physical controller indices and screen-coordinate behavior still require verification on the target PS4.
 
 ## Piano Roll editing
@@ -30,14 +30,14 @@ A native SDL2 workspace with an original NEXUS visual language and a FL Studio-i
 - Enter or DS4 Cross toggles a note at the focused step and visible pitch row.
 
 ## Models and realtime constraints
-Playlist and Piano Roll models use fixed-capacity arrays and do not allocate during edits. Piano Roll stores up to 256 notes with start, duration, MIDI pitch, velocity and stable in-model ID. These models are UI editing state only; they are not yet serialized into the NXA project format and are not connected to audio playback.
+Playlist and Piano Roll models use fixed-capacity arrays and do not allocate during edits. Piano Roll stores up to 256 notes with start, duration, MIDI pitch, velocity and stable in-model ID. A fixed-capacity 32-snapshot history stores Playlist clips, Piano Roll notes/selections, Channel Rack steps, BPM and metronome state; new edits after undo discard the redo branch. History is still session-only and is not serialized into the NXA project format.
 
 ## Platform/build
 Use the OpenOrbis SDL2 port and its upstream link dependencies, including `-lSceAudioOut` required by the SDL2 archive. Runtime modules are taken from the toolchain's `samples/piglet` tree (`libc.prx`, `libSceFios2.prx`, `right.sprx`). `create-fself` writes the final `eboot.bin`; OELF is an intermediate artifact only and must never overwrite eboot.bin.
 
 ## Known limitations
 - No AudioOut backend, audio thread, recording, clip playback or audible transport.
-- No project serializer, save/recovery, undo/redo or import/export.
+- No project serializer, save/recovery, persistent history or import/export. Undo/redo is bounded to 32 in-memory snapshots and is lost when the app exits.
 - Piano Roll multi-select, marquee, group move/resize/transpose, and group duplicate/delete are now present. Copy/paste, quantize, scale highlighting and an active snap-grid selector remain pending.
 - Playlist still lacks marquee selection, slice/mute tools, zoom/scroll and real context menus.
 - Mixer gestures, Browser file operations, plugin windows and dock/floating window management remain unimplemented.
