@@ -8,7 +8,7 @@ Status labels: **not started**, **in progress**, **verified**. A task is only ve
 - [x] Specify FL-inspired workspace and controller model.
 - [x] Add standalone host build.
 - [x] Add deterministic mixer tests and dedicated Debug CI.
-- [x] Specify versioned NXA project container (serializer still not implemented).
+- [x] Specify versioned NXA project container and implement binary v1 snapshot serializer with checksum validation.
 - [x] Add requirement-to-test traceability matrix.
 
 ## Stage 1 — PS4 AudioOut proof
@@ -35,14 +35,14 @@ Exit criterion: long-running engine test with zero allocations/locks in the rend
 - [ ] WAV parser and metadata validation.
 - [ ] Background decode and streaming cache.
 - [ ] Audio clip timeline and transport.
-- [ ] Versioned project save/load and autosave recovery.
+- [~] Versioned NXA v1 save/load for Playlist, Piano Roll, Channel Rack steps, BPM and metronome (PS4 integration build and hardware filesystem check pending).\n- [ ] Autosave generations, recovery and Save As.
 - [ ] Export/render-to-WAV path.
 
 ## Stage 4 — pattern workflow
 - [ ] Pattern and Channel Rack model.
 - [x] Fixed-capacity MIDI note model and initial Piano Roll editing (group tools and viewport navigation); persistence/audio integration pending.
 - [ ] Step Sequencer.
-- [~] Session-only bounded undo/redo snapshot history (32 states; project persistence pending).
+- [~] Session-only bounded undo/redo snapshot history (32 states; undo history is not persisted).
 - [ ] Automation lanes and persistent undo/redo history.
 
 ## Stage 5 — Mixer and DSP
