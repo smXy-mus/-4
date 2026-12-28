@@ -5,6 +5,42 @@
 
 namespace nexus {
 
+AudioEngine::MasterMeter AudioEngine::master_meter() const noexcept {
+    MasterMeter meter;
+    meter.peak_left = meter_peak_left_.load(std::memory_order_relaxed);
+    meter.peak_right = meter_peak_right_.load(std::memory_order_relaxed);
+    meter.rms_left = meter_rms_left_.load(std::memory_order_relaxed);
+    meter.rms_right = meter_rms_right_.load(std::memory_order_relaxed);
+    meter.clipped_samples = meter_clipped_samples_.load(std::memory_order_relaxed);
+    meter.blocks = meter_blocks_.load(std::memory_order_relaxed);
+    return meter;
+}
+
+void AudioEngine::publish_master_meter(const float* left, const float* right,
+                                       std::size_t frames) noexcept {
+    double sum_left = 0.0, sum_right = 0.0;
+    float peak_left = 0.0f, peak_right = 0.0f;
+    std::uint32_t clipped = 0;
+    for (std::size_t i = 0; i < frames; ++i) {
+        const float l = std::isfinite(left[i]) ? left[i] : 0.0f;
+        const float r = std::isfinite(right[i]) ? right[i] : 0.0f;
+        const float al = std::fabs(l), ar = std::fabs(r);
+        peak_left = std::max(peak_left, al);
+        peak_right = std::max(peak_right, ar);
+        sum_left += static_cast<double>(l) * l;
+        sum_right += static_cast<double>(r) * r;
+        if (al >= 1.0f) ++clipped;
+        if (ar >= 1.0f) ++clipped;
+    }
+    const float inv = frames ? 1.0f / static_cast<float>(frames) : 0.0f;
+    meter_peak_left_.store(peak_left, std::memory_order_relaxed);
+    meter_peak_right_.store(peak_right, std::memory_order_relaxed);
+    meter_rms_left_.store(static_cast<float>(std::sqrt(sum_left * inv)), std::memory_order_relaxed);
+    meter_rms_right_.store(static_cast<float>(std::sqrt(sum_right * inv)), std::memory_order_relaxed);
+    meter_clipped_samples_.store(clipped, std::memory_order_relaxed);
+    meter_blocks_.fetch_add(1, std::memory_order_relaxed);
+}
+
 float AudioEngine::sanitize_gain(float value) noexcept {
     if (!std::isfinite(value)) return 0.0f;
     return std::max(0.0f, std::min(value, 4.0f));
@@ -84,7 +120,7 @@ void AudioEngine::process(const float* const* inputs,
     apply_pending_commands();
     std::fill_n(out_left, frame_count, 0.0f);
     std::fill_n(out_right, frame_count, 0.0f);
-    if (inputs == nullptr) return;
+    if (inputs == nullptr) { publish_master_meter(out_left, out_right, frame_count); return; }
 
     bool any_solo = false;
     for (const auto& track : tracks_) {
@@ -124,6 +160,7 @@ void AudioEngine::process(const float* const* inputs,
             out_right[frame] *= master_gain_;
         }
     }
+    publish_master_meter(out_left, out_right, frame_count);
 }
 
 
@@ -137,7 +174,7 @@ void AudioEngine::process_routed(const float* const* inputs,
     apply_pending_commands();
     std::fill_n(out_left, frame_count, 0.0f);
     std::fill_n(out_right, frame_count, 0.0f);
-    if (inputs == nullptr) return;
+    if (inputs == nullptr) { publish_master_meter(out_left, out_right, frame_count); return; }
 
     const auto node_ref = [](std::size_t index) noexcept {
         if (index < MixerGraphModel::kTracks)
@@ -366,6 +403,7 @@ void AudioEngine::process_routed(const float* const* inputs,
             out_right[frame] *= master_gain_;
         }
     }
+    publish_master_meter(out_left, out_right, frame_count);
 }
 
 } // namespace nexus
