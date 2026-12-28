@@ -38,7 +38,8 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [x] Add bounded SPSC command queue for track/master parameter updates.
 - [x] Bound command application to 64 commands per audio block.
 - [x] Test 128-track summing and zero C++ heap allocations in the host render call.
-- [ ] Add preallocated block pool and output conversion.
+- [ ] Add preallocated block pool and output worker lifecycle.
+- [x] Add bounded planar-to-interleaved float-stereo conversion adapter with host tests.
 - [ ] Add render deadline and underrun telemetry.
 - [ ] Add sample-accurate transport clock and stereo source support.
 - [ ] Integrate the engine with the PS4 AudioOut backend after hardware probe acceptance.
@@ -70,7 +71,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
 - [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
 - [x] Host AudioEngine typed-graph renderer: realtime Track/Bus/FX-return summing, four parallel sends, per-node gain/pan/mute, graph-aware solo reachability, bounded topological traversal and 256-frame workspace chunks; host tests verify routing, Bus solo behavior and zero render allocations.
-- [ ] Parametric EQ, reverb, master metering and optional safety limiter.
+- [ ] Parametric EQ, reverb and optional safety limiter.
 - [x] Persist the typed bus/FX graph and channel controls in NXA v5.
 - [x] Expose typed Bus and FX Return gain/pan/mute/solo/output plus all four independently selectable send slots, editable send levels and cycle-safe destinations in paged PS4 Mixer banks; mouse, keyboard and DS4 input share MixerGraphModel.
 - [ ] Connect the host-tested typed graph renderer and mixer/insert controls to the PS4 UI and AudioOut after hardware probe acceptance.
