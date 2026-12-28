@@ -39,7 +39,8 @@ Exit criterion: reproducible audio output on the actual target with documented e
 - [x] Bound command application to 64 commands per audio block.
 - [x] Test 128-track summing and zero C++ heap allocations in the host render call.
 - [x] Add bounded immutable mixer-graph snapshot publication into audio-owned renderer state.
-- [ ] Add preallocated block pool and output worker lifecycle.
+- [x] Add preallocated 256-frame planar-to-interleaved render pipeline for the output worker.
+- [ ] Add AudioOut worker lifecycle and port submission/shutdown.
 - [x] Add bounded planar-to-interleaved float-stereo conversion adapter with host tests.
 - [ ] Add render deadline and underrun telemetry.
 - [ ] Add sample-accurate transport clock and stereo source support.
