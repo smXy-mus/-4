@@ -76,7 +76,7 @@ public:
             for(std::size_t j=0;j<channel.sends.size();++j) {
                 const auto& send=channel.sends[j];
                 if(send.active>1 || !routingValidator.set_send(i,j,send.destination,send.active?send.level:0.0f)) return false;
-                if(!send.active && send.level!=0.0f) return false;
+                if((send.active && send.level<=0.0f) || (!send.active && send.level!=0.0f)) return false;
             }
         }
         for(const auto& channel:data.mixer) {
@@ -167,7 +167,7 @@ public:
                 const auto& send=channel.sends[j];
                 if(send.active>1 || !std::isfinite(send.level) ||
                    !routingValidator.set_send(i,j,send.destination,send.active?send.level:0.0f) ||
-                   (!send.active && send.level!=0.0f)) return false;
+                   (send.active && send.level<=0.0f) || (!send.active && send.level!=0.0f)) return false;
             }
         }
         out=candidate;
