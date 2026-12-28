@@ -25,6 +25,9 @@ struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,me
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
+// Preserve NXA v5 typed graph data while the current UI still edits only the
+// legacy strip mixer. This prevents a load/save cycle from discarding buses.
+nexus::ProjectData persistentGraphState{};
 void commitHistory();
 void copySelection();
 void pasteSelection();
@@ -88,6 +91,7 @@ void saveProjectTo(const char* targetPath,const char* successText){
     for(std::size_t i=0;i<notes.size();++i){const auto& n=notes[i];data.notes[i]={n.start,n.length,n.pitch,n.velocity,static_cast<std::uint8_t>(n.active),n.id};}
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)data.steps[r][c]=s.channelSteps[r][c]?1:0;
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
+    data.graph=persistentGraphState.graph;data.buses=persistentGraphState.buses;data.fxReturns=persistentGraphState.fxReturns;
     data.masterGain=s.mixer.master_gain();
     for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=s.mixer.channel(i);data.mixer[i].gain=c.gain;data.mixer[i].pan=c.pan;
         data.mixer[i].muted=static_cast<std::uint8_t>(c.muted);data.mixer[i].solo=static_cast<std::uint8_t>(c.solo);
@@ -116,6 +120,7 @@ void loadProjectFrom(const char* sourcePath){
         for(std::size_t j=0;j<c.sends.size();++j)if(!restoredMixer.set_send(i,j,c.sends[j].destination,c.sends[j].active?c.sends[j].level:0.0f)){statusMessage="PROJECT MIXER INVALID";return;}
     }
     s.mixer=restoredMixer;
+    persistentGraphState.graph=data.graph;persistentGraphState.buses=data.buses;persistentGraphState.fxReturns=data.fxReturns;
     history=decltype(history){};history.push(captureEditor());
     statusMessage="PROJECT LOADED";
     std::printf("NEXUS: %s (%s)\\n",statusMessage,sourcePath);
