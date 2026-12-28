@@ -68,11 +68,11 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Two fixed insert slots per mono track in the host AudioEngine, with bounded SPSC parameter handoff.
 - [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
 - [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
-- [ ] Realtime bus and FX-return audio summing (the editor graph and persistence exist).
+- [x] Host AudioEngine typed-graph renderer: realtime Track/Bus/FX-return summing, four parallel sends, per-node gain/pan/mute, bounded topological traversal and 256-frame workspace chunks; host tests verify routing and zero render allocations.
 - [ ] Parametric EQ, reverb, master metering and optional safety limiter.
 - [x] Persist the typed bus/FX graph and channel controls in NXA v5.
 - [x] Expose typed Bus and FX Return gain/pan/mute/solo/output plus all four independently selectable send slots, editable send levels and cycle-safe destinations in paged PS4 Mixer banks; mouse, keyboard and DS4 input share MixerGraphModel.
-- [ ] Integrate the typed graph with realtime audio summing and connect mixer/insert controls to AudioOut after hardware probe acceptance.
+- [ ] Connect the host-tested typed graph renderer and mixer/insert controls to the PS4 UI and AudioOut after hardware probe acceptance.
 - [ ] Performance profiling under realistic project loads.
 
 ## Stage 7 — NXA plugin system
