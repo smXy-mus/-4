@@ -2,7 +2,7 @@
 
 ## Product direction
 
-NEXUS AUDIO is a native PS4 homebrew DAW prototype with an original dark interface and a workflow inspired by pattern-based desktop DAWs. It is not a browser wrapper. The current build is an editor/UI prototype: the transport and mixer are visual/editor state only, and the audio engine is not connected to the UI.
+NEXUS AUDIO is a native PS4 homebrew DAW prototype with an original dark interface and a workflow inspired by pattern-based desktop DAWs. It is not a browser wrapper. The current build is an editor/UI prototype: the transport and mixer are visual/editor state only, and the host audio engine is not connected to the UI.
 
 ## Workspaces
 
@@ -54,9 +54,9 @@ The PS4 package is built with the pinned OpenOrbis toolchain and SDL2 port. OELF
 
 ## Explicitly not implemented
 
-- AudioOut backend integrated with the DAW engine; audible playback, recording, metering or latency handling.
+- AudioOut backend integrated with the DAW engine; audible playback, recording, metering or latency handling. Host-side insert DSP exists separately, but the UI does not configure or invoke it.
 - Audio clip decoding/playback, WAV import/export, MIDI file import/export or project media management.
-- Mixer signal processing, actual audio routing, buses, insert/send effects, instruments or plugin loading. Mixer controls and routing currently edit project state only.
+- Mixer signal processing from the UI, actual audio routing, buses/FX returns, instruments or plugin loading. The separate host AudioEngine has two insert slots per track (low-pass, compressor, saturation and delay), but these effects are not exposed in the PS4 UI or connected to AudioOut. Mixer controls and routing currently edit project state only.
 - Piano Roll quantize, scale highlighting and an active snap-grid selector.
 - Playlist zoom/scroll.
 - Mixer gestures, Browser file operations, plugin windows, floating/dockable panels and full window management.
