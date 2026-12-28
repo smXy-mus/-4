@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <string>
+#include <cstring>
 
 namespace nexus {
 
@@ -56,14 +56,18 @@ public:
         const std::uint32_t crc=crc32(bytes.data()+16,payloadSize);
         for(int i=0;i<4;++i)bytes[12+i]=static_cast<std::uint8_t>(crc>>(i*8));
 
-        const std::string temp=std::string(path)+".tmp";
-        std::FILE* f=std::fopen(temp.c_str(),"wb");
+        char temp[1024]{};
+        const std::size_t pathLength=std::strlen(path);
+        if(pathLength+4>=sizeof(temp))return false;
+        std::memcpy(temp,path,pathLength);
+        std::memcpy(temp+pathLength,".tmp",5);
+        std::FILE* f=std::fopen(temp,"wb");
         if(!f)return false;
         const bool wrote=std::fwrite(bytes.data(),1,p,f)==p;
         const bool flushed=std::fflush(f)==0;
         const bool closed=std::fclose(f)==0;
-        if(!wrote||!flushed||!closed){std::remove(temp.c_str());return false;}
-        if(std::rename(temp.c_str(),path)!=0){std::remove(temp.c_str());return false;}
+        if(!wrote||!flushed||!closed){std::remove(temp);return false;}
+        if(std::rename(temp,path)!=0){std::remove(temp.c_str());return false;}
         return true;
     }
 
@@ -77,7 +81,7 @@ public:
         const bool ioError=std::ferror(f)!=0;
         std::fclose(f);
         if(ioError||extra!=EOF||size<16)return false;
-        if(bytes[0]!='N'||bytes[1]!='X'||bytes[2]!='A'||bytes[3]!='P')return false;
+        if(bytes[0]!='N'||bytes[1]!='X'||bytes[2]!='A'||bytes[3]!='P'||bytes[6]!=0||bytes[7]!=0)return false;
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
