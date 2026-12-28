@@ -12,6 +12,7 @@ struct ProjectData {
         std::uint16_t start=0, length=0;
         std::uint8_t track=0, kind=0, active=0;
         std::uint32_t id=0;
+        std::uint8_t muted=0;
     };
     struct NoteRecord {
         std::uint16_t start=0, length=0;
@@ -27,7 +28,7 @@ struct ProjectData {
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=1;
+    static constexpr std::uint16_t kVersion=2;
     static constexpr std::size_t kMaxBytes=8192;
 
     static bool save(const char* path,const ProjectData& data) noexcept {
@@ -36,9 +37,9 @@ public:
         std::size_t p=16;
         for(const auto& c:data.clips) {
             if(c.active>1 || (c.active && (c.track>=6 || c.kind>1 ||
-                c.start>=16 || c.length==0 || c.length>16-c.start || c.id==0))) return false;
+                c.start>=16 || c.length==0 || c.length>16-c.start || c.id==0 || c.muted>1))) return false;
             put16(bytes,p,c.start); put16(bytes,p,c.length);
-            put8(bytes,p,c.track); put8(bytes,p,c.kind); put8(bytes,p,c.active); put32(bytes,p,c.id);
+            put8(bytes,p,c.track); put8(bytes,p,c.kind); put8(bytes,p,c.active); put32(bytes,p,c.id); put8(bytes,p,c.muted);
         }
         for(const auto& n:data.notes) {
             if(n.active>1 || (n.active && (n.start>=256 || n.length==0 ||
@@ -88,14 +89,14 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if(version!=kVersion||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
         for(auto& c:candidate.clips) {
             c.start=take16(bytes,p);c.length=take16(bytes,p);
-            c.track=get8(bytes,p);c.kind=get8(bytes,p);c.active=get8(bytes,p);c.id=take32(bytes,p);
-            if(c.active>1||(c.active&&(c.track>=6||c.kind>1||c.start>=16||c.length==0||c.length>16-c.start||c.id==0)))return false;
+            c.track=get8(bytes,p);c.kind=get8(bytes,p);c.active=get8(bytes,p);c.id=take32(bytes,p);c.muted=version>=2?get8(bytes,p):0;
+            if(c.active>1||c.muted>1||(c.active&&(c.track>=6||c.kind>1||c.start>=16||c.length==0||c.length>16-c.start||c.id==0)))return false;
         }
         for(auto& n:candidate.notes) {
             n.start=take16(bytes,p);n.length=take16(bytes,p);
