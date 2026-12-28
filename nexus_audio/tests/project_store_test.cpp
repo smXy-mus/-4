@@ -17,6 +17,11 @@ int main() {
     source.notes[0]={12,3,64,111,1,42};
     source.notes[9]={220,12,127,1,1,77};
     source.steps[0][0]=1;
+    source.masterGain=0.75f;
+    source.mixer[4].gain=1.25f;
+    source.mixer[4].pan=-0.5f;
+    source.mixer[4].muted=1;
+    source.mixer[4].solo=1;
     source.steps[7][15]=1;
     assert(nexus::ProjectStore::save(path,source));
 
@@ -29,6 +34,9 @@ int main() {
     assert(loaded.notes[0].pitch==64 && loaded.notes[0].velocity==111);
     assert(loaded.notes[9].start==220 && loaded.notes[9].length==12);
     assert(loaded.steps[0][0]==1 && loaded.steps[7][15]==1);
+    assert(loaded.masterGain==0.75f);
+    assert(loaded.mixer[4].gain==1.25f && loaded.mixer[4].pan==-0.5f);
+    assert(loaded.mixer[4].muted==1 && loaded.mixer[4].solo==1);
 
     // A version-1 fixture remains readable; mute defaults to false after migration.
     std::array<std::uint8_t,16+32*11+256*11+128+3> legacy{};
@@ -118,6 +126,15 @@ int main() {
     assert(!nexus::ProjectStore::save(path,invalid));
     invalid=source;
     invalid.bpm=0;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.mixer[2].gain=2.5f;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.mixer[2].pan=1.5f;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.mixer[2].solo=2;
     assert(!nexus::ProjectStore::save(path,invalid));
 
     std::remove(path);
