@@ -20,6 +20,7 @@
 #include "nexus/pattern_playback_pipeline.hpp"
 #include "nexus/transport_clock.hpp"
 #include "nexus/spsc_queue.hpp"
+#include "nexus/wav_reader.hpp"
 
 namespace {
 constexpr int W=1920,H=1080;
@@ -618,7 +619,7 @@ int browserSelected=0,browserScroll=0;
 char browserPath[512]="/data/nexus_audio/samples";
 Uint32 browserLastClick=0;
 int browserLastClickIndex=-1;
-struct BrowserWavInfo { bool valid=false; std::uint16_t format=0,channels=0,bits=0; std::uint32_t rate=0,byteRate=0,dataBytes=0; };
+using BrowserWavInfo = nexus::WavInfo;
 BrowserWavInfo browserWavInfo{};
 void browserReadWavInfo();
 bool browserSelectedPath(char* out,std::size_t capacity);
@@ -681,33 +682,17 @@ bool browserSelectedPath(char* out,std::size_t capacity) {
     std::snprintf(out,capacity,"%s/%s",browserPath,browserEntries[static_cast<std::size_t>(browserSelected)].name);return true;
 }
 void browserReadWavInfo() {
-    browserWavInfo={};
-    char path[768];if(!browserSelectedPath(path,sizeof(path))||browserSelected<0||static_cast<std::size_t>(browserSelected)>=browserEntryCount||browserEntries[static_cast<std::size_t>(browserSelected)].directory)return;
-    FILE* file=std::fopen(path,"rb");if(!file)return;
-    auto read16=[](const unsigned char* p){return static_cast<std::uint16_t>(p[0]|(static_cast<std::uint16_t>(p[1])<<8));};
-    auto read32=[](const unsigned char* p){return static_cast<std::uint32_t>(p[0]|(static_cast<std::uint32_t>(p[1])<<8)|(static_cast<std::uint32_t>(p[2])<<16)|(static_cast<std::uint32_t>(p[3])<<24));};
-    unsigned char header[12]{};
-    if(std::fread(header,1,sizeof(header),file)!=sizeof(header)||std::memcmp(header,"RIFF",4)!=0||std::memcmp(header+8,"WAVE",4)!=0){std::fclose(file);return;}
-    bool haveFormat=false,haveData=false;
-    for(int chunk=0;chunk<32&&(!haveFormat||!haveData);++chunk){
-        unsigned char chunkHeader[8]{};if(std::fread(chunkHeader,1,8,file)!=8)break;
-        const std::uint32_t size=read32(chunkHeader+4);
-        if(std::memcmp(chunkHeader,"fmt ",4)==0&&size>=16&&size<=65536){
-            unsigned char fmt[16]{};if(std::fread(fmt,1,16,file)!=16)break;
-            browserWavInfo.format=read16(fmt);browserWavInfo.channels=read16(fmt+2);
-            browserWavInfo.rate=read32(fmt+4);browserWavInfo.byteRate=read32(fmt+8);browserWavInfo.bits=read16(fmt+14);
-            if(size>16)std::fseek(file,static_cast<long>(size-16+(size&1u)),SEEK_CUR);
-            haveFormat=true;
-        }else if(std::memcmp(chunkHeader,"data",4)==0){
-            browserWavInfo.dataBytes=size;std::fseek(file,static_cast<long>(size+(size&1u)),SEEK_CUR);haveData=true;
-        }else{
-            if(size>0x7fffffffu)break;
-            std::fseek(file,static_cast<long>(size+(size&1u)),SEEK_CUR);
-        }
-    }
+    browserWavInfo = {};
+    char path[768];
+    if (!browserSelectedPath(path, sizeof(path)) || browserSelected < 0 ||
+        static_cast<std::size_t>(browserSelected) >= browserEntryCount ||
+        browserEntries[static_cast<std::size_t>(browserSelected)].directory) return;
+    FILE* file = std::fopen(path, "rb");
+    if (!file) return;
+    nexus::read_wav_info(file, browserWavInfo);
     std::fclose(file);
-    browserWavInfo.valid=haveFormat&&haveData&&browserWavInfo.channels>0&&browserWavInfo.rate>0&&browserWavInfo.byteRate>0;
 }
+
 void browserOpenSelected() {
     if(browserSelected<0||static_cast<std::size_t>(browserSelected)>=browserEntryCount)return;
     const auto& e=browserEntries[static_cast<std::size_t>(browserSelected)];
