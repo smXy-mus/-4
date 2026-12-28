@@ -127,7 +127,7 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 
 ### Global keyboard
 - Space: Play/Stop.
-- Ctrl+Z: Undo; Ctrl+Shift+Z: Redo.
+- Ctrl+Z: Undo; Ctrl+Shift+Z or Ctrl+Y: Redo.
 - Ctrl+S: Save; Ctrl+Shift+S: Save As.
 - Ctrl+N: New project; Ctrl+O: Open project.
 - Ctrl+A: Select all in the active editor.
@@ -168,8 +168,8 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 - Right stick: timeline or Piano Roll navigation/zoom when that editor is active.
 - Cross: activate or begin the focused edit.
 - Circle: cancel/back.
-- Square: context menu for the selected item; destructive action requires a confirmation/context step.
-- Triangle: toggle contextual tools or the secondary panel.
+- Square: Undo the last editor snapshot.
+- Triangle: Redo the next editor snapshot.
 - L1/R1: switch workspace tabs or pattern/mixer bank according to focus.
 - L2/R2: fine adjustment or timeline step movement according to the active editor.
 - Options: application menu; touchpad click may toggle pointer mode if supported by the PS4 input layer.
@@ -183,4 +183,4 @@ The goal is workflow compatibility, not copying FL Studio assets or code. Mouse-
 5. Undo/redo and project persistence must cover all destructive edits.
 6. Host tests for command behavior and CI cross-build; physical DualShock 4 and keyboard/mouse checks on PS4 remain separate required validation gates.
 
-Current implementation status: Playlist clip move and right-edge resize, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/marquee, slice/mute tools, context menus, Piano Roll copy/paste/quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation, undo/redo and project persistence remain pending. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
+Current implementation status: Playlist clip move and right-edge resize, Channel Rack drag-paint, and Piano Roll note draw/select/move/resize/delete/transpose/velocity editing, multi-selection, marquee selection, group editing, basic pitch/time scrolling and horizontal zoom are implemented in the prototype. Playlist zoom/marquee, slice/mute tools, context menus, Piano Roll copy/paste/quantize, scale highlighting and active snap-grid behavior, mixer gestures, Browser drag/drop, DS4 stick navigation and project persistence remain pending. Session-only undo/redo now uses a bounded 32-snapshot history; the history is not saved with the project. The prototype is not yet a complete DAW. Do not describe pending items as implemented until code and tests demonstrate them.
