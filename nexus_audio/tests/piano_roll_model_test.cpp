@@ -16,6 +16,8 @@ int main() {
     assert(piano.selected()->length == 4);
     assert(piano.set_velocity_selected(140));
     assert(piano.selected()->velocity == 127);
+    assert(piano.select_start(7));
+    assert(piano.selected()->start == 7 && piano.selected()->velocity == 127);
     assert(piano.duplicate_selected());
     assert(piano.active_count() == 2);
     assert(piano.selected()->start == 11);
