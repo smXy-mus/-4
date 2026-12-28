@@ -78,4 +78,4 @@ make -C nexus_audio/ps4
 
 | Engine-to-device render pipeline | `AudioOutputPipeline::render` | Verify graph snapshot consumption, stereo interleaving, 256-frame bound and zero render allocations | Host test |
 
-| PS4 AudioOut diagnostic tone | F8 starts/stops opt-in 440 Hz probe | Verify port open, audible stereo output, stop/join/close and error reporting on PS4 Slim | Physical console required; not yet verified |
+| PS4 AudioOut diagnostic tone | F10 starts/stops opt-in 440 Hz probe | Verify port open, audible stereo output, stop/join/close and error reporting on PS4 Slim | Physical console required; not yet verified |
