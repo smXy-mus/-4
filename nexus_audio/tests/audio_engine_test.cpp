@@ -395,6 +395,8 @@ void test_queued_graph_snapshot_is_adopted_at_block_boundary() {
     const float* streams[nexus::AudioEngine::kMaxTracks]{};
     streams[0] = input.data();
     float left = 0.0f, right = 0.0f;
+    // Invalid output must not consume the pending graph snapshot.
+    engine.process_routed(streams, nullptr, &right, 1, workspace);
     allocation_count.store(0, std::memory_order_relaxed);
     count_allocations.store(true, std::memory_order_relaxed);
     engine.process_routed(streams, &left, &right, 1, workspace);
