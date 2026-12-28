@@ -1,0 +1,369 @@
+#include "nexus/audio_engine.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace nexus {
+
+float AudioEngine::sanitize_gain(float value) noexcept {
+    if (!std::isfinite(value)) return 0.0f;
+    return std::max(0.0f, std::min(value, 4.0f));
+}
+
+float AudioEngine::sanitize_pan(float value) noexcept {
+    if (!std::isfinite(value)) return 0.0f;
+    return std::max(-1.0f, std::min(value, 1.0f));
+}
+
+bool AudioEngine::set_track_controls(std::size_t track,
+                                     TrackControls controls) noexcept {
+    if (track >= kMaxTracks || !DspChain::valid(controls.inserts)) return false;
+    controls.gain = sanitize_gain(controls.gain);
+    controls.pan = sanitize_pan(controls.pan);
+    apply_track_controls(track, controls);
+    return true;
+}
+
+bool AudioEngine::get_track_controls(std::size_t track,
+                                     TrackControls& controls) const noexcept {
+    if (track >= kMaxTracks) return false;
+    controls = tracks_[track];
+    return true;
+}
+
+void AudioEngine::set_master_gain(float gain) noexcept {
+    master_gain_ = sanitize_gain(gain);
+}
+
+bool AudioEngine::post_track_controls(std::size_t track,
+                                      TrackControls controls) noexcept {
+    if (track >= kMaxTracks || !DspChain::valid(controls.inserts)) return false;
+    Command command;
+    command.type = CommandType::track;
+    command.track = static_cast<std::uint8_t>(track);
+    controls.gain = sanitize_gain(controls.gain);
+    controls.pan = sanitize_pan(controls.pan);
+    command.controls = controls;
+    return commands_.try_push(command);
+}
+
+bool AudioEngine::post_master_gain(float gain) noexcept {
+    Command command;
+    command.type = CommandType::master;
+    command.gain = sanitize_gain(gain);
+    return commands_.try_push(command);
+}
+
+void AudioEngine::apply_track_controls(std::size_t track, const TrackControls& controls) noexcept {
+    if (!DspChain::same(tracks_[track].inserts, controls.inserts)) dsp_[track].reset();
+    tracks_[track] = controls;
+}
+
+void AudioEngine::apply_pending_commands() noexcept {
+    // Hard upper bound: a producer cannot keep this loop alive indefinitely
+    // by posting while the audio thread is draining the queue.
+    constexpr std::size_t kMaxCommandsPerBlock = 64;
+    Command command;
+    for (std::size_t applied = 0;
+         applied < kMaxCommandsPerBlock && commands_.try_pop(command);
+         ++applied) {
+        if (command.type == CommandType::track && command.track < kMaxTracks) {
+            apply_track_controls(command.track, command.controls);
+        } else if (command.type == CommandType::master) {
+            master_gain_ = command.gain;
+        }
+    }
+}
+
+void AudioEngine::process(const float* const* inputs,
+                          float* out_left,
+                          float* out_right,
+                          std::size_t frame_count) noexcept {
+    if (out_left == nullptr || out_right == nullptr || frame_count == 0) return;
+
+    apply_pending_commands();
+    std::fill_n(out_left, frame_count, 0.0f);
+    std::fill_n(out_right, frame_count, 0.0f);
+    if (inputs == nullptr) return;
+
+    bool any_solo = false;
+    for (const auto& track : tracks_) {
+        any_solo = any_solo || track.solo;
+    }
+
+    // One bounded scratch block is reused for every track. Large requests are
+    // split into fixed chunks so stack use and per-iteration work stay bounded.
+    std::array<float, kMaxProcessFrames> scratch{};
+    for (std::size_t track_index = 0; track_index < kMaxTracks; ++track_index) {
+        const auto& controls = tracks_[track_index];
+        const float* source = inputs[track_index];
+        if (source == nullptr || controls.muted || (any_solo && !controls.solo)) continue;
+
+        const float left_gain = controls.gain *
+            (controls.pan > 0.0f ? 1.0f - controls.pan : 1.0f);
+        const float right_gain = controls.gain *
+            (controls.pan < 0.0f ? 1.0f + controls.pan : 1.0f);
+
+        for (std::size_t offset=0;offset<frame_count;offset+=kMaxProcessFrames) {
+            const std::size_t count=std::min(kMaxProcessFrames,frame_count-offset);
+            std::copy_n(source+offset,count,scratch.data());
+            for(std::size_t frame=0;frame<count;++frame)
+                if(!std::isfinite(scratch[frame])) scratch[frame]=0.0f;
+            dsp_[track_index].process(scratch.data(),count,controls.inserts);
+            for (std::size_t frame=0;frame<count;++frame) {
+                const float sample=scratch[frame];
+                out_left[offset+frame]+=sample*left_gain;
+                out_right[offset+frame]+=sample*right_gain;
+            }
+        }
+    }
+
+    if (master_gain_ != 1.0f) {
+        for (std::size_t frame = 0; frame < frame_count; ++frame) {
+            out_left[frame] *= master_gain_;
+            out_right[frame] *= master_gain_;
+        }
+    }
+}
+
+
+void AudioEngine::process_routed(const float* const* inputs,
+                                 const MixerGraphModel& graph,
+                                 float* out_left,
+                                 float* out_right,
+                                 std::size_t frame_count,
+                                 RoutedWorkspace& workspace) noexcept {
+    if (out_left == nullptr || out_right == nullptr || frame_count == 0) return;
+    apply_pending_commands();
+    std::fill_n(out_left, frame_count, 0.0f);
+    std::fill_n(out_right, frame_count, 0.0f);
+    if (inputs == nullptr) return;
+
+    const auto node_ref = [](std::size_t index) noexcept {
+        if (index < MixerGraphModel::kTracks)
+            return MixerGraphModel::NodeRef::track(static_cast<std::uint8_t>(index));
+        if (index < MixerGraphModel::kTracks + MixerGraphModel::kBuses)
+            return MixerGraphModel::NodeRef::bus(static_cast<std::uint8_t>(index - MixerGraphModel::kTracks));
+        return MixerGraphModel::NodeRef::fx(static_cast<std::uint8_t>(index - MixerGraphModel::kTracks - MixerGraphModel::kBuses));
+    };
+    const auto node_index = [](MixerGraphModel::NodeRef node, std::size_t& index) noexcept {
+        switch (node.type) {
+            case MixerGraphModel::NodeType::track:
+                if (node.index >= MixerGraphModel::kTracks) return false;
+                index = node.index; return true;
+            case MixerGraphModel::NodeType::bus:
+                if (node.index >= MixerGraphModel::kBuses) return false;
+                index = MixerGraphModel::kTracks + node.index; return true;
+            case MixerGraphModel::NodeType::fx_return:
+                if (node.index >= MixerGraphModel::kFxReturns) return false;
+                index = MixerGraphModel::kTracks + MixerGraphModel::kBuses + node.index; return true;
+            case MixerGraphModel::NodeType::master:
+                return node.index == 0;
+            default:
+                return false;
+        }
+    };
+
+    // Kahn topological sort includes both main-output and send edges. The
+    // graph model rejects cycles at edit time; this is a defensive render gate.
+    workspace.indegree.fill(0);
+    for (std::size_t source = 0; source < MixerGraphModel::kNodes; ++source) {
+        MixerGraphModel::Routing route{};
+        if (!graph.get_routing(node_ref(source), route)) return;
+        std::size_t destination = 0;
+        if (route.output.type != MixerGraphModel::NodeType::master &&
+            node_index(route.output, destination)) ++workspace.indegree[destination];
+        for (const auto& send : route.sends) {
+            if (send.active && send.destination.type != MixerGraphModel::NodeType::master &&
+                node_index(send.destination, destination)) ++workspace.indegree[destination];
+        }
+    }
+
+    std::size_t queue_head = 0, queue_tail = 0, order_count = 0;
+    for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node)
+        if (workspace.indegree[node] == 0)
+            workspace.queue[queue_tail++] = static_cast<std::uint16_t>(node);
+    while (queue_head < queue_tail) {
+        const std::size_t source = workspace.queue[queue_head++];
+        workspace.order[order_count++] = static_cast<std::uint16_t>(source);
+        MixerGraphModel::Routing route{};
+        if (!graph.get_routing(node_ref(source), route)) return;
+        const auto release_edge = [&](MixerGraphModel::NodeRef destination) noexcept {
+            std::size_t index = 0;
+            if (destination.type != MixerGraphModel::NodeType::master &&
+                node_index(destination, index) && workspace.indegree[index] > 0) {
+                --workspace.indegree[index];
+                if (workspace.indegree[index] == 0)
+                    workspace.queue[queue_tail++] = static_cast<std::uint16_t>(index);
+            }
+        };
+        release_edge(route.output);
+        for (const auto& send : route.sends) if (send.active) release_edge(send.destination);
+    }
+    if (order_count != MixerGraphModel::kNodes) return;
+
+    // Solo is graph-aware: retain the complete signal path feeding a
+    // soloed node and the downstream path from it to Master. This allows
+    // soloing a Bus/FX Return without accidentally silencing its source tracks.
+    std::array<bool, MixerGraphModel::kNodes> solo_ancestors{};
+    std::array<bool, MixerGraphModel::kNodes> solo_descendants{};
+    bool any_graph_solo = false;
+    for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+        bool solo = false;
+        if (node < kMaxTracks) {
+            solo = tracks_[node].solo;
+        } else if (node < kMaxTracks + MixerGraphModel::kBuses) {
+            MixerGraphModel::ChannelControls controls{};
+            if (!graph.get_bus_controls(node - kMaxTracks, controls)) return;
+            solo = controls.solo;
+        } else {
+            MixerGraphModel::ChannelControls controls{};
+            if (!graph.get_fx_controls(node - kMaxTracks - MixerGraphModel::kBuses, controls)) return;
+            solo = controls.solo;
+        }
+        if (solo) {
+            solo_ancestors[node] = true;
+            solo_descendants[node] = true;
+            any_graph_solo = true;
+        }
+    }
+
+    const auto edge_exists = [&](std::size_t source, std::size_t destination) noexcept {
+        MixerGraphModel::Routing route{};
+        if (!graph.get_routing(node_ref(source), route)) return false;
+        std::size_t index = 0;
+        if (route.output.type != MixerGraphModel::NodeType::master &&
+            node_index(route.output, index) && index == destination) return true;
+        for (const auto& send : route.sends) {
+            if (send.active && send.destination.type != MixerGraphModel::NodeType::master &&
+                node_index(send.destination, index) && index == destination) return true;
+        }
+        return false;
+    };
+
+    if (any_graph_solo) {
+        // Bounded graph walks are O(V^2 + E) with this fixed-capacity model.
+        // Avoid repeated full-graph fixed-point passes in the real-time path.
+        std::size_t head = 0, tail = 0;
+        for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+            if (solo_ancestors[node]) workspace.queue[tail++] = static_cast<std::uint16_t>(node);
+        }
+
+        // Reverse reachability: find every upstream contributor to a solo target.
+        while (head < tail) {
+            const std::size_t destination = workspace.queue[head++];
+            for (std::size_t source = 0; source < MixerGraphModel::kNodes; ++source) {
+                if (solo_ancestors[source]) continue;
+                if (edge_exists(source, destination)) {
+                    solo_ancestors[source] = true;
+                    workspace.queue[tail++] = static_cast<std::uint16_t>(source);
+                }
+            }
+        }
+
+        // Forward reachability: retain every downstream route from a solo target.
+        head = 0;
+        tail = 0;
+        for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+            if (solo_descendants[node]) workspace.queue[tail++] = static_cast<std::uint16_t>(node);
+        }
+        while (head < tail) {
+            const std::size_t source = workspace.queue[head++];
+            for (std::size_t destination = 0; destination < MixerGraphModel::kNodes; ++destination) {
+                if (solo_descendants[destination]) continue;
+                if (edge_exists(source, destination)) {
+                    solo_descendants[destination] = true;
+                    workspace.queue[tail++] = static_cast<std::uint16_t>(destination);
+                }
+            }
+        }
+    }
+
+    std::array<float, kMaxRoutedFrames> mono_scratch{};
+
+    for (std::size_t offset = 0; offset < frame_count; offset += kMaxRoutedFrames) {
+        const std::size_t count = std::min(kMaxRoutedFrames, frame_count - offset);
+        for (std::size_t node = 0; node < MixerGraphModel::kNodes; ++node) {
+            std::fill_n(workspace.left[node].data(), count, 0.0f);
+            std::fill_n(workspace.right[node].data(), count, 0.0f);
+        }
+
+        // Track sources and their insert chains are prepared before graph
+        // traversal. Incoming graph edges are accumulated into the same node.
+        for (std::size_t track = 0; track < kMaxTracks; ++track) {
+            const float* source = inputs[track];
+            if (source == nullptr) continue;
+            std::copy_n(source + offset, count, mono_scratch.data());
+            for (std::size_t frame = 0; frame < count; ++frame)
+                if (!std::isfinite(mono_scratch[frame])) mono_scratch[frame] = 0.0f;
+            dsp_[track].process(mono_scratch.data(), count, tracks_[track].inserts);
+            for (std::size_t frame = 0; frame < count; ++frame) {
+                workspace.left[track][frame] = mono_scratch[frame];
+                workspace.right[track][frame] = mono_scratch[frame];
+            }
+        }
+
+        for (std::size_t order = 0; order < order_count; ++order) {
+            const std::size_t source = workspace.order[order];
+            float gain = 1.0f, pan = 0.0f;
+            bool muted = false;
+            if (source < kMaxTracks) {
+                const auto& controls = tracks_[source];
+                gain = controls.gain; pan = controls.pan;
+                muted = controls.muted;
+            } else if (source < kMaxTracks + MixerGraphModel::kBuses) {
+                MixerGraphModel::ChannelControls controls{};
+                if (!graph.get_bus_controls(source - kMaxTracks, controls)) return;
+                gain = controls.gain; pan = controls.pan; muted = controls.muted;
+            } else {
+                MixerGraphModel::ChannelControls controls{};
+                if (!graph.get_fx_controls(source - kMaxTracks - MixerGraphModel::kBuses, controls)) return;
+                gain = controls.gain; pan = controls.pan; muted = controls.muted;
+            }
+            if (any_graph_solo &&
+                (!solo_ancestors[source] && !solo_descendants[source])) muted = true;
+
+            const float left_gain = gain * (pan > 0.0f ? 1.0f - pan : 1.0f);
+            const float right_gain = gain * (pan < 0.0f ? 1.0f + pan : 1.0f);
+            if (muted) {
+                std::fill_n(workspace.left[source].data(), count, 0.0f);
+                std::fill_n(workspace.right[source].data(), count, 0.0f);
+                continue;
+            }
+            for (std::size_t frame = 0; frame < count; ++frame) {
+                workspace.left[source][frame] *= left_gain;
+                workspace.right[source][frame] *= right_gain;
+            }
+
+            MixerGraphModel::Routing route{};
+            if (!graph.get_routing(node_ref(source), route)) return;
+            const auto send_to = [&](MixerGraphModel::NodeRef destination, float level) noexcept {
+                if (destination.type == MixerGraphModel::NodeType::master) {
+                    for (std::size_t frame = 0; frame < count; ++frame) {
+                        out_left[offset + frame] += workspace.left[source][frame] * level;
+                        out_right[offset + frame] += workspace.right[source][frame] * level;
+                    }
+                    return;
+                }
+                std::size_t index = 0;
+                if (!node_index(destination, index)) return;
+                for (std::size_t frame = 0; frame < count; ++frame) {
+                    workspace.left[index][frame] += workspace.left[source][frame] * level;
+                    workspace.right[index][frame] += workspace.right[source][frame] * level;
+                }
+            };
+            send_to(route.output, 1.0f);
+            for (const auto& send : route.sends)
+                if (send.active && send.level > 0.0f) send_to(send.destination, send.level);
+        }
+    }
+
+    if (master_gain_ != 1.0f) {
+        for (std::size_t frame = 0; frame < frame_count; ++frame) {
+            out_left[frame] *= master_gain_;
+            out_right[frame] *= master_gain_;
+        }
+    }
+}
+
+} // namespace nexus
