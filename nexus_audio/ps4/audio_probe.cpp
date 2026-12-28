@@ -742,7 +742,8 @@ void browserMoveSelection(int delta) {
     if(browserEntryCount==0){browserSelected=0;return;}
     browserSelected=std::clamp(browserSelected+delta,0,static_cast<int>(browserEntryCount)-1);
     if(browserSelected<browserScroll)browserScroll=browserSelected;
-    if(browserSelected>=browserScroll+16)browserScroll=browserSelected-15;\n    browserReadWavInfo();
+    if(browserSelected>=browserScroll+16)browserScroll=browserSelected-15;
+    browserReadWavInfo();
 }
 void browserClick(int x,int y) {
     if(y>=198&&y<244) {
