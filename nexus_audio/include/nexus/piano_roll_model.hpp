@@ -228,6 +228,21 @@ public:
         return true;
     }
 
+    void export_state(std::array<Note, kCapacity>& out) const noexcept { out = notes_; }
+    bool import_state(const std::array<Note, kCapacity>& in) noexcept {
+        std::uint32_t max_id = 0;
+        for (const Note& n : in) if (n.active) {
+            if (n.start >= kTimelineSteps || n.length == 0 ||
+                n.length > kTimelineSteps - n.start || n.pitch > 127 ||
+                n.velocity == 0 || n.velocity > 127 || n.id == 0) return false;
+            max_id = std::max(max_id, n.id);
+        }
+        notes_ = in;
+        clear_selection();
+        next_id_ = max_id == UINT32_MAX ? 1 : max_id + 1;
+        return true;
+    }
+
     const Note* at(std::size_t index) const noexcept {
         return index < notes_.size() && notes_[index].active ? &notes_[index] : nullptr;
     }
