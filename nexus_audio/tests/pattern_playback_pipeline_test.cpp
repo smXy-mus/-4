@@ -33,12 +33,23 @@ int main() {
     assert(playback.render(playlist, piano, clock, 256));
     assert(playback.active_voices() == 1);
 
-    // Seeking to the note end emits note-off and the release tail decays.
+    // A seek into the middle of a note resets stale voices and restores the
+    // currently active note exactly once at the new block start.
+    clock.set_position_ticks(3u * nexus::PatternScheduler::kTicksPerBar + 100);
+    assert(playback.render(playlist, piano, clock, 256));
+    assert(playback.last_events().count == 1);
+    assert(playback.last_events().events[0].type ==
+           nexus::PatternScheduler::EventType::note_on);
+    assert(playback.last_events().events[0].frame_offset == 0);
+    assert(playback.active_voices() == 1);
+
+    // Seeking to the note end clears stale voices and emits the matching off.
     clock.set_position_ticks(3u * nexus::PatternScheduler::kTicksPerBar + 240);
     assert(playback.render(playlist, piano, clock, 256));
     assert(playback.last_events().count == 1);
     assert(playback.last_events().events[0].type ==
            nexus::PatternScheduler::EventType::note_off);
+    assert(playback.active_voices() == 0);
 
     // Stopped transport produces silence after instrument reset.
     playback.reset_instrument();
