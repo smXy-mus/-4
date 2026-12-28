@@ -50,7 +50,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 ## Existing engine
 
-The fixed-capacity MixerGraphModel describes typed routes for 128 tracks, 32 buses and 16 FX returns, with four sends per node and cycle rejection across mixed node types. NXA v5 now persists this graph and the bus/FX channel controls, with v4 migration coverage. The graph is still not exposed in the PS4 UI or connected to audio summing.
+The fixed-capacity MixerGraphModel describes typed routes for 128 tracks, 32 buses and 16 FX returns, with four sends per node and cycle rejection across mixed node types. NXA v5 now persists this graph and the bus/FX channel controls, with v4 migration coverage. The PS4 Mixer now exposes paged INSERTS, BUS and FX RETURNS banks. All 32 buses and 16 FX returns have editable gain, pan, mute, solo, typed output and first-send controls through mouse, keyboard and DualShock 4, backed by the same graph model and NXA v5 persistence. The graph remains editor state only and is not connected to realtime audio summing.
 
 The host AudioEngine now has two fixed insert slots per mono track: low-pass, peak-envelope compressor, normalized saturation and a mono feedback delay. The delay uses preallocated per-track memory; the render path works in bounded 1024-frame chunks and preserves DSP state across chunk boundaries. Insert configuration is validated and can be handed to the audio thread through the bounded SPSC command queue. Host tests cover effect response, invalid settings, queued updates and chunk-boundary continuity.
 
