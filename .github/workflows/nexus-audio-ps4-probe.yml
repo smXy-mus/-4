@@ -10,6 +10,7 @@ on:
     branches: [nexus-audio]
     paths:
       - "nexus_audio/ps4/**"
+      - "nexus_audio/include/nexus/**"
       - ".github/workflows/nexus-audio-ps4-probe.yml"
   workflow_dispatch:
 
