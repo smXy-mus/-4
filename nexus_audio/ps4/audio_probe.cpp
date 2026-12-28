@@ -614,6 +614,9 @@ int browserSelected=0,browserScroll=0;
 char browserPath[512]="/data/nexus_audio/samples";
 Uint32 browserLastClick=0;
 int browserLastClickIndex=-1;
+struct BrowserWavInfo { bool valid=false; std::uint16_t format=0,channels=0,bits=0; std::uint32_t rate=0,byteRate=0,dataBytes=0; };
+BrowserWavInfo browserWavInfo{};
+void browserReadWavInfo();
 bool browserSelectedPath(char* out,std::size_t capacity);
 bool browserIsWav(const char* name) {
     const char* dot=std::strrchr(name,'.'); if(!dot||std::strlen(dot)!=4) return false;
@@ -671,6 +674,34 @@ void browserParent() {
 bool browserSelectedPath(char* out,std::size_t capacity) {
     if(browserSelected<0||static_cast<std::size_t>(browserSelected)>=browserEntryCount)return false;
     std::snprintf(out,capacity,"%s/%s",browserPath,browserEntries[static_cast<std::size_t>(browserSelected)].name);return true;
+}
+void browserReadWavInfo() {
+    browserWavInfo={};
+    char path[768];if(!browserSelectedPath(path,sizeof(path))||browserSelected<0||static_cast<std::size_t>(browserSelected)>=browserEntryCount||browserEntries[static_cast<std::size_t>(browserSelected)].directory)return;
+    FILE* file=std::fopen(path,"rb");if(!file)return;
+    auto read16=[](const unsigned char* p){return static_cast<std::uint16_t>(p[0]|(static_cast<std::uint16_t>(p[1])<<8));};
+    auto read32=[](const unsigned char* p){return static_cast<std::uint32_t>(p[0]|(static_cast<std::uint32_t>(p[1])<<8)|(static_cast<std::uint32_t>(p[2])<<16)|(static_cast<std::uint32_t>(p[3])<<24));};
+    unsigned char header[12]{};
+    if(std::fread(header,1,sizeof(header),file)!=sizeof(header)||std::memcmp(header,"RIFF",4)!=0||std::memcmp(header+8,"WAVE",4)!=0){std::fclose(file);return;}
+    bool haveFormat=false,haveData=false;
+    for(int chunk=0;chunk<32&&(!haveFormat||!haveData);++chunk){
+        unsigned char chunkHeader[8]{};if(std::fread(chunkHeader,1,8,file)!=8)break;
+        const std::uint32_t size=read32(chunkHeader+4);
+        if(std::memcmp(chunkHeader,"fmt ",4)==0&&size>=16&&size<=65536){
+            unsigned char fmt[16]{};if(std::fread(fmt,1,16,file)!=16)break;
+            browserWavInfo.format=read16(fmt);browserWavInfo.channels=read16(fmt+2);
+            browserWavInfo.rate=read32(fmt+4);browserWavInfo.byteRate=read32(fmt+8);browserWavInfo.bits=read16(fmt+14);
+            if(size>16)std::fseek(file,static_cast<long>(size-16+(size&1u)),SEEK_CUR);
+            haveFormat=true;
+        }else if(std::memcmp(chunkHeader,"data",4)==0){
+            browserWavInfo.dataBytes=size;std::fseek(file,static_cast<long>(size+(size&1u)),SEEK_CUR);haveData=true;
+        }else{
+            if(size>0x7fffffffu)break;
+            std::fseek(file,static_cast<long>(size+(size&1u)),SEEK_CUR);
+        }
+    }
+    std::fclose(file);
+    browserWavInfo.valid=haveFormat&&haveData&&browserWavInfo.channels>0&&browserWavInfo.rate>0&&browserWavInfo.byteRate>0;
 }
 void browserOpenSelected() {
     if(browserSelected<0||static_cast<std::size_t>(browserSelected)>=browserEntryCount)return;
@@ -734,7 +765,7 @@ void browserClick(int x,int y) {
     if(x>=480&&x<1370&&y>=292&&y<932) {
         const int row=(y-292)/40,index=browserScroll+row;
         if(index<0||static_cast<std::size_t>(index)>=browserEntryCount)return;
-        browserSelected=index;
+        browserSelected=index;browserReadWavInfo();
         const Uint32 now=SDL_GetTicks();
         if(browserLastClickIndex==index&&now-browserLastClick<380)browserActivate();
         browserLastClick=now;browserLastClickIndex=index;
@@ -760,7 +791,7 @@ void browser(){
     for(int row=0;row<16;++row){const int index=browserScroll+row,y=292+row*40;if(index>=static_cast<int>(browserEntryCount))break;const auto& e=browserEntries[static_cast<std::size_t>(index)];fill(492,y,866,38,index==browserSelected?Color{43,64,86,255}:Color{29,33,40,255});text(506,y+12,e.directory?"[DIR]":"[WAV]",e.directory?BLUE:GREEN,1);text(570,y+12,e.name,FG,1);if(!e.directory){char size[32];if(e.size>=1048576)std::snprintf(size,sizeof(size),"%.1f MB",e.size/1048576.0);else std::snprintf(size,sizeof(size),"%llu KB",static_cast<unsigned long long>(e.size/1024));text(1220,y+12,size,DIM,1);}}
     fill(1400,250,470,690,Color{22,25,31,255});border(1400,250,470,690,GRID);
     text(1425,276,"SAMPLE PREVIEW",BLUE,2);
-    if(browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount){const auto& e=browserEntries[static_cast<std::size_t>(browserSelected)];text(1425,330,e.name,FG,2);text(1425,378,e.directory?"FOLDER":"WAV AUDIO FILE",DIM,1);if(!e.directory){char size[64];std::snprintf(size,sizeof(size),"FILE SIZE: %llu KB",static_cast<unsigned long long>(e.size/1024));text(1425,414,size,DIM,1);text(1425,454,"FORMAT: WAV (SDL DECODER)",DIM,1);}}
+    if(browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount){const auto& e=browserEntries[static_cast<std::size_t>(browserSelected)];text(1425,330,e.name,FG,2);text(1425,378,e.directory?"FOLDER":"WAV AUDIO FILE",DIM,1);if(!e.directory){char size[64];std::snprintf(size,sizeof(size),"FILE SIZE: %llu KB",static_cast<unsigned long long>(e.size/1024));text(1425,414,size,DIM,1);if(browserWavInfo.valid){char meta[96],duration[64];std::snprintf(meta,sizeof(meta),"%u Hz  |  %u CH  |  %u BIT",browserWavInfo.rate,browserWavInfo.channels,browserWavInfo.bits);const double seconds=static_cast<double>(browserWavInfo.dataBytes)/browserWavInfo.byteRate;std::snprintf(duration,sizeof(duration),"DURATION: %02u:%05.2f",static_cast<unsigned>(seconds/60.0),seconds-60.0*static_cast<unsigned>(seconds/60.0));text(1425,454,meta,DIM,1);text(1425,488,duration,DIM,1);text(1425,522,browserWavInfo.format==3?"IEEE FLOAT WAV":(browserWavInfo.format==1?"PCM WAV":"WAV FORMAT"),DIM,1);}else text(1425,454,"WAV HEADER NOT RECOGNIZED",Color{220,160,78,255},1);}}
     else text(1425,330,"SELECT A WAV FILE",DIM,2);
     button(1425,730,250,62,"ADD TO PROJECT LIBRARY",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
     button(1425,820,190,54,"PLAY PREVIEW",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
