@@ -54,6 +54,17 @@ public:
         return false;
     }
 
+    bool select_start(std::uint16_t step) noexcept {
+        for (std::size_t i = 0; i < notes_.size(); ++i) {
+            if (notes_[i].active && notes_[i].start == step) {
+                selected_ = static_cast<int>(i);
+                return true;
+            }
+        }
+        selected_ = -1;
+        return false;
+    }
+
     bool move_selected(int steps, int semitones) noexcept {
         Note* n = selected();
         if (!n) return false;
