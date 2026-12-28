@@ -23,10 +23,21 @@ public:
                 const PianoRollModel& piano_roll,
                 const TransportClock& clock,
                 std::size_t frames) noexcept {
-        if (!PatternScheduler::collect(playlist, piano_roll, clock, frames, events_))
-            return false;
+        const bool contiguous = has_expected_clock_ && clock.running() &&
+            expected_clock_.running() &&
+            clock.position_ticks() == expected_clock_.position_ticks() &&
+            clock.phase_numerator() == expected_clock_.phase_numerator() &&
+            clock.tempo() == expected_clock_.tempo() &&
+            clock.sample_rate() == expected_clock_.sample_rate();
+        if (!contiguous) synth_.reset();
+        if (!PatternScheduler::collect(playlist, piano_roll, clock, frames,
+                                       events_, !contiguous)) return false;
         if (!synth_.render(events_, frames)) return false;
-        return output_.render(synth_.inputs(), frames);
+        if (!output_.render(synth_.inputs(), frames)) return false;
+        expected_clock_ = clock;
+        expected_clock_.advance(frames);
+        has_expected_clock_ = true;
+        return true;
     }
 
     const float* data() const noexcept { return output_.data(); }
@@ -44,6 +55,8 @@ public:
 
 private:
     PatternScheduler::EventBuffer events_{};
+    TransportClock expected_clock_{};
+    bool has_expected_clock_ = false;
     PolySynth synth_;
     AudioOutputPipeline output_;
 };
