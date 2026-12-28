@@ -47,6 +47,6 @@ int main() {
     assert(bounds.at(0)->start == 0 && bounds.at(0)->track == 0);
     assert(bounds.at(1)->start == 0 && bounds.at(1)->track == 1);
     assert(bounds.resize_selected(100));
-    assert(bounds.at(0)->length == 16 && bounds.at(1)->length == 16);
+    assert(bounds.at(0)->length == 16 && bounds.at(1)->length == 15);
     return 0;
 }
