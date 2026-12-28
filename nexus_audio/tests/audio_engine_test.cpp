@@ -335,6 +335,45 @@ void test_insert_validation_and_queued_update() {
     assert(near(left,0.25f)&&near(right,0.25f));
 }
 
+void test_queued_graph_snapshot_is_adopted_at_block_boundary() {
+    nexus::AudioEngine engine;
+    nexus::AudioEngine::RoutedWorkspace workspace;
+    nexus::MixerGraphModel first;
+    const auto track = nexus::MixerGraphModel::NodeRef::track(0);
+    const auto bus = nexus::MixerGraphModel::NodeRef::bus(0);
+    assert(first.set_output(track, bus));
+    assert(first.set_output(bus, nexus::MixerGraphModel::NodeRef::master()));
+    nexus::MixerGraphModel::ChannelControls busControls{};
+    busControls.gain = 0.5f;
+    assert(first.set_bus_controls(0, busControls));
+    assert(engine.post_graph_snapshot(first));
+
+    // The producer may continue editing its own graph after publication.
+    busControls.gain = 0.75f;
+    assert(first.set_bus_controls(0, busControls));
+
+    nexus::MixerGraphModel newest;
+    assert(newest.set_output(track, nexus::MixerGraphModel::NodeRef::master()));
+    assert(engine.post_graph_snapshot(newest));
+    assert(!engine.post_graph_snapshot(first)); // two queued snapshots is the bound
+
+    const std::array<float, 1> input{{0.8f}};
+    const float* streams[nexus::AudioEngine::kMaxTracks]{};
+    streams[0] = input.data();
+    float left = 0.0f, right = 0.0f;
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    engine.process_routed(streams, &left, &right, 1, workspace);
+    count_allocations.store(false, std::memory_order_relaxed);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
+    assert(near(left, 0.8f) && near(right, 0.8f));
+
+    // With no newer publication, the audio-owned graph remains active.
+    left = right = 0.0f;
+    engine.process_routed(streams, &left, &right, 1, workspace);
+    assert(near(left, 0.8f) && near(right, 0.8f));
+}
+
 void test_routed_track_through_bus() {
     nexus::AudioEngine engine;
     nexus::MixerGraphModel graph;
@@ -575,6 +614,7 @@ int main() {
     test_insert_validation_and_queued_update();
     test_delay_state_crosses_render_chunks();
     test_dsp_render_has_no_heap_allocations_and_sanitizes_input();
+    test_queued_graph_snapshot_is_adopted_at_block_boundary();
     test_routed_track_through_bus();
     test_routed_bus_solo_keeps_its_source_and_silences_unrelated_tracks();
     test_routed_fx_solo_does_not_leak_other_source_routes();
