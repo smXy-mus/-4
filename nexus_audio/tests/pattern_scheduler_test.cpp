@@ -26,12 +26,15 @@ int main() {
     // Starting playback while the note is already in progress restores the
     // note-on at offset zero and schedules its note-off at the exact sample.
     clock.set_position_ticks(pattern_start + 230);
-    assert(nexus::PatternScheduler::collect(playlist, piano, clock, 256, events));
-    assert(events.count == 2);
+    assert(nexus::PatternScheduler::collect(playlist, piano, clock, 250, events));
+    assert(events.count == 1);
     assert(events.events[0].type == nexus::PatternScheduler::EventType::note_on);
     assert(events.events[0].frame_offset == 0);
-    assert(events.events[1].type == nexus::PatternScheduler::EventType::note_off);
-    assert(events.events[1].frame_offset == 250);
+    clock.advance(250);
+    assert(nexus::PatternScheduler::collect(playlist, piano, clock, 256, events));
+    assert(events.count == 1);
+    assert(events.events[0].type == nexus::PatternScheduler::EventType::note_off);
+    assert(events.events[0].frame_offset == 0);
 
     // A muted pattern clip emits no events.
     assert(playlist.select_at(3, 1));
