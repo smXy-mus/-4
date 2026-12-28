@@ -145,25 +145,25 @@ private:
     static bool valid_destination(std::int16_t destination) noexcept {
         return destination == kMasterOutput || (destination >= 0 && destination < static_cast<std::int16_t>(kMaxChannels));
     }
-    bool would_create_cycle(std::size_t source, std::size_t destination, int replacedSend) const noexcept {
+    bool would_create_cycle(std::size_t source, std::size_t destination, int) const noexcept {
         std::array<std::uint8_t, kMaxChannels> visited{};
-        std::array<std::size_t, kMaxChannels> stack{};
-        std::size_t count = 0;
-        stack[count++] = destination;
-        while (count) {
-            const std::size_t node = stack[--count];
+        std::array<std::size_t, kMaxChannels> queue{};
+        std::size_t head = 0, tail = 0;
+        queue[tail++] = destination;
+        visited[destination] = 1;
+        while (head < tail) {
+            const std::size_t node = queue[head++];
             if (node == source) return true;
-            if (visited[node]) continue;
-            visited[node] = 1;
+            const auto enqueue = [&](std::size_t next) noexcept {
+                if (!visited[next]) {
+                    visited[next] = 1;
+                    queue[tail++] = next;
+                }
+            };
             const auto& route = routing_[node];
-            if (route.output >= 0 && !visited[static_cast<std::size_t>(route.output)])
-                stack[count++] = static_cast<std::size_t>(route.output);
-            for (std::size_t i = 0; i < kMaxSends; ++i) {
-                if (node == source && static_cast<int>(i) == replacedSend) continue;
-                const auto& send = route.sends[i];
-                if (send.active && send.destination >= 0 && !visited[static_cast<std::size_t>(send.destination)])
-                    stack[count++] = static_cast<std::size_t>(send.destination);
-            }
+            if (route.output >= 0) enqueue(static_cast<std::size_t>(route.output));
+            for (const auto& send : route.sends)
+                if (send.active && send.destination >= 0) enqueue(static_cast<std::size_t>(send.destination));
         }
         return false;
     }
