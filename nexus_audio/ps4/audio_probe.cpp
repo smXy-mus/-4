@@ -9,6 +9,7 @@
 #include "nexus/fixed_history.hpp"
 #include "nexus/project_store.hpp"
 #include "nexus/mixer_model.hpp"
+#include "nexus/mixer_graph.hpp"
 
 namespace {
 constexpr int W=1920,H=1080;
@@ -21,7 +22,7 @@ PlaylistTool playlistTool=TOOL_SELECT;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;bool draggingMixerGain=false,draggingMixerPan=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;int mixerBank=0;bool draggingMixerGain=false,draggingMixerPan=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -70,17 +71,46 @@ struct EditorSnapshot {
     nexus::PlaylistModel playlist;
     nexus::PianoRollModel piano;
     nexus::MixerModel mixer;
+    nexus::MixerGraphModel graph;
+    int mixerBank=0;
     decltype(s.channelSteps) channelSteps{};
     int bpm=128;
     bool metro=false;
 };
 nexus::FixedHistory<EditorSnapshot,32> history;
 const char* projectPath="/data/nexus_audio/current.nxa";
-EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.channelSteps,s.bpm,s.metro};}
-void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;}
+EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.channelSteps,s.bpm,s.metro};}
+void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;}
 void commitHistory(){history.push(captureEditor());}
 void undoEdit(){EditorSnapshot v{};if(history.undo(v))restoreEditor(v);}
 void redoEdit(){EditorSnapshot v{};if(history.redo(v))restoreEditor(v);}
+nexus::MixerGraphModel::NodeRef graphNode(std::size_t index){
+    if(index<128)return nexus::MixerGraphModel::NodeRef::track(static_cast<std::uint8_t>(index));
+    if(index<160)return nexus::MixerGraphModel::NodeRef::bus(static_cast<std::uint8_t>(index-128));
+    return nexus::MixerGraphModel::NodeRef::fx(static_cast<std::uint8_t>(index-160));
+}
+nexus::MixerGraphModel::NodeRef graphRef(std::uint8_t type,std::uint8_t index){
+    switch(static_cast<nexus::MixerGraphModel::NodeType>(type)){
+        case nexus::MixerGraphModel::NodeType::track:return nexus::MixerGraphModel::NodeRef::track(index);
+        case nexus::MixerGraphModel::NodeType::bus:return nexus::MixerGraphModel::NodeRef::bus(index);
+        case nexus::MixerGraphModel::NodeType::fx_return:return nexus::MixerGraphModel::NodeRef::fx(index);
+        case nexus::MixerGraphModel::NodeType::master:return nexus::MixerGraphModel::NodeRef::master();
+        default:return nexus::MixerGraphModel::NodeRef::master();
+    }
+}
+void importGraph(const nexus::ProjectData& data){
+    nexus::MixerGraphModel candidate;
+    for(std::size_t i=0;i<data.buses.size();++i){const auto& c=data.buses[i];candidate.set_bus_controls(i,{c.gain,c.pan,c.muted!=0,c.solo!=0});}
+    for(std::size_t i=0;i<data.fxReturns.size();++i){const auto& c=data.fxReturns[i];candidate.set_fx_controls(i,{c.gain,c.pan,c.muted!=0,c.solo!=0});}
+    for(std::size_t i=0;i<data.graph.size();++i){const auto& n=data.graph[i];candidate.set_output(graphNode(i),graphRef(n.outputType,n.outputIndex));}
+    for(std::size_t i=0;i<data.graph.size();++i)for(std::size_t j=0;j<data.graph[i].sends.size();++j){const auto& send=data.graph[i].sends[j];if(send.active)candidate.set_send(graphNode(i),j,graphRef(send.destinationType,send.destinationIndex),send.level);}
+    s.graph=candidate;
+}
+void exportGraph(nexus::ProjectData& data){
+    for(std::size_t i=0;i<data.buses.size();++i){nexus::MixerGraphModel::ChannelControls c{};s.graph.get_bus_controls(i,c);data.buses[i]={c.gain,c.pan,static_cast<std::uint8_t>(c.muted),static_cast<std::uint8_t>(c.solo)};}
+    for(std::size_t i=0;i<data.fxReturns.size();++i){nexus::MixerGraphModel::ChannelControls c{};s.graph.get_fx_controls(i,c);data.fxReturns[i]={c.gain,c.pan,static_cast<std::uint8_t>(c.muted),static_cast<std::uint8_t>(c.solo)};}
+    for(std::size_t i=0;i<data.graph.size();++i){nexus::MixerGraphModel::Routing route{};s.graph.get_routing(graphNode(i),route);auto& n=data.graph[i];n.outputType=static_cast<std::uint8_t>(route.output.type);n.outputIndex=route.output.index;for(std::size_t j=0;j<route.sends.size();++j){const auto& send=route.sends[j];n.sends[j]={static_cast<std::uint8_t>(send.destination.type),send.destination.index,send.level,static_cast<std::uint8_t>(send.active)};}}
+}
 void saveProjectTo(const char* targetPath,const char* successText){
     ::mkdir("/data/nexus_audio",0777);
     nexus::ProjectData data{};
@@ -91,7 +121,7 @@ void saveProjectTo(const char* targetPath,const char* successText){
     for(std::size_t i=0;i<notes.size();++i){const auto& n=notes[i];data.notes[i]={n.start,n.length,n.pitch,n.velocity,static_cast<std::uint8_t>(n.active),n.id};}
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)data.steps[r][c]=s.channelSteps[r][c]?1:0;
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
-    data.graph=persistentGraphState.graph;data.buses=persistentGraphState.buses;data.fxReturns=persistentGraphState.fxReturns;
+    exportGraph(data);
     data.masterGain=s.mixer.master_gain();
     for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=s.mixer.channel(i);data.mixer[i].gain=c.gain;data.mixer[i].pan=c.pan;
         data.mixer[i].muted=static_cast<std::uint8_t>(c.muted);data.mixer[i].solo=static_cast<std::uint8_t>(c.solo);
@@ -120,7 +150,7 @@ void loadProjectFrom(const char* sourcePath){
         for(std::size_t j=0;j<c.sends.size();++j)if(!restoredMixer.set_send(i,j,c.sends[j].destination,c.sends[j].active?c.sends[j].level:0.0f)){statusMessage="PROJECT MIXER INVALID";return;}
     }
     s.mixer=restoredMixer;
-    persistentGraphState.graph=data.graph;persistentGraphState.buses=data.buses;persistentGraphState.fxReturns=data.fxReturns;
+    importGraph(data);
     history=decltype(history){};history.push(captureEditor());
     statusMessage="PROJECT LOADED";
     std::printf("NEXUS: %s (%s)\\n",statusMessage,sourcePath);
