@@ -228,6 +228,53 @@ public:
         return true;
     }
 
+    bool copy_selected(std::array<Note, kCapacity>& out, std::size_t& count) const noexcept {
+        count = 0;
+        for (const Note& n : notes_) if (n.active && n.selected) {
+            Note copy = n;
+            copy.selected = false;
+            out[count++] = copy;
+        }
+        return count != 0;
+    }
+
+    bool paste_notes(const std::array<Note, kCapacity>& source, std::size_t count,
+                     std::uint16_t target_start, std::uint8_t target_pitch) noexcept {
+        if (count == 0 || count > kCapacity || target_pitch > 127) return false;
+        std::size_t free_slots = 0;
+        int min_start = static_cast<int>(kTimelineSteps), max_end = 0;
+        int min_pitch = 127, max_pitch = 0;
+        for (const Note& n : notes_) if (!n.active) ++free_slots;
+        for (std::size_t i = 0; i < count; ++i) {
+            const Note& n = source[i];
+            if (!n.active || n.start >= kTimelineSteps || n.length == 0 ||
+                n.length > kTimelineSteps - n.start || n.pitch > 127 ||
+                n.velocity == 0 || n.velocity > 127) return false;
+            min_start = std::min(min_start, static_cast<int>(n.start));
+            max_end = std::max(max_end, static_cast<int>(n.start) + n.length);
+            min_pitch = std::min(min_pitch, static_cast<int>(n.pitch));
+            max_pitch = std::max(max_pitch, static_cast<int>(n.pitch));
+        }
+        if (free_slots < count) return false;
+        const int start_delta = std::clamp<int>(static_cast<int>(target_start) - min_start,
+            -min_start, static_cast<int>(kTimelineSteps) - max_end);
+        const int pitch_delta = std::clamp<int>(static_cast<int>(target_pitch) - min_pitch,
+                                                -min_pitch, 127 - max_pitch);
+        clear_selection();
+        std::size_t next = 0;
+        for (Note& destination : notes_) if (!destination.active && next < count) {
+            Note copy = source[next++];
+            copy.start = static_cast<std::uint16_t>(static_cast<int>(copy.start) + start_delta);
+            copy.pitch = static_cast<std::uint8_t>(static_cast<int>(copy.pitch) + pitch_delta);
+            copy.id = next_id_++;
+            copy.active = true;
+            copy.selected = true;
+            destination = copy;
+            selected_ = static_cast<int>(&destination - notes_.data());
+        }
+        return next == count;
+    }
+
     void export_state(std::array<Note, kCapacity>& out) const noexcept { out = notes_; }
     bool import_state(const std::array<Note, kCapacity>& in) noexcept {
         std::uint32_t max_id = 0;
