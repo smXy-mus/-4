@@ -88,6 +88,8 @@ void saveProjectTo(const char* targetPath,const char* successText){
     for(std::size_t i=0;i<notes.size();++i){const auto& n=notes[i];data.notes[i]={n.start,n.length,n.pitch,n.velocity,static_cast<std::uint8_t>(n.active),n.id};}
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)data.steps[r][c]=s.channelSteps[r][c]?1:0;
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
+    data.masterGain=s.mixer.master_gain();
+    for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=s.mixer.channel(i);data.mixer[i]={c.gain,c.pan,static_cast<std::uint8_t>(c.muted),static_cast<std::uint8_t>(c.solo)};}
     statusMessage=nexus::ProjectStore::save(targetPath,data)?successText:"SAVE FAILED";
     std::printf("NEXUS: %s (%s)\\n",statusMessage,targetPath);
 }
@@ -103,6 +105,10 @@ void loadProjectFrom(const char* sourcePath){
     s.playlist=playlist;s.piano=piano;
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)s.channelSteps[r][c]=data.steps[r][c]!=0;
     s.bpm=data.bpm;s.metro=data.metronome!=0;
+    nexus::MixerModel restoredMixer;
+    if(!restoredMixer.set_master_gain(data.masterGain)){statusMessage="PROJECT MIXER INVALID";return;}
+    for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=data.mixer[i];if(!restoredMixer.set_channel(i,{c.gain,c.pan,c.muted!=0,c.solo!=0})){statusMessage="PROJECT MIXER INVALID";return;}}
+    s.mixer=restoredMixer;
     history=decltype(history){};history.push(captureEditor());
     statusMessage="PROJECT LOADED";
     std::printf("NEXUS: %s (%s)\\n",statusMessage,sourcePath);
