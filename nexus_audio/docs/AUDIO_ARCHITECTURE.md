@@ -152,3 +152,21 @@ The engine accepts complete `MixerGraphModel` snapshots through a bounded single
 ## Preallocated device render pipeline
 
 `AudioOutputPipeline` is the bounded render-to-device stage. It holds references to the engine and the output worker's `RoutedWorkspace`, plus fixed planar L/R and interleaved stereo buffers sized for 256 frames. `render()` runs the snapshot-driven graph renderer and interleaves the block; `data()` and `frames()` expose the completed output. It performs no allocation, lock, wait, file access or device call. Construct it before playback and keep it on the output worker's ownership side. The PS4 backend must still submit the block to AudioOut and manage the worker/port lifecycle.
+
+## PS4 sample browser and WAV preview
+
+The native Browser workspace now scans real directories instead of showing placeholder categories:
+- Project sample library: `/data/nexus_audio/samples`.
+- USB mount points: `/mnt/usb0` and `/mnt/usb1`.
+- System data fallback: `/data`.
+
+Directories are listed before supported audio files. The first implementation filters PCM/decoder-supported `.wav` files, supports folder navigation, selection, mouse wheel and keyboard navigation, and displays file size. USB files can be copied into the project sample library with **Add to Project Library**. The browser can queue a WAV preview through the native AudioOut worker.
+
+Preview decoding uses SDL_LoadWAV and SDL_AudioCVT to convert supported WAV input to 48 kHz float stereo. The file is decoded off the render path; the worker submits bounded 256-frame output blocks. A preview temporarily takes priority over pattern synthesis and then returns to the current transport stream. F10 stops/closes the AudioOut worker.
+
+Important boundaries:
+- This is WAV browsing, project-library copying and auditioning—not yet drag-and-drop sample placement into Playlist.
+- Playlist audio clip references, waveform display, sample start/end, time-stretch, resampling policy, and project-relative media-path persistence are not implemented yet.
+- Non-WAV formats such as MP3, FLAC, OGG and AIFF are not currently exposed by this browser.
+- USB mount paths vary by console/setup; unavailable mounts simply show an unavailable-folder status.
+- Physical USB enumeration, actual sample audition and long-run audio stability still require testing on the target PS4.
