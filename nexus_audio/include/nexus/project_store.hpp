@@ -150,7 +150,7 @@ public:
                 if(!valid_gain(channel.gain)||!std::isfinite(channel.pan)||channel.pan < -1.0f||channel.pan > 1.0f||
                    channel.muted>1||channel.solo>1) return false;
                 if(version>=4) {
-                    channel.output=static_cast<std::int16_t>(take16(bytes,p));
+                    channel.output=take_destination(bytes,p);
                     for(auto& send:channel.sends) {
                         send.destination=static_cast<std::int16_t>(take16(bytes,p));
                         send.level=bits_float(take32(bytes,p)); send.active=get8(bytes,p);
@@ -183,6 +183,7 @@ private:
     static void put32(std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p,std::uint32_t v) noexcept {for(int i=0;i<4;++i)put8(b,p,static_cast<std::uint8_t>(v>>(i*8)));}
     static std::uint8_t get8(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {return b[p++];}
     static std::uint16_t take16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {const auto a=get8(b,p);return static_cast<std::uint16_t>(a|(static_cast<std::uint16_t>(get8(b,p))<<8));}
+    static std::int16_t take_destination(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {const auto raw=take16(b,p);return raw==0xFFFFu?-1:(raw<128u?static_cast<std::int16_t>(raw):static_cast<std::int16_t>(-2));}
     static std::uint32_t take32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t& p) noexcept {std::uint32_t v=0;for(int i=0;i<4;++i)v|=static_cast<std::uint32_t>(get8(b,p))<<(i*8);return v;}
     static std::uint16_t get16(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t p) noexcept {return static_cast<std::uint16_t>(b[p]|(static_cast<std::uint16_t>(b[p+1])<<8));}
     static std::uint32_t get32(const std::array<std::uint8_t,kMaxBytes>& b,std::size_t p) noexcept {return static_cast<std::uint32_t>(b[p])|(static_cast<std::uint32_t>(b[p+1])<<8)|(static_cast<std::uint32_t>(b[p+2])<<16)|(static_cast<std::uint32_t>(b[p+3])<<24);}
