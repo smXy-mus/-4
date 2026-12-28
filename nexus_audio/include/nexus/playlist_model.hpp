@@ -182,6 +182,51 @@ public:
         return true;
     }
 
+    bool copy_selected(std::array<Clip, kCapacity>& out, std::size_t& count) const noexcept {
+        count = 0;
+        for (const Clip& c : clips_) if (c.active && c.selected) {
+            Clip copy = c;
+            copy.selected = false;
+            out[count++] = copy;
+        }
+        return count != 0;
+    }
+
+    bool paste_clips(const std::array<Clip, kCapacity>& source, std::size_t count,
+                     std::uint16_t target_start, std::uint8_t target_track) noexcept {
+        if (count == 0 || count > kCapacity || target_track >= 6) return false;
+        std::size_t free_slots = 0;
+        int min_start = 16, max_end = 0, min_track = 5, max_track = 0;
+        for (const Clip& c : clips_) if (!c.active) ++free_slots;
+        for (std::size_t i = 0; i < count; ++i) {
+            const Clip& c = source[i];
+            if (!c.active || c.start >= 16 || c.length == 0 ||
+                c.length > 16 - c.start || c.track >= 6 || c.kind > 1) return false;
+            min_start = std::min(min_start, static_cast<int>(c.start));
+            max_end = std::max(max_end, static_cast<int>(c.start) + c.length);
+            min_track = std::min(min_track, static_cast<int>(c.track));
+            max_track = std::max(max_track, static_cast<int>(c.track));
+        }
+        if (free_slots < count) return false;
+        const int start_delta = std::clamp<int>(static_cast<int>(target_start) - min_start,
+                                                -min_start, 16 - max_end);
+        const int track_delta = std::clamp<int>(static_cast<int>(target_track) - min_track,
+                                                -min_track, 5 - max_track);
+        clear_selection();
+        std::size_t next = 0;
+        for (Clip& destination : clips_) if (!destination.active && next < count) {
+            Clip copy = source[next++];
+            copy.start = static_cast<std::uint16_t>(static_cast<int>(copy.start) + start_delta);
+            copy.track = static_cast<std::uint8_t>(static_cast<int>(copy.track) + track_delta);
+            copy.id = next_id_++;
+            copy.active = true;
+            copy.selected = true;
+            destination = copy;
+            selected_ = static_cast<int>(&destination - clips_.data());
+        }
+        return next == count;
+    }
+
     void export_state(std::array<Clip, kCapacity>& out) const noexcept { out = clips_; }
     bool import_state(const std::array<Clip, kCapacity>& in) noexcept {
         std::uint32_t max_id = 0;
