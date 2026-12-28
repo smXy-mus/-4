@@ -33,7 +33,7 @@ public:
                 n.length = static_cast<std::uint16_t>(
                     std::min<unsigned>(length, kTimelineSteps - safe_start));
                 n.pitch = pitch;
-                n.velocity = velocity;
+                n.velocity = static_cast<std::uint8_t>(std::clamp<int>(velocity, 1, 127));
                 n.id = next_id_++;
                 n.active = true;
                 n.selected = true;
