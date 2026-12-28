@@ -1,6 +1,6 @@
 # NXA project format
 
-**Status:** Version 1 binary snapshot is implemented and host-tested. It currently stores only the prototype's Playlist clips, Piano Roll notes, Channel Rack steps, BPM and metronome state. Audio media, track routing, plugins, automation, workspace layout and undo history are not yet serialized.
+**Status:** Version 2 binary snapshot is implemented and host-tested. It stores Playlist clips (including mute state), Piano Roll notes, Channel Rack steps, BPM and metronome state. Version 1 files remain readable; legacy clips migrate with mute disabled. Audio media, track routing, plugins, automation, workspace layout and undo history are not yet serialized.
 
 ## File layout
 
@@ -12,24 +12,26 @@ An NXA project is currently a single file with the `.nxa` extension. The PS4 pro
 
 Keyboard shortcuts: `Ctrl+S` saves to this file; `Ctrl+O` loads it. Save/load operations run on the UI thread in this prototype, so they must remain small and must never be moved into the audio render callback.
 
-## Version 1 binary container
+## Versioned binary container
 
 All integer fields are little-endian. The 16-byte header contains:
 
 | Offset | Size | Meaning |
 |---:|---:|---|
 | 0 | 4 | ASCII magic `NXAP` |
-| 4 | 2 | Format version (1) |
+| 4 | 2 | Format version (2 for new saves; 1 remains readable) |
 | 6 | 2 | Reserved, must be zero |
 | 8 | 4 | Payload byte count |
 | 12 | 4 | CRC-32 of the payload (IEEE polynomial) |
 
-Version 1 payload is a fixed sequence:
+Version 2 payload is a fixed sequence:
 
-1. 32 Playlist clip records: start, length, track, kind, active flag, stable ID.
+1. 32 Playlist clip records: start, length, track, kind, active flag, stable ID, muted flag.
 2. 256 Piano Roll note records: start, length, MIDI pitch, velocity, active flag, stable ID.
 3. 8 × 16 Channel Rack step flags.
 4. BPM (unsigned 16-bit) and metronome flag.
+
+Version 1 used the same sequence without the clip muted flag. The loader accepts both versions; v1 clips are migrated with `muted=false`. New saves always write version 2.
 
 Record fields use fixed-width integers. Active records are validated before replacing the current editor state. Unknown versions, incorrect payload sizes, invalid field ranges, truncated files, trailing bytes and checksum mismatches are rejected. Loading is transactional: data is decoded and validated into a temporary structure before it is applied to the editor.
 
@@ -46,9 +48,9 @@ Record fields use fixed-width integers. Active records are validated before repl
 
 ## Current limitations and future compatibility
 
-- Version 1 is a prototype snapshot, not yet the full production project schema.
+- Versions 1 and 2 are prototype snapshots, not yet the full production project schema.
 - The original directory/JSON layout below is a future design target, not accepted by the current parser.
-- Future versions must add deterministic migrations and fixture tests; version 1 must not be silently reinterpreted.
+- Future versions must add deterministic migrations and fixture tests; existing version 1 files must not be silently reinterpreted.
 - Media references, relative-path validation, content hashes, track UUIDs, automation, plugin state, autosave generations and Save As remain future work.
 
 ## Future expanded project layout
