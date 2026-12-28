@@ -98,10 +98,9 @@ void AudioEngine::process_routed(const float* const* inputs,
                                  float* out_right,
                                  std::size_t frame_count,
                                  RoutedWorkspace& workspace) noexcept {
-    MixerGraphModel snapshot;
-    // Drain at most the queue's usable capacity. The last item is the newest
-    // complete graph published before this block; no shared mutable state.
-    while (graph_snapshots_.try_pop(snapshot)) active_graph_ = snapshot;
+    // Pop directly into audio-owned storage: avoid a second graph-sized
+    // temporary on the output worker's stack. The final popped item is newest.
+    while (graph_snapshots_.try_pop(active_graph_)) {}
     process_routed(inputs, active_graph_, out_left, out_right, frame_count, workspace);
 }
 
