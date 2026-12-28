@@ -624,6 +624,7 @@ int browserSelected=0,browserScroll=0;
 char browserPath[512]="/data/nexus_audio/samples";
 Uint32 browserLastClick=0;
 int browserLastClickIndex=-1;
+bool browserSelectedPath(char* out,std::size_t capacity);
 bool browserIsWav(const char* name) {
     const char* dot=std::strrchr(name,'.'); if(!dot||std::strlen(dot)!=4) return false;
     char extension[5]{}; for(int i=0;i<4;++i) extension[i]=static_cast<char>(std::tolower(static_cast<unsigned char>(dot[i])));
