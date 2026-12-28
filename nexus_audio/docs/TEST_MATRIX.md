@@ -23,6 +23,7 @@ This matrix separates host tests, cross-build evidence and hardware-only accepta
 | Mixed-node feedback rejection | `MixerGraphModel` | Reject cycles spanning tracks, buses and FX returns | Host test |
 | Bus and FX-return controls | `MixerGraphModel` / `ProjectStore` | Range validation and NXA v5 round-trip | Host test |
 | Graph-aware Bus solo | `AudioEngine::process_routed` | Solo a Bus fed by one track and verify unrelated direct track is silent | Host test |
+| FX Return solo path isolation | `AudioEngine::process_routed` | Solo an FX Return reached by a parallel send; verify the source's unrelated main route and another track do not leak to Master | Host test |
 | NXA v5 typed graph persistence | `ProjectStore` | Save/load mixed track-bus-FX routes and channel controls | Host test |
 | NXA v4 to v5 migration | `ProjectStore` | Load v4 fixture with typed graph defaults | Host test |
 | Invalid persisted typed graph | `ProjectStore` | Reject invalid types, mixed-node cycles, NaN send levels and invalid bus controls | Host test |
