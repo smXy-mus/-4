@@ -41,10 +41,9 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 
 ## Not implemented yet
 
-- Audio playback, recording, synthesis or AudioOut backend.
-- Persistent NXA project editing and save/load.
-- Project serialization/save/load, autosave, undo/redo and audio playback/recording.
-- Piano Roll copy/paste, quantize, scale highlighting and active snap grid.
+- Audio playback, recording, synthesis or the PS4 AudioOut backend.
+- NXA serialization, project save/load, autosave, recovery and undo/redo.
+- Piano Roll copy/paste, quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, slice/mute tools and real context menus.
 - Functional mixer gestures/routing, Browser file operations, plugin hosting and floating windows.
 - Complete DS4 stick navigation/remapping and physical-console validation.
