@@ -6,14 +6,14 @@ The interface follows the familiar pattern-based workflow of FL Studio while usi
 
 ## Current UI prototype
 
-Latest verified CI package: code commit `b4d1114d44b07502ed4ba2e38788b3e59bfc5f23` (OpenOrbis v0.5.4, GitHub Actions run [52222021656](https://github.com/smXy-mus/-4/actions/runs/52222021656)). PS4 cross-build, package creation and FSELF header checks passed. PKG size: 6,619,136 bytes; SHA-256: `065b560877d3663e377eee5dbc46b7fbf79c5c7b07845a55d63cb949c3490e40`. Physical-console launch and controller mapping remain unverified.
+Latest verified CI package: see the latest successful run in [NEXUS AUDIO PS4 UI build](https://github.com/smXy-mus/-4/actions/workflows/nexus-audio-ps4-probe.yml?query=branch%3Anexus-audio). A newer NXA persistence integration is being cross-built; do not install an artifact until that run passes. Physical-console launch and controller mapping remain unverified.
 
 - Native SDL2 application shell for PS4.
 - Workspace tabs: Playlist, Channel Rack, Piano Roll, Mixer and Browser.
 - Transport strip with Play/Stop state, tempo adjustment, pattern selector and metronome toggle (UI state only).
 - Playlist with a fixed-capacity 32-clip model: click empty space to create, drag to move, drag the right edge to resize, Ctrl+N create, Ctrl+D duplicate, Delete remove and arrow keys move; Shift+Left/Right resize. Channel Rack has eight independent 16-step rows with drag-paint. Piano Roll uses a fixed-capacity 256-note model with draw, move, resize, delete, velocity editing, transpose, group selection/marquee, group edit/duplicate, pitch/time scrolling and Ctrl+wheel zoom. Mixer strips and Browser categories are still visual placeholders.
 - Original dark UI palette and built-in bitmap type; no third-party proprietary UI assets.
-- Keyboard/mouse input and initial SDL joystick navigation for DualShock 4. A 32-snapshot session-only undo/redo history now covers Playlist, Piano Roll, Channel Rack steps, BPM and metronome state; keyboard Ctrl+Z/Ctrl+Shift+Z (or Ctrl+Y) and DS4 Square/Triangle invoke undo/redo.
+- Keyboard/mouse input and initial SDL joystick navigation for DualShock 4. A 32-snapshot session-only undo/redo history covers Playlist, Piano Roll, Channel Rack steps, BPM and metronome state; keyboard Ctrl+Z/Ctrl+Shift+Z (or Ctrl+Y) and DS4 Square/Triangle invoke undo/redo. NXA v1 snapshot save/load now covers Playlist clips, Piano Roll notes, Channel Rack steps, BPM and metronome state: Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
 - Audio is deliberately disabled in this pass. No AudioOut initialization is performed.
 
 ## Packaging correction
@@ -42,7 +42,7 @@ The build requires the OpenOrbis SDL2 headers and static library, plus the toolc
 ## Not implemented yet
 
 - Audio playback, recording, synthesis or the PS4 AudioOut backend.
-- NXA serialization, project save/load, autosave, recovery and persistent history. Undo/redo currently exists only as a 32-snapshot in-memory session history.
+- Save As, autosave generations, crash recovery, media references, project portability and persistent undo history. Undo/redo currently exists only as a 32-snapshot in-memory session history.
 - Piano Roll copy/paste, quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, slice/mute tools and real context menus.
 - Functional mixer gestures/routing, Browser file operations, plugin hosting and floating windows.
