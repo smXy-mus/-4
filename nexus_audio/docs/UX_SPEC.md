@@ -65,7 +65,9 @@ A dockable mixer:
 - First prototype may render a smaller visible subset while preserving stable track IDs.
 
 Current prototype status:
-- Fixed-capacity model supports 128 channels plus Master, with gain, pan, mute, solo, one output destination and four send slots per channel.
+- Fixed-capacity legacy model supports 128 inserts plus Master, with gain, pan, mute, solo, one output destination and four send slots per channel.
+- The PS4 Mixer UI now has INSERTS, BUS and FX RETURNS banks. It exposes 32 buses and 16 FX returns in paged banks with gain, pan, mute, solo, typed output routing and the first send slot. Mouse, keyboard and DualShock 4 edit the same MixerGraphModel. Graph state is persisted in NXA v5.
+- These typed Bus/FX controls currently edit project state only; realtime bus/return audio summing is not implemented.
 - Current screen shows 11 insert strips plus Master. Mouse edits gain/pan, toggles Mute/Solo, cycles output destination via OUT and creates/removes the first send via ADD SEND/SEND.
 - Keyboard Up/Down selects a strip; Left/Right adjusts gain; Shift+Left/Right adjusts pan; R cycles output and G toggles the first send.
 - DualShock 4 D-pad selects a strip; L2/R2 adjust gain; Square toggles mute; Triangle toggles solo. Physical controller mapping remains unverified.
