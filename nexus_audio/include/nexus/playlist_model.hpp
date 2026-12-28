@@ -16,6 +16,7 @@ public:
         std::uint32_t id = 0;
         bool active = false;
         bool selected = false;
+        bool muted = false;
     };
 
     PlaylistModel() noexcept {
