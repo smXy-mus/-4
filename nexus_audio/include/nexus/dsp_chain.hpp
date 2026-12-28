@@ -65,8 +65,8 @@ public:
     }
 
     void reset() noexcept {
-        lowpass_state_ = 0.0f;
-        envelope_ = 0.0f;
+        lowpass_state_.fill(0.0f);
+        envelope_.fill(0.0f);
         delay_.fill(0.0f);
         delay_write_ = 0;
     }
@@ -79,17 +79,17 @@ public:
                 case Type::bypass: break;
                 case Type::lowpass:
                     for (std::size_t i=0;i<count;++i) {
-                        lowpass_state_ += slot.a * (samples[i]-lowpass_state_);
-                        samples[i]=lowpass_state_;
+                        lowpass_state_[slot_index] += slot.a * (samples[i]-lowpass_state_[slot_index]);
+                        samples[i]=lowpass_state_[slot_index];
                     }
                     break;
                 case Type::compressor:
                     for (std::size_t i=0;i<count;++i) {
                         const float magnitude=std::fabs(samples[i]);
-                        envelope_=magnitude>envelope_?magnitude:(envelope_*0.995f);
-                        if (envelope_>slot.a) {
-                            const float compressed=slot.a+(envelope_-slot.a)/slot.b;
-                            samples[i]*=compressed/envelope_;
+                        envelope_[slot_index]=magnitude>envelope_[slot_index]?magnitude:(envelope_[slot_index]*0.995f);
+                        if (envelope_[slot_index]>slot.a) {
+                            const float compressed=slot.a+(envelope_[slot_index]-slot.a)/slot.b;
+                            samples[i]*=compressed/envelope_[slot_index];
                         }
                     }
                     break;
@@ -116,8 +116,8 @@ public:
 private:
     static bool finite(float value) noexcept { return std::isfinite(value); }
 
-    float lowpass_state_=0.0f;
-    float envelope_=0.0f;
+    std::array<float,kSlots> lowpass_state_{};
+    std::array<float,kSlots> envelope_{};
     std::array<float,kDelayCapacity> delay_{};
     std::size_t delay_write_=0;
 };
