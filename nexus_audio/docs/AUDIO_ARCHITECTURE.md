@@ -50,6 +50,14 @@ This is host-engine functionality only. The PS4 UI still edits/persists graph st
 
 This is only a format adapter. It does not open an AudioOut port, submit buffers, schedule an output thread or prove the SDK's expected layout on hardware. The adapter must be checked against the pinned SDK and physical PS4 before being used for audible playback.
 
+## Pattern event scheduling
+
+`PatternScheduler` converts active, unmuted Playlist pattern clips (clip kind 1) and Piano Roll notes into a fixed-capacity array of note-on/note-off events. Pattern positions are relative to the clip start; one Piano Roll step is a sixteenth note (240 ticks at 960 PPQ), and Playlist clip boundaries truncate notes. Events carry a sample offset within the requested render block, track, pitch, velocity, clip ID and note ID.
+
+The scheduler uses `TransportClock::samples_until_tick()` to map musical tick boundaries to the first sample at or after the boundary, retaining the clock's fractional phase. Events are ordered by sample offset, with note-offs before note-ons at the same sample to support legato retriggers. Notes already in progress when playback starts are restored at offset zero. Events exactly at the end of a block are deferred and emitted at offset zero in the next block; this boundary behavior is covered by host tests.
+
+The scheduler has a fixed 2,048-event buffer and rejects invalid block sizes or overflow rather than allocating. It does not render oscillators, own voices, decode samples, or submit audio. The PS4 UI/AudioOut worker is not connected to it yet; this is the event-generation layer, not audible Playlist playback.
+
 ## Master output metering (host engine)
 
 Both direct and routed renderers publish a lock-free latest-block Master meter snapshot:
