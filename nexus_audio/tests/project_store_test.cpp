@@ -12,7 +12,8 @@ int main() {
     nexus::ProjectData source{};
     source.bpm=137;
     source.metronome=1;
-    source.clips[0]={2,4,3,1,1,17};\n    source.clips[0].muted=1;
+    source.clips[0]={2,4,3,1,1,17};
+    source.clips[0].muted=1;
     source.notes[0]={12,3,64,111,1,42};
     source.notes[9]={220,12,127,1,1,77};
     source.steps[0][0]=1;
