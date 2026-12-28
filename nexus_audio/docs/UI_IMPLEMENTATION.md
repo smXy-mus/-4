@@ -6,7 +6,7 @@ NEXUS AUDIO is a native PS4 homebrew DAW prototype with an original dark interfa
 
 ## Workspaces
 
-- **Playlist:** 16-bar visible ruler, six lanes, fixed-capacity 32-clip model. Pattern and audio clip blocks are placeholders; there is no media playback. Ctrl-drag draws a rectangle selection, Ctrl+Shift-drag adds to it, Shift-click toggles individual clips, and Ctrl+A selects all. Selected clips can be moved/resized as a group, duplicated, deleted, and sliced at the current Playlist bar. Press C to slice selected clips at the bar under the pointer, or choose Slice from the right-click menu. The slice operation checks free capacity before modifying anything. Right-click opens a contextual Copy/Paste/Duplicate/Delete/Slice menu.
+- **Playlist:** 16-bar visible ruler, six lanes, fixed-capacity 32-clip model. Pattern and audio clip blocks are placeholders; there is no media playback. Ctrl-drag draws a rectangle selection, Ctrl+Shift-drag adds to it, Shift-click toggles individual clips, and Ctrl+A selects all. Selected clips can be moved/resized as a group, duplicated, deleted, sliced at the current Playlist bar, and muted/unmuted as a group. Press C to slice at the bar under the pointer; press M to toggle mute. The right-click menu exposes Copy, Paste, Duplicate, Delete, Slice and Mute. Slice checks free capacity before modifying anything; muted clips are visibly darkened and labeled MUTED.
 - **Channel Rack:** eight rows with independent 16-step boolean patterns. Click toggles a step; left-drag paints the same state across steps in the active row.
 - **Piano Roll:** fixed-capacity 256-note model. The view shows 12 pitch rows and 16 timeline steps. Empty-cell click creates a note; body drag moves it; right-edge drag resizes it; right-click opens a contextual edit menu with Copy, Paste, Duplicate and Delete actions. Ctrl-drag marquee, Ctrl+Shift additive marquee, Shift-click toggle selection, group move/resize/transpose/velocity, duplicate and delete are supported. Note velocity is constrained to the valid 1–127 range both when creating/editing notes and when importing project state. Keyboard arrows edit selected notes; Ctrl+Up/Down transposes by an octave; Shift+Left/Right resizes; PageUp/PageDown scroll by 16 steps.
 - **Mixer:** twelve visual strips including Master. Faders, inserts, routing and effects are not connected to audio.
@@ -40,13 +40,13 @@ The code polls SDL joystick button indices based on the OpenOrbis SDL2 sample ma
 
 ## Project persistence
 
-The current NXA v1 binary project file stores:
-- up to 32 Playlist clips;
+The current NXA v2 binary project file stores:
+- up to 32 Playlist clips, including mute state;
 - up to 256 Piano Roll notes;
 - all 8×16 Channel Rack step flags;
 - BPM and metronome state.
 
-The file uses a 16-byte header with NXAP magic, version, payload size and CRC32. Serialization is explicit little-endian; loading validates into a temporary candidate before replacing editor state. Saving writes a sibling temporary file and renames it into place. The app loads the main project on startup, attempts autosave recovery if no valid main project exists, and writes an autosave at 60-second intervals. Ctrl+Shift+O also attempts autosave recovery.
+The file uses a 16-byte header with NXAP magic, version, payload size and CRC32. New saves use v2; the loader remains backward-compatible with v1 files and defaults their clip mute state to off. Serialization is explicit little-endian; loading validates into a temporary candidate before replacing editor state. Saving writes a sibling temporary file and renames it into place. The app loads the main project on startup, attempts autosave recovery if no valid main project exists, and writes an autosave at 60-second intervals. Ctrl+Shift+O also attempts autosave recovery.
 
 Known persistence limits: no Save As dialog, no media references, no track routing/plugin/automation state, no persistent undo history, and no fsync durability guarantee for the file/directory rename sequence.
 
@@ -64,7 +64,7 @@ The PS4 package is built with the pinned OpenOrbis toolchain and SDL2 port. OELF
 - Audio clip decoding/playback, WAV import/export, MIDI file import/export or project media management.
 - Real mixer faders, routing, sends, inserts, effects, instruments or plugin loading.
 - Piano Roll quantize, scale highlighting and an active snap-grid selector.
-- Playlist mute tool and zoom/scroll.
+- Playlist zoom/scroll.
 - Mixer gestures, Browser file operations, plugin windows, floating/dockable panels and full window management.
 - Physical PS4 launch validation, actual DS4 mapping verification, and end-to-end keyboard/mouse/controller acceptance tests.
 
@@ -84,3 +84,8 @@ Playlist and Piano Roll right-click open an in-app contextual menu with Copy, Pa
 ## Playlist slicing
 
 The Playlist model supports transactional slicing of all selected clips that cross a chosen bar. Each crossing clip becomes left and right segments with preserved track/type and a fresh ID for the right segment. Existing selection is retained across the split. The operation first counts required free slots; if capacity is insufficient, no clip is modified. In the UI prototype, the current bar is set by Playlist pointer position; press `C` or choose `SLICE` in the Playlist context menu. Audio remains offline, so this edits arrangement metadata only and does not split media files.
+
+
+## Playlist mute
+
+Playlist clips carry a mute flag in the editor model. `M` toggles mute for the selected group; if every selected clip is already muted, the command unmutes the group, otherwise it mutes the group. The context menu exposes the same command. Muted clips are labeled `MUTED` as well as rendered with a subdued fill, so the state is not conveyed by color alone. DualShock 4 currently uses `L2 + Square` for the same group action (the physical mapping remains unverified). NXA v2 persists this flag and v1 projects load with mute disabled.
