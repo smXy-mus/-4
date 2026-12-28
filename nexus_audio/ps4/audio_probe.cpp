@@ -52,9 +52,10 @@ void runContextAction(ContextAction action){
 void drawContextMenu(){
     if(!contextMenuOpen)return;
     const char* labels[]={"COPY     CTRL+C","PASTE    CTRL+V","DUPLICATE CTRL+D","DELETE   DEL","SLICE    C"};
-    fill(contextMenuX,contextMenuY,230,220,Color{20,23,29,255});
-    border(contextMenuX,contextMenuY,230,220,BLUE);
-    for(int i=0;i<5;++i){const int y=contextMenuY+i*43;fill(contextMenuX+2,y+2,226,41,(i==3)?Color{65,38,42,255}:CELL);text(contextMenuX+12,y+15,labels[i],i==3?Color{235,155,155,255}:FG,1);}
+    const int count=contextMenuItemCount(),height=count*44;
+    fill(contextMenuX,contextMenuY,230,height,Color{20,23,29,255});
+    border(contextMenuX,contextMenuY,230,height,BLUE);
+    for(int i=0;i<count;++i){const int y=contextMenuY+i*44;fill(contextMenuX+2,y+2,226,42,(i==3)?Color{65,38,42,255}:CELL);text(contextMenuX+12,y+15,labels[i],i==3?Color{235,155,155,255}:FG,1);}
 }
 
 struct EditorSnapshot {
