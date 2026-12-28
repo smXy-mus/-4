@@ -31,10 +31,11 @@ Keep AudioOut isolated from SDL event/render code and from the UI thread.
 - UI input edits an immutable editor-side snapshot.
 - One serialized control producer publishes validated track/master commands and complete `MixerGraphModel` snapshots through separate bounded SPSC queues.
 - `AudioEngine::post_graph_snapshot()` copies a complete graph into a two-item usable queue. The snapshot-driven `process_routed()` overload adopts queued snapshots at a block boundary into audio-thread-owned state; the producer may safely continue editing its own graph after publication.
-- The output worker owns its `RoutedWorkspace` and invokes the snapshot-driven `AudioEngine::process_routed()` overload; no UI thread mutates the graph instance being read by that worker.
+- The output worker owns its `RoutedWorkspace` and `AudioOutputPipeline`, which invokes the snapshot-driven `AudioEngine::process_routed()` overload; no UI thread mutates the graph instance being read by that worker.
 - Queue saturation is explicit (`false`); the caller should coalesce edits and retry on a later control tick rather than block the audio thread.
 - The current engine accepts 128 mono float inputs. Until clip scheduling, instrument voices, and decoded media exist, those inputs are silent; a successful AudioOut port alone does not mean the DAW can play a project.
-- Convert the engine's planar left/right output to the SDK's confirmed float-stereo layout in a preallocated adapter buffer. Do not add a per-block allocation.
+- `AudioOutputPipeline` owns preallocated planar L/R and interleaved float-stereo buffers and combines snapshot-driven graph rendering with conversion for blocks up to 256 frames. Construct it before playback and keep it owned by the output worker; `render()` is the bounded render stage and `data()`/`frames()` expose the completed block to the backend.
+- The pipeline intentionally does not create a thread or call AudioOut. The backend still owns worker startup/shutdown, port lifetime and `sceAudioOutOutput`; the SDK's exact buffer layout and blocking behavior require physical verification.
 - Keep output gain, clipping protection, and metering explicit. The current renderer can exceed full scale and has no limiter.
 
 ## Hardware acceptance matrix
