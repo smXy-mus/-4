@@ -42,7 +42,8 @@ Exit criterion: long-running engine test with zero allocations/locks in the rend
 - [ ] Pattern and Channel Rack model.
 - [x] Fixed-capacity MIDI note model and initial Piano Roll editing (group tools and viewport navigation); persistence/audio integration pending.
 - [ ] Step Sequencer.
-- [ ] Automation lanes and undo/redo history.
+- [~] Session-only bounded undo/redo snapshot history (32 states; project persistence pending).
+- [ ] Automation lanes and persistent undo/redo history.
 
 ## Stage 5 — Mixer and DSP
 - [ ] Track insert chain and routing graph.
