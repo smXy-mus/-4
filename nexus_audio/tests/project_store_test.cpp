@@ -203,6 +203,9 @@ int main() {
     invalid=source;
     invalid.mixer[0].sends[0]={127,1.5f,1};
     assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.mixer[0].sends[0]={127,0.0f,1};
+    assert(!nexus::ProjectStore::save(path,invalid));
 
     std::remove(path);
     std::remove("nexus_project_store_test.nxa.tmp");
