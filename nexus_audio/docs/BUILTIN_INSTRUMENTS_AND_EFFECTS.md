@@ -101,6 +101,6 @@ The 52 entries have stable IDs, names, categories, four parameter descriptors an
 - Effect processing uses fixed storage and does not allocate or lock in the render path.
 - Both the legacy mono mixer path and typed Track/Bus/FX graph path process the insert slots.
 - Host tests verify catalogue size/unique IDs, parameter validation, dry mix, gain effect output, queue updates and zero allocations in both mixer paths.
-- NXA v7 stores six track instrument selections, six ADSR/filter controls per track and two effect slot configurations per track. NXA v1-v6 projects migrate with default synth controls where needed.
+- NXA v8 stores six track instrument selections, six ADSR/filter controls per track, two effect slot configurations per track and each audio clip's non-destructive source offset. NXA v1-v7 projects migrate with default synth controls and zero source offsets where needed.
 
 Third-party plugin binaries, VST compatibility, dynamic loading and crash isolation are deliberately separate future work. This built-in system does not claim to load arbitrary desktop plugins.
