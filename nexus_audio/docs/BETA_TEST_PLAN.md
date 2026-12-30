@@ -51,7 +51,7 @@ Do not label a build a public beta until the clean build, install/launch, input,
 ## Synth editing and factory presets
 - [ ] Open each Playlist track's synth editor; drag Attack, Decay, Sustain, Release, Filter Cutoff and Resonance controls while a pattern is playing.
 - [ ] Browse all 20 factory synth presets with mouse, keyboard arrows and DualShock 4; verify the instrument and parameter values update together.
-- [ ] Save/reload NXA v7 and verify each track's instrument and six synth controls persist.
+- [ ] Save/reload NXA v8 and verify each track's instrument and six synth controls persist.
 
 ## Processing presets and vocal EQ
 - [ ] Open both insert slots on a Playlist track; browse all 52 effects and verify Parametric 3-Band EQ and Vocal Presence EQ are available.
@@ -67,5 +67,5 @@ Do not label a build a public beta until the clean build, install/launch, input,
 
 ## Built-in instruments and effects
 - [ ] In Playlist, cycle each of the five track synths and verify all five sound distinct during pattern playback; save/reload NXA and verify instrument choices persist.
-- [ ] In Mixer INSERTS, load effects into FX 1 and FX 2, verify all 50 picker entries can be selected, drag parameter and wet/dry sliders, bypass/re-enable, and save/reload NXA v6.
+- [ ] In Mixer INSERTS, load effects into FX 1 and FX 2, verify all 52 picker entries can be selected, drag parameter and wet/dry sliders, bypass/re-enable, and save/reload NXA v8.
 - [ ] Verify two effect slots process the actual track signal in sequence and do not cause audible dropouts or excessive CPU load on the PS4.
