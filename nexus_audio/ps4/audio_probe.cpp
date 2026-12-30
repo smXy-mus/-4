@@ -562,7 +562,7 @@ void drawPluginEditor(){
     char mixValue[24];std::snprintf(mixValue,sizeof(mixValue),"%.2f",slot.mix);text(1180,710,mixValue,DIM,1);
     button(1370,700,52,30,"-",false);button(1430,700,52,30,"+",false);
 }
-void playlist(){panel(20,145,1880,900,"PLAYLIST ARRANGEMENT");button(1300,150,120,28,"SELECT",playlistTool==TOOL_SELECT);button(1424,150,120,28,"DRAW",playlistTool==TOOL_DRAW);button(1548,150,120,28,"SLICE",playlistTool==TOOL_SLICE);button(1672,150,120,28,"MUTE",playlistTool==TOOL_MUTE);int l=190,t=218,h=118,cw=100;for(int b=0;b<16;++b){char n[8];std::snprintf(n,sizeof(n),"%d",b+1);text(l+b*cw+8,193,n,DIM);line(l+b*cw,t,l+b*cw,1015,GRID);}for(int i=0;i<6;++i){int y=t+i*h;fill(21,y,168,h-2,Color{33,37,45,255});char n[16];std::snprintf(n,sizeof(n),"TRACK %02d",i+1);text(34,y+12,n,i==s.focus?BLUE:FG);button(28,y+46,140,30,synthLabel(s.trackInstruments[static_cast<std::size_t>(i)]),i==s.focus);}for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){const auto*c=s.playlist.at(i);if(!c)continue;int x=l+c->start*cw+4,y=t+c->track*h+10,w=c->length*cw-8;Color col=c->muted?Color{42,45,50,255}:(c->kind?Color{60,88,116,255}:Color{48,98,79,255});fill(x,y,w,76,col);border(x,y,w,76,c->selected?Color{255,190,75,255}:(c->kind?BLUE:GREEN));text(x+10,y+16,c->muted?"MUTED":(c->kind?"PATTERN CLIP":"AUDIO CLIP (EMPTY)"),c->muted?DIM:FG); }if(s.playlistMarqueeSelecting){const int left=std::min(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar),right=std::max(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar);const int top=std::min(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack),bottom=std::max(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack);border(190+left*100,218+top*118,(right-left+1)*100,(bottom-top+1)*118,Color{255,190,75,255});}}
+void playlist(){panel(20,145,1880,900,"PLAYLIST ARRANGEMENT");button(1300,150,120,28,"SELECT",playlistTool==TOOL_SELECT);button(1424,150,120,28,"DRAW",playlistTool==TOOL_DRAW);button(1548,150,120,28,"SLICE",playlistTool==TOOL_SLICE);button(1672,150,120,28,"MUTE",playlistTool==TOOL_MUTE);int l=190,t=218,h=118,cw=100;for(int b=0;b<16;++b){char n[8];std::snprintf(n,sizeof(n),"%d",b+1);text(l+b*cw+8,193,n,DIM);line(l+b*cw,t,l+b*cw,1015,GRID);}for(int i=0;i<6;++i){int y=t+i*h;fill(21,y,168,h-2,Color{33,37,45,255});char n[16];std::snprintf(n,sizeof(n),"TRACK %02d",i+1);text(34,y+12,n,i==s.focus?BLUE:FG);button(28,y+46,140,30,synthLabel(s.trackInstruments[static_cast<std::size_t>(i)]),i==s.focus);}for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){const auto*c=s.playlist.at(i);if(!c)continue;int x=l+c->start*cw+4,y=t+c->track*h+10,w=c->length*cw-8;Color col=c->muted?Color{42,45,50,255}:(c->kind?Color{60,88,116,255}:Color{48,98,79,255});fill(x,y,w,76,col);border(x,y,w,76,c->selected?Color{255,190,75,255}:(c->kind?BLUE:GREEN));if(c->muted)text(x+10,y+16,"MUTED",DIM);else if(c->kind)text(x+10,y+16,"PATTERN CLIP",FG);else{char audioLabel[40];std::snprintf(audioLabel,sizeof(audioLabel),"AUDIO CLIP  #%u",c->id);text(x+10,y+16,audioLabel,FG);} }if(s.playlistMarqueeSelecting){const int left=std::min(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar),right=std::max(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar);const int top=std::min(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack),bottom=std::max(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack);border(190+left*100,218+top*118,(right-left+1)*100,(bottom-top+1)*118,Color{255,190,75,255});}}
 void rack(){panel(20,145,1880,900,"CHANNEL RACK STEP SEQUENCER");const char*n[]={"KICK","SNARE","CLOSED HAT","OPEN HAT","CLAP","BASS","LEAD","FX"};for(int i=0;i<8;++i){int y=210+i*94;fill(38,y,260,76,Color{34,39,47,255});border(38,y,260,76,GRID);text(58,y+18,n[i],i==s.focus?BLUE:FG);text(58,y+48,"M  S",DIM,1);for(int j=0;j<16;++j){int x=330+j*88;bool on=s.channelSteps[i][j];fill(x,y+10,70,56,on?Color{55,111,91,255}:CELL);border(x,y+10,70,56,j==s.step?BLUE:(on?GREEN:GRID));}}text(40,980,"SELECT STEP TO TOGGLE",DIM);}
 constexpr int PIANO_X=190,PIANO_Y=220,PIANO_ROW_H=54,PIANO_VISIBLE_STEPS=16;
 int piano_step_at(int x){return std::clamp(s.pianoScrollStep+(x-PIANO_X)/s.pianoCellWidth,0,255);}
@@ -923,6 +923,38 @@ void browserStopPreview() {
     if(audioOutProbe.previewCommands.try_push(command))statusMessage="SAMPLE PREVIEW STOPPED";
     else statusMessage="AUDIO BUSY - TRY AGAIN";
 }
+bool copyFileBounded(const char* source,const char* destination){
+    FILE* in=std::fopen(source,"rb");if(!in)return false;
+    FILE* out=std::fopen(destination,"wb");if(!out){std::fclose(in);return false;}
+    std::array<unsigned char,65536> chunk{};bool ok=true;
+    for(;;){const std::size_t got=std::fread(chunk.data(),1,chunk.size(),in);if(got&&std::fwrite(chunk.data(),1,got,out)!=got){ok=false;break;}if(got<chunk.size()){if(std::ferror(in))ok=false;break;}}
+    if(std::fclose(in)!=0)ok=false;if(std::fclose(out)!=0)ok=false;
+    if(!ok)std::remove(destination);return ok;
+}
+bool browserAddSampleToPlaylist(){
+    if(!browserImportSelected())return false;
+    if(browserSelected<0||static_cast<std::size_t>(browserSelected)>=browserEntryCount)return false;
+    const auto& entry=browserEntries[static_cast<std::size_t>(browserSelected)];
+    if(entry.directory||!browserIsWav(entry.name)||!browserWavInfo.valid)return false;
+    char libraryPath[768],clipDirectory[256],clipPath[512];
+    std::snprintf(libraryPath,sizeof(libraryPath),"/data/nexus_audio/samples/%s",entry.name);
+    ::mkdir("/data/nexus_audio/clips",0777);
+    const int track=std::clamp(s.focus,0,5),start=std::clamp(s.step,0,15);
+    const double duration=static_cast<double>(browserWavInfo.dataBytes)/browserWavInfo.byteRate;
+    const double secondsPerBar=240.0/std::max(20,s.bpm);
+    const int bars=std::clamp(static_cast<int>(std::ceil(duration/secondsPerBar)),1,16-start);
+    if(!s.playlist.create(static_cast<std::uint16_t>(start),static_cast<std::uint8_t>(track),static_cast<std::uint16_t>(bars),0)){
+        statusMessage="PLAYLIST FULL";return false;
+    }
+    const auto* clip=s.playlist.selected();
+    if(!clip){statusMessage="CLIP CREATE FAILED";return false;}
+    std::snprintf(clipDirectory,sizeof(clipDirectory),"/data/nexus_audio/clips");
+    std::snprintf(clipPath,sizeof(clipPath),"%s/%u.wav",clipDirectory,clip->id);
+    if(!copyFileBounded(libraryPath,clipPath)){
+        s.playlist.erase_selected();statusMessage="CLIP ASSET COPY FAILED";return false;
+    }
+    commitHistory();statusMessage="SAMPLE ADDED TO PLAYLIST";return true;
+}
 void browserMoveSelection(int delta) {
     if(browserEntryCount==0){browserSelected=0;return;}
     browserSelected=std::clamp(browserSelected+delta,0,static_cast<int>(browserEntryCount)-1);
@@ -959,7 +991,7 @@ void browserClick(int x,int y) {
     }
     if(x>=1425&&x<1615&&y>=820&&y<900)browserOpenSelected();
     if(x>=1630&&x<1820&&y>=820&&y<900)browserStopPreview();
-    if(x>=1425&&x<1675&&y>=730&&y<800)browserImportSelected();
+    if(x>=1425&&x<1675&&y>=730&&y<800)browserAddSampleToPlaylist();
 }
 
 void browser(){
@@ -980,7 +1012,7 @@ void browser(){
     text(1425,276,"SAMPLE PREVIEW",BLUE,2);
     if(browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount){const auto& e=browserEntries[static_cast<std::size_t>(browserSelected)];text(1425,330,e.name,FG,2);text(1425,378,e.directory?"FOLDER":"WAV AUDIO FILE",DIM,1);if(!e.directory){char size[64];std::snprintf(size,sizeof(size),"FILE SIZE: %llu KB",static_cast<unsigned long long>(e.size/1024));text(1425,414,size,DIM,1);if(browserWavInfo.valid){char meta[96],duration[64];std::snprintf(meta,sizeof(meta),"%u Hz  |  %u CH  |  %u BIT",browserWavInfo.rate,browserWavInfo.channels,browserWavInfo.bits);const double seconds=static_cast<double>(browserWavInfo.dataBytes)/browserWavInfo.byteRate;std::snprintf(duration,sizeof(duration),"DURATION: %02u:%05.2f",static_cast<unsigned>(seconds/60.0),seconds-60.0*static_cast<unsigned>(seconds/60.0));text(1425,454,meta,DIM,1);text(1425,488,duration,DIM,1);text(1425,522,browserWavInfo.format==3?"IEEE FLOAT WAV":(browserWavInfo.format==1?"PCM WAV":"WAV FORMAT"),DIM,1);}else text(1425,454,"WAV HEADER NOT RECOGNIZED",Color{220,160,78,255},1);}}
     else text(1425,330,"SELECT A WAV FILE",DIM,2);
-    button(1425,730,250,62,"ADD TO PROJECT LIBRARY",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
+    button(1425,730,250,62,"ADD TO PLAYLIST",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
     button(1425,820,190,54,"PLAY PREVIEW",browserSelected>=0&&static_cast<std::size_t>(browserSelected)<browserEntryCount&&!browserEntries[static_cast<std::size_t>(browserSelected)].directory);
     button(1630,820,190,54,"STOP PREVIEW",audioOutProbe.thread!=nullptr);
     text(45,936,"SUPPORTED: WAV  |  DOUBLE CLICK FOLDER TO OPEN  |  DOUBLE CLICK WAV TO PREVIEW",DIM,1);
