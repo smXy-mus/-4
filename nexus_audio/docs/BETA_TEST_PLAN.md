@@ -1,0 +1,43 @@
+# NEXUS AUDIO beta acceptance plan
+
+This checklist separates implemented source features from evidence that must be collected on a real PS4 Slim (CUH-2208B, firmware 14.05 / GoldHEN). A successful cross-build is not a hardware pass.
+
+## Build and launch
+- [ ] Clean host configure/build and all CTest cases pass.
+- [ ] OpenOrbis PS4 build completes from a clean checkout.
+- [ ] FSELF and PKG are produced and the PKG installs.
+- [ ] App launches repeatedly without a crash or black screen.
+- [ ] UI remains responsive for a 60-minute session.
+
+## Interface and input
+- [ ] Verify the visible software cursor at launch and across every workspace.
+- [ ] Verify every transport action with mouse and keyboard: Play, Stop, tempo, metronome, Save, Undo, Redo and Browser.
+- [ ] Verify workspace tabs, Playlist tools, Browser navigation, Piano Roll note editing and Mixer controls.
+- [ ] Verify drag gestures, context menus, wheel behavior and keyboard shortcuts.
+- [ ] Verify DualShock 4 navigation and button mapping on the console.
+- [ ] Check that no control appears active while its operation is unavailable.
+- [ ] Confirm usable layout at the console's actual display resolution and safe-area settings.
+
+## Project and media
+- [ ] Save, exit, relaunch and load a project containing Playlist clips, notes, steps and mixer routing.
+- [ ] Verify autosave recovery after an intentionally interrupted test session.
+- [ ] Browse a USB drive and import an authorized WAV into the project library.
+- [ ] Preview WAV files repeatedly; verify stop, replacement preview and return to pattern playback.
+- [ ] Confirm file errors are visible and do not crash the app.
+
+## Audio
+- [ ] Confirm AudioOut opens and closes repeatedly.
+- [ ] Confirm audible output, correct channel routing and stable 48 kHz playback.
+- [ ] Run a 30-minute playback test and record dropouts, underruns and CPU behavior.
+- [ ] Verify transport stop/restart and preview-to-pattern handoff.
+- [ ] Confirm no render-thread file I/O, allocation or blocking regression.
+
+## Beta blockers still known in source
+- Real audio clips are not yet playable in Playlist; Browser import currently copies WAVs to the library and preview auditions them.
+- Recording is not implemented.
+- Dockable/resizable floating-window management is not complete.
+- Physical PS4 AudioOut, DS4 mapping and long-run stability have not yet been verified.
+- Full plugin hosting, automation and audio export are not beta-complete.
+
+## Beta decision
+Do not label a build a public beta until the clean build, install/launch, input, project persistence and audible-output gates above have evidence. Keep unresolved items visible in release notes.
