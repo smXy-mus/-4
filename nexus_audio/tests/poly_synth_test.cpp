@@ -99,7 +99,7 @@ int main() {
         }
         if(a+1<renders.size())assert(differs);
     }
-    assert(nexus::kSynthPresets.size()==20);
+    assert(nexus::kSynthPresets.size()==32);
     for(const auto& preset:nexus::kSynthPresets){
         nexus::PolySynth validation;
         assert(validation.set_instrument(0,preset.instrument));
