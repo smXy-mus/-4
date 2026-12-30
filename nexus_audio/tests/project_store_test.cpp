@@ -35,6 +35,13 @@ int main() {
     source.graph[3].outputType=1; source.graph[3].outputIndex=1;
     source.graph[3].sends[0]={2,2,0.4f,1};
     source.steps[7][15]=1;
+    source.instruments[0]=2;
+    source.plugins[0][0].id=static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive);
+    source.plugins[0][0].enabled=1;
+    source.plugins[0][0].mix=0.75f;
+    const auto* overdrive=nexus::find_builtin_plugin(nexus::BuiltinPluginId::overdrive);
+    assert(overdrive);
+    for(std::size_t p=0;p<4;++p)source.plugins[0][0].parameters[p]=overdrive->parameters[p].default_value;
     assert(nexus::ProjectStore::save(path,source));
 
     nexus::ProjectData loaded{};
@@ -58,6 +65,27 @@ int main() {
     assert(loaded.graph[129].outputType==2 && loaded.graph[129].outputIndex==2);
     assert(loaded.graph[162].outputType==3);
     assert(loaded.graph[3].sends[0].active==1 && std::fabs(loaded.graph[3].sends[0].level-0.4f)<0.0001f);
+    assert(loaded.instruments[0]==2);
+    assert(loaded.plugins[0][0].enabled==1);
+    assert(loaded.plugins[0][0].id==static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive));
+    assert(std::fabs(loaded.plugins[0][0].mix-0.75f)<0.0001f);
+
+    // Version 5 projects migrate with default instruments and empty effect slots.
+    std::array<std::uint8_t,16+nexus::ProjectStore::kV5PayloadBytes> version5{};
+    std::FILE* v5file=std::fopen(path,"rb");
+    assert(v5file&&std::fread(version5.data(),1,version5.size(),v5file)==version5.size());
+    assert(std::fclose(v5file)==0);
+    version5[4]=5;version5[5]=0;
+    for(int i=0;i<4;++i)version5[8+i]=static_cast<std::uint8_t>(nexus::ProjectStore::kV5PayloadBytes>>(i*8));
+    const auto v5sum=v4crc(version5.data()+16,nexus::ProjectStore::kV5PayloadBytes);
+    for(int i=0;i<4;++i)version5[12+i]=static_cast<std::uint8_t>(v5sum>>(i*8));
+    v5file=std::fopen(path,"wb");
+    assert(v5file&&std::fwrite(version5.data(),1,version5.size(),v5file)==version5.size());
+    assert(std::fclose(v5file)==0);
+    nexus::ProjectData migratedV5{};
+    assert(nexus::ProjectStore::load(path,migratedV5));
+    assert(migratedV5.instruments[0]==0);
+    assert(migratedV5.plugins[0][0].enabled==0);
 
     // Version 4 files retain their legacy mixer state and receive default typed graph state.
     constexpr std::size_t v4PayloadSize=32*12+256*11+128+3+4+128*40;
@@ -243,6 +271,18 @@ int main() {
     assert(!nexus::ProjectStore::save(path,invalid));
     invalid=source;
     invalid.mixer[0].sends[0]={127,0.0f,1};
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.instruments[0]=5;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.plugins[0][0].id=65000;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.plugins[0][0].parameters[0]=100.0f;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.plugins[0][0].mix=1.5f;
     assert(!nexus::ProjectStore::save(path,invalid));
     invalid=source;
     invalid.graph[162].outputType=0; invalid.graph[162].outputIndex=0; // FX return -> track 0 closes a cycle.
