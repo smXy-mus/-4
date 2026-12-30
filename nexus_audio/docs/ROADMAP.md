@@ -117,7 +117,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
 - [~] PS4 Browser scans project, USB 0/1 and system data folders; supports WAV filtering, folder navigation, sample audition through AudioOut, and copying USB WAVs into the project sample library. Playlist sample placement and persistent media references remain open.
-- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints, validated layout save/restore state and host tests; SDL now renders all visible Playlist, Rack, Piano, Mixer and Browser workspaces independently, routes pointer input to the topmost window, and supports independent move/resize with persisted geometry. Default layout opens Playlist, Rack, Piano and Mixer as separate panels; Browser opens on demand. Physical-console verification remains open.
+- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints, validated layout save/restore state and host tests; SDL now renders all visible Playlist, Rack, Piano, Mixer and Browser workspaces independently, routes pointer input to the topmost window, and supports independent move/resize with persisted geometry. Default layout opens Playlist, Rack, Piano and Mixer as separate panels; Browser opens on demand. Title bars have close/hide controls and function-key/tab reopen; scaled mouse and wheel events target the topmost window. Physical-console verification remains open.
 - [ ] Complete controller remapping and stick navigation.
 
 ## Beta acceptance
