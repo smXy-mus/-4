@@ -103,6 +103,10 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [ ] Dock/floating window manager and responsive scaling.
 - [ ] Complete controller remapping and stick navigation.
 
+## Beta acceptance
+
+See [BETA_TEST_PLAN.md](BETA_TEST_PLAN.md) for the console acceptance matrix. The current source is still a development candidate: recording, real Playlist audio clips, dockable/resizable windows and physical PS4 validation remain incomplete.
+
 ## Release gate
 
 A release candidate requires:
