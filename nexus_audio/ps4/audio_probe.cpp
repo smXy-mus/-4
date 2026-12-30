@@ -36,10 +36,12 @@ constexpr const char* uiLayoutPath="/data/nexus_audio/ui-layout.bin";
 enum Page{PLAYLIST,RACK,PIANO,MIXER,BROWSER};
 enum PlaylistTool{TOOL_SELECT,TOOL_DRAW,TOOL_SLICE,TOOL_MUTE};
 PlaylistTool playlistTool=TOOL_SELECT;
+using SynthInstrument=nexus::PolySynth::Instrument;
+using PluginSlot=nexus::AudioEngine::TrackControls::PluginSlot;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool pluginPickerOpen=false;int pluginPickerSlot=0;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -59,6 +61,8 @@ struct PlaybackSnapshot {
     nexus::MixerGraphModel graph{};
     std::uint16_t bpm = 128;
     bool playing = false;
+    std::array<SynthInstrument,6> instruments{};
+    std::array<std::array<PluginSlot,2>,128> trackPlugins{};
 };
 static_assert(std::is_trivially_copyable<PlaybackSnapshot>::value,
               "Audio snapshots must be trivially copyable");
@@ -95,6 +99,8 @@ int audioOutProbeThread(void* opaque) {
     PlaybackSnapshot current{};
     bool haveSnapshot = false;
     bool wasPlaying = false;
+    std::array<std::array<PluginSlot,2>,128> appliedPluginState{};
+    std::array<SynthInstrument,6> appliedInstruments{};
     Uint8* previewBytes = nullptr;
     Uint32 previewLength = 0;
     Uint32 previewOffset = 0;
@@ -103,6 +109,25 @@ int audioOutProbeThread(void* opaque) {
     while (SDL_AtomicGet(&state->stop) == 0) {
         PlaybackSnapshot next{};
         while (state->snapshots.try_pop(next)) {
+            for(std::size_t track=0;track<next.trackPlugins.size();++track) {
+                bool changed=false;
+                for(std::size_t slot=0;slot<2;++slot) {
+                    const auto& a=appliedPluginState[track][slot];
+                    const auto& b=next.trackPlugins[track][slot];
+                    if(a.enabled!=b.enabled||a.id!=b.id||a.mix!=b.mix||a.parameters!=b.parameters)changed=true;
+                }
+                if(changed) {
+                    nexus::AudioEngine::TrackControls controls{};
+                    controls.plugins=next.trackPlugins[track];
+                    if(runtime->engine.post_track_controls(track,controls))
+                        appliedPluginState[track]=next.trackPlugins[track];
+                }
+            }
+            for(std::size_t track=0;track<next.instruments.size();++track)
+                if(appliedInstruments[track]!=next.instruments[track]) {
+                    runtime->pipeline.set_instrument(track,next.instruments[track]);
+                    appliedInstruments[track]=next.instruments[track];
+                }
             current = next;
             haveSnapshot = true;
         }
@@ -228,6 +253,8 @@ void publishPlaybackSnapshot() {
     snapshot.graph = s.graph;
     snapshot.bpm = static_cast<std::uint16_t>(std::clamp(s.bpm, 20, 400));
     snapshot.playing = s.playing;
+    snapshot.instruments=s.trackInstruments;
+    snapshot.trackPlugins=s.trackPlugins;
     // A full queue means the audio thread is behind; the next UI frame retries
     // with a fresher complete snapshot rather than blocking the editor.
     audioOutProbe.snapshots.try_push(snapshot);
