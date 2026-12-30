@@ -1009,7 +1009,7 @@ struct BrowserEntry { char name[256]{}; bool directory=false; std::uint64_t size
 std::array<BrowserEntry,128> browserEntries{};
 std::size_t browserEntryCount=0;
 int browserSelected=0,browserScroll=0;
-char browserPath[512]="/data/nexus_audio/samples";
+char browserPath[512]="/app0/factory";
 Uint32 browserLastClick=0;
 int browserLastClickIndex=-1;
 using BrowserWavInfo = nexus::WavInfo;
@@ -1061,7 +1061,7 @@ void browserInit() {
     ::mkdir("/data/nexus_audio",0777); ::mkdir("/data/nexus_audio/samples",0777);
     DIR* probe=opendir(browserPath);
     if(probe){closedir(probe);browserScan(browserPath);}
-    else {DIR* usb=opendir("/mnt/usb0");if(usb){closedir(usb);browserScan("/mnt/usb0");}else browserScan("/data");}
+    else {DIR* project=opendir("/data/nexus_audio/samples");if(project){closedir(project);browserScan("/data/nexus_audio/samples");}else {DIR* usb=opendir("/mnt/usb0");if(usb){closedir(usb);browserScan("/mnt/usb0");}else browserScan("/data");}}
 }
 void browserParent() {
     if(std::strcmp(browserPath,"/") == 0) return;
@@ -1169,15 +1169,17 @@ void browserClick(int x,int y) {
         else if(x>=720&&x<850)browserOpenSelected();
         else if(x>=870&&x<1010)browserScan("/data/nexus_audio/samples");
         else if(x>=1020&&x<1150)browserScan("/mnt/usb0");
-        else if(x>=1160&&x<1290)browserScan("/mnt/usb1");
+        else if(x>=1160&&x<1270)browserScan("/mnt/usb1");
+        else if(x>=1280&&x<1400)browserScan("/app0/factory");
         return;
     }
-    if(x>=45&&x<435&&y>=258&&y<610) {
+    if(x>=45&&x<435&&y>=258&&y<648) {
         const int root=(y-258)/78;
         if(root==0)browserScan("/data/nexus_audio/samples");
         else if(root==1)browserScan("/mnt/usb0");
         else if(root==2)browserScan("/mnt/usb1");
         else if(root==3)browserScan("/data");
+        else if(root==4)browserScan("/app0/factory");
         return;
     }
     if(x>=480&&x<1370&&y>=292&&y<932) {
@@ -1202,9 +1204,10 @@ void browser(){
     button(870,198,140,38,"PROJECT");
     button(1020,198,120,38,"USB 0");
     button(1150,198,120,38,"USB 1");
-    fill(1282,198,588,38,Color{22,25,31,255});border(1282,198,588,38,GRID);text(1294,211,browserPath,DIM,1);
-    const char* roots[]={"PROJECT SAMPLES","USB DRIVE 0","USB DRIVE 1","SYSTEM DATA"};
-    for(int i=0;i<4;++i){const int y=258+i*78;fill(45,y,390,62,(i==0)?Color{43,64,86,255}:CELL);border(45,y,390,62,i==0?BLUE:GRID);text(62,y+23,roots[i],i==0?FG:DIM);}
+    button(1280,198,120,38,"FACTORY",std::strcmp(browserPath,"/app0/factory")==0);
+    fill(1410,198,460,38,Color{22,25,31,255});border(1410,198,460,38,GRID);text(1422,211,browserPath,DIM,1);
+    const char* roots[]={"PROJECT SAMPLES","USB DRIVE 0","USB DRIVE 1","SYSTEM DATA","FACTORY BANK"};
+    for(int i=0;i<5;++i){const int y=258+i*78;fill(45,y,390,62,(i==0)?Color{43,64,86,255}:CELL);border(45,y,390,62,i==0?BLUE:GRID);text(62,y+23,roots[i],i==0?FG:DIM);}
     fill(480,250,890,690,Color{22,25,31,255});border(480,250,890,690,GRID);
     text(500,264,"NAME",DIM,1);text(1210,264,"SIZE",DIM,1);line(492,286,1358,286,GRID);
     for(int row=0;row<16;++row){const int index=browserScroll+row,y=292+row*40;if(index>=static_cast<int>(browserEntryCount))break;const auto& e=browserEntries[static_cast<std::size_t>(index)];fill(492,y,866,38,index==browserSelected?Color{43,64,86,255}:Color{29,33,40,255});text(506,y+12,e.directory?"[DIR]":"[WAV]",e.directory?BLUE:GREEN,1);text(570,y+12,e.name,FG,1);if(!e.directory){char size[32];if(e.size>=1048576)std::snprintf(size,sizeof(size),"%.1f MB",e.size/1048576.0);else std::snprintf(size,sizeof(size),"%llu KB",static_cast<unsigned long long>(e.size/1024));text(1220,y+12,size,DIM,1);}}
