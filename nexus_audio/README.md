@@ -49,6 +49,7 @@ Use a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-m
 ## Controls
 
 - **Mouse pointer:** persistent software-drawn arrow cursor, rendered as the topmost UI layer in every workspace and over context menus. It follows SDL mouse motion/button coordinates; the pointer is not hidden by workspace changes.
+- **Mouse hover feedback:** every shared UI button highlights on hover; Playlist cells, Channel Rack steps, Piano Roll cells, Mixer strips and Browser rows also receive workspace-specific hover outlines. Hover feedback is drawn below context menus and above the workspace content.
 - **Space:** toggle transport play state.
 - **F5:** Playlist; **F6:** Channel Rack; **F7:** Piano Roll; **F8:** Browser; **F9:** Mixer.
 - **F10:** start/stop native AudioOut worker.
