@@ -8,9 +8,9 @@ Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and 
 - Playlist: 32 fixed-capacity clips across six tracks. Pattern clips are kind 1; kind 0 is currently an empty audio-clip placeholder. Pattern clips schedule Piano Roll notes.
 - Channel Rack: eight independent 16-step rows.
 - Piano Roll: fixed-capacity 256-note model, draw/move/resize/delete, velocity, transpose, group selection and scrolling.
-- Mixer: INSERTS, BUS and FX RETURNS banks; 128 legacy tracks, 32 buses and 16 FX returns. Gain, pan, mute, solo, typed routing and four sends per graph node.
+- Mixer: INSERTS, BUS and FX RETURNS banks; 128 legacy tracks, 32 buses and 16 FX returns. Gain, pan, mute, solo, typed routing and four sends per graph node. The six Playlist tracks expose two selectable built-in effect slots each, with a 50-module picker and editable four-parameter/wet-dry panel.
 - Autosave: writes `/data/nexus_audio/autosave.nxa` every 60 seconds and attempts recovery at startup only when the primary project is missing; Ctrl+Shift+O manually loads the autosave. There is no recovery-choice dialog or rotating generations yet.
-- Session undo/redo: 32 snapshots. NXA v5 saves Playlist, Piano Roll, Channel Rack, tempo, metronome, mixer controls, buses, FX returns, graph routes and sends. v1-v4 migrations are supported. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
+- Session undo/redo: 32 snapshots. NXA v6 saves Playlist, Piano Roll, Channel Rack, tempo, metronome, mixer controls, buses, FX returns, graph routes/sends, six track synth selections and two built-in effect slots per playable track. v1-v5 migrations are supported. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
 - The active workspace is now integrated with the bounded window-layout model: drag its title strip to move it, drag the bottom-right grip to resize it, and the workspace drawing plus mouse-edit coordinates scale/translate with the window. The active workspace geometry is saved atomically through `/data/nexus_audio/ui-layout.bin.tmp` to `/data/nexus_audio/ui-layout.bin`; incomplete or trailing-corrupt layout files are rejected at startup. Drag hit-testing follows the actual window bounds even after moving it, and only drags that begin inside the workspace transform their edit coordinates. Workspace clicks outside the visible window are ignored instead of falling through to stale canvas coordinates; clicking inside the content also raises the workspace in the layout z-order. Only one workspace is shown at a time; simultaneous floating/docked panels, close controls and physical-console verification are still open.
 - Keyboard/mouse and initial DualShock 4 navigation. A custom high-contrast mouse pointer is drawn above every workspace and context menu, tracks motion and button events, and remains visible independently of the platform cursor. Mouse interaction coverage is still being expanded; physical controller mapping still needs validation.
 - The top transport toolbar now exposes working mouse-accessible Save, Undo, Redo and Browser actions. Recording is visibly marked unavailable rather than presented as a working control; actual audio recording is not implemented yet. Workspace navigation also follows a familiar DAW function-key layout: F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer and F10 AudioOut probe.
@@ -34,7 +34,7 @@ This is the first functional browser/import/audition stage. It does **not** yet 
 
 F10 opens/closes the native PS4 AudioOut worker. When the transport is running, the worker renders scheduled Playlist pattern notes through PatternScheduler, the fixed 64-voice test synth and the typed mixer graph, then submits 256-frame stereo blocks at 48 kHz. Browser WAV preview temporarily takes priority and returns to the pattern stream when finished.
 
-The built-in sine voice is a basic test instrument, not a final sampler or synth. Recording, full instrument/plugin hosting, insert FX integration, limiter and meters are not complete. CI cross-build success proves packaging and executable generation only; audible output and stability still need physical PS4 testing.
+ CI cross-build success proves packaging and executable generation only; audible output and stability still need physical PS4 testing.
 
 ## Build
 
@@ -73,6 +73,6 @@ Use a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-m
 - Save As, rotating autosave generations, recovery-choice dialog and persistent undo history.
 - Piano Roll quantize, scale highlighting and active snap-grid behavior.
 - Playlist marquee/zoom, complete slice/mute workflows and real context menus.
-- Recording, full sampler/synth instruments, plugin hosting, insert FX integration, limiter and meters.
+- Recording, sampler instruments, third-party plugin ABI/hosting, advanced DSP refinements, limiter and full meter UI.
 - Complete DS4 stick navigation/remapping and physical-console validation.
 - Physical PS4 verification of launch, USB mount paths, WAV audition, pattern playback and long-run AudioOut stability.
