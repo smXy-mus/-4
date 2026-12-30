@@ -84,7 +84,7 @@ bool buildWaveformForClip(std::uint32_t clipId,const char* path){
         for(std::size_t frame=begin;frame<std::min(end,frames);++frame){
             const float l=std::isfinite(samples[frame*2])?samples[frame*2]:0.0f;
             const float rr=std::isfinite(samples[frame*2+1])?samples[frame*2+1]:0.0f;
-            peak=std::max(peak,std::max(std::fabs(l),std::fabs(rr)));
+            peak=std::max(peak,static_cast<float>(std::max(std::fabs(l),std::fabs(rr))));
         }
         cache.peaks[bucket]=std::clamp(peak,0.0f,1.0f);
     }
