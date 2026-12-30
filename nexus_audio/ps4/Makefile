@@ -46,9 +46,9 @@ LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
            -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 PKG_FILES := eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png \
              sce_module/libc.prx sce_module/libSceFios2.prx \
-             factory/kick_hard.wav factory/kick_808.wav factory/snare_crisp.wav \
-             factory/clap_wide.wav factory/hat_closed.wav factory/hat_open.wav \
-             factory/tom_low.wav factory/rim_short.wav factory/riser_synth.wav factory/zap_fx.wav
+             sce_sys/factory_kick_hard.wav sce_sys/factory_kick_808.wav sce_sys/factory_snare_crisp.wav \
+             sce_sys/factory_clap_wide.wav sce_sys/factory_hat_closed.wav sce_sys/factory_hat_open.wav \
+             sce_sys/factory_tom_low.wav sce_sys/factory_rim_short.wav sce_sys/factory_riser_synth.wav sce_sys/factory_zap_fx.wav
 
 .PHONY: all clean check-toolchain
 all: $(PKG)
@@ -111,10 +111,11 @@ sce_sys/param.sfo: Makefile
 	$(PKGTOOL) sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	$(PKGTOOL) sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 
-factory:
-	@test -s factory/kick_hard.wav -a -s factory/kick_808.wav -a -s factory/snare_crisp.wav -a -s factory/clap_wide.wav -a -s factory/hat_closed.wav -a -s factory/hat_open.wav -a -s factory/tom_low.wav -a -s factory/rim_short.wav -a -s factory/riser_synth.wav -a -s factory/zap_fx.wav || (echo "Missing factory WAV assets"; exit 1)
+sce_sys/factory_%.wav: factory/%.wav sce_sys/param.sfo
+	cp "$<" "$@"
 
-pkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx factory
+
+pkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx sce_sys/factory_kick_hard.wav sce_sys/factory_kick_808.wav sce_sys/factory_snare_crisp.wav sce_sys/factory_clap_wide.wav sce_sys/factory_hat_closed.wav sce_sys/factory_hat_open.wav sce_sys/factory_tom_low.wav sce_sys/factory_rim_short.wav sce_sys/factory_riser_synth.wav sce_sys/factory_zap_fx.wav
 	$(CREATE_GP4) -out $@ --content-id=$(CONTENT_ID) --files "$(PKG_FILES)"
 
 $(PKG): pkg.gp4
