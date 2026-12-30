@@ -77,7 +77,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Typed 128-track / 32-bus / 16-FX-return graph with four sends per node and mixed-node cycle rejection.
 - [x] NXA v5 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
 - [x] Add a stable 52-entry built-in effect catalogue, bounded effect instances and two insert slots per playable track in both mixer render paths; host tests verify real signal change and zero render allocations.
-- [x] NXA v8 persistence for six Playlist-track synth selections, six ADSR/filter controls per track, two effect slots per track, audio clip source trim offsets and v1-v7 migration.
+- [x] NXA v9 persistence for six Playlist-track synth selections, 18 synth controls per track, two effect slots per track, audio clip source trim offsets and v1-v8 migration.
 - [~] Expose a 52-effect picker and four-parameter/wet-dry editor in the PS4 Mixer; add 32 named processing presets. Current modules share a smaller set of DSP families, with convolution IR loading, analytic frequency shifting and FFT spectral freeze still prototype-level.
 - [x] Two fixed insert slots per mono track in the host AudioEngine, with bounded SPSC parameter handoff.
 - [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
@@ -104,8 +104,9 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Initial Playlist, Channel Rack and Piano Roll panels.
 - [~] Keyboard/mouse editing gestures and shortcuts (partial)
 - [x] Add per-track selectors for five built-in synth engines and publish selections to the AudioOut worker.
-- [x] Add six editable per-track synth controls (ADSR, filter cutoff and resonance) to the AudioOut path and NXA v7; retained in NXA v8.
+- [x] Add 18 editable per-track synth controls (ADSR, filter, dual oscillators, unison, detune, FM, noise and LFO) to the AudioOut path and NXA v9.
 - [x] Add 20 factory synth presets and mouse/keyboard/DualShock preset navigation.
+- [x] Add an 18-control oscillator lab with dual oscillator shape/mix, detune, unison, pulse width, sub, FM, noise, LFO and filter envelope; host-tested signal changes and NXA v9 round-trip.
 - [x] Add parametric 3-band EQ and vocal-presence EQ DSP modules.
 - [x] Add 32 factory processing presets for vocal, dynamics, EQ, saturation, chorus, reverb and delay.
 - [x] Add Browser WAV import-to-Playlist, bounded UI-thread predecode, real waveform cache and sample-accurate bar scheduling through track inserts and routing.
@@ -116,7 +117,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
 - [~] PS4 Browser scans project, USB 0/1 and system data folders; supports WAV filtering, folder navigation, sample audition through AudioOut, and copying USB WAVs into the project sample library. Playlist sample placement and persistent media references remain open.
-- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints, validated layout save/restore state and host tests; SDL integration now transforms the active workspace drawing and mouse coordinates, supports title dragging and bottom-right resizing, and stores the layout in `/data/nexus_audio/ui-layout.bin`. Only the active workspace is displayed; simultaneous docked/floating multi-window composition and physical-console verification remain open.
+- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints, validated layout save/restore state and host tests; SDL now renders all visible Playlist, Rack, Piano, Mixer and Browser workspaces independently, routes pointer input to the topmost window, and supports independent move/resize with persisted geometry. Default layout opens Playlist, Rack, Piano and Mixer as separate panels; Browser opens on demand. Physical-console verification remains open.
 - [ ] Complete controller remapping and stick navigation.
 
 ## Beta acceptance
