@@ -24,6 +24,15 @@ public:
         bool visible=true;
     };
 
+    struct SavedEntry {
+        UiRect bounds{};
+        bool visible=true;
+    };
+    struct SavedLayout {
+        std::array<SavedEntry,kWindowCount> windows{};
+        std::uint32_t version=1;
+    };
+
     UiWindowLayout() noexcept {
         entries_[0]={{20,145,1880,900},0,true};
         entries_[1]={{80,170,1760,820},1,true};
@@ -31,6 +40,32 @@ public:
         entries_[3]={{42,180,1810,760},3,true};
         entries_[4]={{20,145,1880,900},4,true};
         normalizeZ();
+    }
+
+    SavedLayout save() const noexcept {
+        SavedLayout state{};
+        for(std::size_t i=0;i<entries_.size();++i) {
+            state.windows[i].bounds=entries_[i].bounds;
+            state.windows[i].visible=entries_[i].visible;
+        }
+        return state;
+    }
+
+    bool restore(const SavedLayout& state) noexcept {
+        if(state.version!=1) return false;
+        for(const auto& saved:state.windows) {
+            if(saved.bounds.width<320 || saved.bounds.height<180 ||
+               saved.bounds.width>kScreenWidth || saved.bounds.height>kScreenHeight)
+                return false;
+        }
+        for(std::size_t i=0;i<entries_.size();++i) {
+            entries_[i].bounds=state.windows[i].bounds;
+            entries_[i].visible=state.windows[i].visible;
+            clamp(entries_[i].bounds);
+            entries_[i].z=static_cast<int>(i);
+        }
+        cancel();
+        return true;
     }
 
     const Entry& get(Window id) const noexcept { return entries_[index(id)]; }
