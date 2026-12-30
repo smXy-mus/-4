@@ -20,7 +20,7 @@ This checklist separates implemented source features from evidence that must be 
 
 ## Project and media
 - [ ] Save, exit, relaunch and load a project containing Playlist clips, notes, steps and mixer routing.
-- [ ] Verify autosave recovery after an intentionally interrupted test session.
+- [ ] Verify the 60-second autosave file is written and remains loadable after an interrupted session.\n- [ ] Verify startup recovery when the primary project file is absent, and manual recovery with Ctrl+Shift+O.\n- [ ] Verify and document that startup currently prefers the primary project over autosave; recovery is not offered as a conflict dialog.
 - [ ] Browse a USB drive and import an authorized WAV into the project library.
 - [ ] Preview WAV files repeatedly; verify stop, replacement preview and return to pattern playback.
 - [ ] Confirm file errors are visible and do not crash the app.
