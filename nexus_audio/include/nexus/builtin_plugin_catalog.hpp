@@ -17,7 +17,7 @@ enum class BuiltinPluginId : std::uint16_t {
     room_reverb, hall_reverb, shimmer_reverb, convolution_reverb,
     overdrive, soft_clip, hard_clip, tube_saturation, tape_saturation,
     bit_crusher, sample_reducer, wavefolder, waveshaper, stereo_exciter,
-    transient_gate, auto_filter, wah, frequency_shifter, spectral_freeze
+    transient_gate, auto_filter, wah, frequency_shifter, spectral_freeze, parametric_eq, vocal_eq
 };
 
 enum class PluginCategory : std::uint8_t {
