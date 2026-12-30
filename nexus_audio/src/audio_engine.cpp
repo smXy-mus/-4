@@ -135,10 +135,16 @@ void AudioEngine::apply_track_controls(std::size_t track, const TrackControls& c
     if (!DspChain::same(tracks_[track].inserts, controls.inserts)) dsp_[track].reset();
     if(!same_plugins(tracks_[track],controls)) {
         for(std::size_t slot=0;slot<controls.plugins.size();++slot) {
-            plugins_[track][slot].reset();
+            const auto& previous=tracks_[track].plugins[slot];
             const auto& config=controls.plugins[slot];
-            if(!config.enabled)continue;
-            if(!plugins_[track][slot].configure(config.id,48000))continue;
+            if(!config.enabled) {
+                if(previous.enabled)plugins_[track][slot].reset();
+                continue;
+            }
+            if(!previous.enabled||previous.id!=config.id) {
+                plugins_[track][slot].reset();
+                if(!plugins_[track][slot].configure(config.id,48000))continue;
+            }
             for(std::size_t parameter=0;parameter<config.parameters.size();++parameter)
                 plugins_[track][slot].set_parameter(parameter,config.parameters[parameter]);
             plugins_[track][slot].set_mix(config.mix);
