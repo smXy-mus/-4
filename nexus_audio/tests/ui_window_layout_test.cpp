@@ -7,12 +7,13 @@ int main() {
     Layout layout;
 
     // Highest visible window wins hit testing and becomes frontmost on press.
-    assert(layout.topmostAt(50,160)==static_cast<int>(Window::browser));
-    assert(layout.beginPointer(50,160));
+    layout.get(Window::browser).bounds={100,100,1000,700};
+    assert(layout.topmostAt(120,110)==static_cast<int>(Window::browser));
+    assert(layout.beginPointer(120,110));
     assert(layout.gesture()==Layout::Gesture::move);
-    assert(layout.updatePointer(150,210));
-    assert(layout.get(Window::browser).bounds.x==120);
-    assert(layout.get(Window::browser).bounds.y==195);
+    assert(layout.updatePointer(220,160));
+    assert(layout.get(Window::browser).bounds.x==200);
+    assert(layout.get(Window::browser).bounds.y==150);
     layout.endPointer();
 
     // Bottom-right grip resizes and enforces minimum dimensions.
