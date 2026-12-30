@@ -23,6 +23,7 @@
 #include "nexus/wav_reader.hpp"
 #include "nexus/ui_window_layout.hpp"
 #include "nexus/builtin_synth_presets.hpp"
+#include "nexus/builtin_plugin_presets.hpp"
 
 namespace {
 constexpr int W=1920,H=1080;
@@ -43,7 +44,7 @@ using PluginSlot=nexus::AudioEngine::TrackControls::PluginSlot;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,synthPresetSelection=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,synthPresetSelection=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,pluginPresetSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -508,16 +509,23 @@ void drawSynthEditor(){
     for(int i=0;i<6;++i){const int y=395+i*76;text(390,y,names[i],FG,1);fill(650,y+2,520,14,Color{27,31,38,255});fill(650,y+2,static_cast<int>(520*std::clamp(values[i],0.0f,1.0f)),14,BLUE);border(650,y+2,520,14,GRID);char value[32];std::snprintf(value,sizeof(value),"%d",synthParameterValue(i,p));text(1190,y,value,DIM,1);button(1370,y-7,52,30,"-",false);button(1430,y-7,52,30,"+",false);}
     text(390,860,"DRAG SLIDERS TO SHAPE THE VOICE  |  PRESETS ARE FULLY EDITABLE",DIM,1);
 }
+void applyPluginPreset(std::size_t index){
+    if(index>=nexus::kPluginPresets.size())return;
+    const auto& preset=nexus::kPluginPresets[index];
+    auto& slot=s.trackPlugins[static_cast<std::size_t>(s.pluginPickerTrack)][static_cast<std::size_t>(s.pluginPickerSlot)];
+    slot.enabled=true;slot.id=preset.id;slot.parameters=preset.parameters;slot.mix=preset.mix;
+    s.pluginPresetSelection=static_cast<int>(index);s.pluginEditorOpen=true;s.pluginPickerOpen=false;commitHistory();statusMessage="PROCESSING PRESET LOADED";
+}
 void drawPluginPicker(){
     if(!s.pluginPickerOpen)return;
     fill(180,250,1580,590,Color{17,20,26,255});border(180,250,1580,590,BLUE);
-    text(205,270,"50 BUILT IN EFFECTS  /  SELECT A MODULE",FG,2);
+    text(205,270,"52 BUILT IN EFFECTS  /  SELECT A MODULE",FG,2);
     button(1490,260,92,32,"BYPASS",false);button(1590,260,120,32,"CLOSE",false);
     for(std::size_t i=0;i<nexus::kBuiltinPlugins.size();++i){
-        const int x=200+static_cast<int>(i%10)*155;
-        const int y=310+static_cast<int>(i/10)*100;
+        const int x=200+static_cast<int>(i%11)*140;
+        const int y=310+static_cast<int>(i/11)*100;
         char label[16];std::snprintf(label,sizeof(label),"%02d %.7s",static_cast<int>(i+1),nexus::kBuiltinPlugins[i].name);
-        button(x,y,148,78,label,static_cast<int>(i)==s.pluginPickerSelection);
+        button(x,y,134,78,label,static_cast<int>(i)==s.pluginPickerSelection);
     }
 }
 void drawPluginEditor(){
@@ -528,6 +536,8 @@ void drawPluginEditor(){
     fill(350,300,1220,500,Color{17,20,26,255});border(350,300,1220,500,BLUE);
     text(380,322,descriptor->name,FG,3);
     button(1160,315,120,34,"REPLACE",false);button(1290,315,100,34,"BYPASS",false);button(1400,315,130,34,"CLOSE",false);
+    button(390,365,72,30,"PREV",false);button(470,365,72,30,"NEXT",false);
+    const auto& preset=nexus::kPluginPresets[static_cast<std::size_t>(std::clamp(s.pluginPresetSelection,0,static_cast<int>(nexus::kPluginPresets.size()-1)))];text(565,373,preset.name,BLUE,1);
     for(std::size_t i=0;i<4;++i){
         const int y=420+70*static_cast<int>(i);
         text(390,y,descriptor->parameters[i].name,FG,1);
@@ -989,6 +999,8 @@ void click(int x,int y){if(s.synthEditorOpen){
     auto& slot=s.trackPlugins[static_cast<std::size_t>(s.pluginPickerTrack)][static_cast<std::size_t>(s.pluginPickerSlot)];
     const auto* descriptor=nexus::find_builtin_plugin(slot.id);
     if(x>=1400&&x<1530&&y>=315&&y<349){s.pluginEditorOpen=false;return;}
+    if(y>=365&&y<395&&x>=390&&x<462){s.pluginPresetSelection=(s.pluginPresetSelection+static_cast<int>(nexus::kPluginPresets.size())-1)%static_cast<int>(nexus::kPluginPresets.size());applyPluginPreset(static_cast<std::size_t>(s.pluginPresetSelection));return;}
+    if(y>=365&&y<395&&x>=470&&x<542){s.pluginPresetSelection=(s.pluginPresetSelection+1)%static_cast<int>(nexus::kPluginPresets.size());applyPluginPreset(static_cast<std::size_t>(s.pluginPresetSelection));return;}
     if(x>=1160&&x<1280&&y>=315&&y<349){s.pluginEditorOpen=false;s.pluginPickerOpen=true;return;}
     if(x>=1290&&x<1390&&y>=315&&y<349){slot.enabled=false;s.pluginEditorOpen=false;commitHistory();statusMessage="INSERT BYPASSED";return;}
     if(descriptor){
@@ -1018,9 +1030,9 @@ void click(int x,int y){if(s.synthEditorOpen){
     if(x>=1590&&x<1710&&y>=260&&y<292){s.pluginPickerOpen=false;return;}
     if(x>=1490&&x<1582&&y>=260&&y<292){s.trackPlugins[static_cast<std::size_t>(s.pluginPickerTrack)][static_cast<std::size_t>(s.pluginPickerSlot)].enabled=false;s.pluginPickerOpen=false;commitHistory();statusMessage="INSERT BYPASSED";return;}
     if(x>=200&&x<1750&&y>=310&&y<810){
-        const int column=(x-200)/155,row=(y-310)/100;
-        if(column>=0&&column<10&&row>=0&&row<5&&x<200+column*155+148&&y<310+row*100+78){
-            const std::size_t index=static_cast<std::size_t>(row*10+column);
+        const int column=(x-200)/140,row=(y-310)/100;
+        if(column>=0&&column<11&&row>=0&&row<5&&x<200+column*140+134&&y<310+row*100+78){
+            const std::size_t index=static_cast<std::size_t>(row*11+column);
             if(index<nexus::kBuiltinPlugins.size()){selectBuiltinPlugin(index);return;}
         }
     }
@@ -1040,7 +1052,7 @@ if(s.page==MIXER&&y>=215&&y<945&&x>=42&&x<42+12*151){
     s.focus=index;s.mixerDragStrip=strip;
     const int sx=42+strip*151;
     if(s.mixerBank==0&&strip<6&&y>=842&&y<872){
-        s.pluginPickerTrack=index;s.pluginPickerSlot=x<sx+64?0:1;s.pluginPickerSelection=0;if(s.trackPlugins[static_cast<std::size_t>(index)][static_cast<std::size_t>(s.pluginPickerSlot)].enabled)s.pluginEditorOpen=true;else s.pluginPickerOpen=true;return;
+        s.pluginPickerTrack=index;s.pluginPickerSlot=x<sx+64?0:1;s.pluginPickerSelection=0;s.pluginPresetSelection=0;if(s.trackPlugins[static_cast<std::size_t>(index)][static_cast<std::size_t>(s.pluginPickerSlot)].enabled)s.pluginEditorOpen=true;else s.pluginPickerOpen=true;return;
     }
     if(s.mixerBank>0&&strip<11){
         if(y>=642&&y<672){cycleGraphOutput(1);return;}
