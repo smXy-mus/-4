@@ -14,6 +14,7 @@ public:
         std::uint8_t track = 0;
         std::uint8_t kind = 0;
         std::uint32_t id = 0;
+        std::uint32_t source_offset_frames = 0;
         bool active = false;
         bool selected = false;
         bool muted = false;
@@ -127,6 +128,31 @@ public:
         for (Clip& c : clips_) if (c.active && c.selected) {
             c.start = static_cast<std::uint16_t>(static_cast<int>(c.start) + bar_delta);
             c.track = static_cast<std::uint8_t>(static_cast<int>(c.track) + track_delta);
+        }
+        return true;
+    }
+
+    bool trim_selected_left(int bars,std::uint32_t source_frames_per_bar) noexcept {
+        if(selected_count()==0||source_frames_per_bar==0)return false;
+        int minimum_delta=-15,maximum_delta=15;
+        for(const Clip& clip:clips_)if(clip.active&&clip.selected){
+            minimum_delta=std::max(minimum_delta,-static_cast<int>(clip.start));
+            maximum_delta=std::min(maximum_delta,static_cast<int>(clip.length)-1);
+            if(source_frames_per_bar>0){
+                const std::uint64_t maxForward=static_cast<std::uint64_t>(UINT32_MAX-clip.source_offset_frames)/source_frames_per_bar;
+                maximum_delta=std::min(maximum_delta,static_cast<int>(std::min<std::uint64_t>(maxForward,15)));
+            }
+            const std::uint64_t maxBackward=clip.source_offset_frames/source_frames_per_bar;
+            minimum_delta=std::max(minimum_delta,-static_cast<int>(std::min<std::uint64_t>(maxBackward,15)));
+        }
+        const int delta=std::clamp(bars,minimum_delta,maximum_delta);
+        if(delta==0)return false;
+        for(Clip& clip:clips_)if(clip.active&&clip.selected){
+            clip.start=static_cast<std::uint16_t>(static_cast<int>(clip.start)+delta);
+            clip.length=static_cast<std::uint16_t>(static_cast<int>(clip.length)-delta);
+            const std::int64_t offset=static_cast<std::int64_t>(clip.source_offset_frames)+
+                static_cast<std::int64_t>(delta)*source_frames_per_bar;
+            clip.source_offset_frames=static_cast<std::uint32_t>(std::max<std::int64_t>(0,offset));
         }
         return true;
     }
