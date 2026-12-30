@@ -74,9 +74,9 @@ bool buildWaveformForClip(std::uint32_t clipId,const char* path){
         if(SDL_ConvertAudio(&cvt)!=0){SDL_free(converted);SDL_FreeWAV(sourceBytes);return false;}
         convertedLength=static_cast<Uint32>(cvt.len_cvt);allocated=true;
     }
-    WaveformCache cache{};cache.clipId=clipId;cache.frameCount=frames;cache.valid=true;
     const auto* samples=reinterpret_cast<const float*>(converted);
     const std::size_t frames=convertedLength/(sizeof(float)*2u);
+    WaveformCache cache{};cache.clipId=clipId;cache.frameCount=frames;cache.valid=true;
     if(frames==0){if(allocated)SDL_free(converted);SDL_FreeWAV(sourceBytes);return false;}
     for(std::size_t bucket=0;bucket<cache.peaks.size();++bucket){
         const std::size_t begin=frames*bucket/cache.peaks.size(),end=std::max(begin+1,frames*(bucket+1)/cache.peaks.size());
