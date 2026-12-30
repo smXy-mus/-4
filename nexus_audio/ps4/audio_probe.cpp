@@ -355,7 +355,6 @@ void saveProjectTo(const char* targetPath,const char* successText){
     for(std::size_t track=0;track<s.trackInstruments.size();++track)
         data.instruments[track]=static_cast<std::uint8_t>(s.trackInstruments[track]);
     for(std::size_t track=0;track<s.synthParameters.size();++track){const auto& source=s.synthParameters[track];data.synths[track]={source.attack,source.decay,source.sustain,source.release,source.cutoff,source.resonance};}
-    for(std::size_t track=0;track<s.synthParameters.size();++track){const auto& source=data.synths[track];s.synthParameters[track]={source.attack,source.decay,source.sustain,source.release,source.cutoff,source.resonance};}
     for(std::size_t track=0;track<data.plugins.size();++track)
         for(std::size_t slot=0;slot<2;++slot) {
             const auto& source=s.trackPlugins[track][slot];
@@ -394,6 +393,7 @@ void loadProjectFrom(const char* sourcePath){
     s.mixer=restoredMixer;
     for(std::size_t track=0;track<s.trackInstruments.size();++track)
         s.trackInstruments[track]=static_cast<SynthInstrument>(data.instruments[track]);
+    for(std::size_t track=0;track<s.synthParameters.size();++track){const auto& source=data.synths[track];s.synthParameters[track]={source.attack,source.decay,source.sustain,source.release,source.cutoff,source.resonance};}
     for(std::size_t track=0;track<data.plugins.size();++track)
         for(std::size_t slot=0;slot<2;++slot) {
             const auto& source=data.plugins[track][slot];
