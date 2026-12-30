@@ -206,7 +206,7 @@ private:
         const int shapeB=static_cast<int>(std::lround(p.osc_b));
         const double lfo=table_read(sine_,voice.lfo_phase);
         const double mod=oscillator_sample(shapeB,voice.mod_phase,p.pulse_width,voice.mod_phase_step);
-        const double fmPhase=voice.phase+mod*p.fm_index*420.0;
+        const double fmPhase=voice.phase+lfo*p.lfo_depth*35.0+mod*p.fm_index*420.0;
         const double a=oscillator_sample(shapeA,fmPhase,p.pulse_width,voice.phase_step);
         const double b=oscillator_sample(shapeB,voice.phase_b,p.pulse_width,voice.phase_step_b);
         const double uni=std::clamp(static_cast<double>(p.unison),0.0,1.0);
@@ -222,9 +222,8 @@ private:
         else if(voice.instrument==Instrument::wavetable){const double core=table_read(wavetable_,fmPhase);raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
         else if(voice.instrument==Instrument::pluck){const double core=(0.72*table_read(sine_,voice.phase)+0.18*table_read(sine_,voice.phase*2.0)+0.10*table_read(sine_,voice.phase*3.0))*voice.pluck_decay;raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
         else if(voice.instrument==Instrument::chip){const double core=0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
-        raw+=lfo*p.lfo_depth*0.18;
         if(voice.instrument==Instrument::analog_subtractive||p.cutoff<0.999f) {
-            const double modCutoff=std::clamp(static_cast<double>(p.cutoff)+voice.level*p.filter_env*0.35,0.01,1.0);
+            const double modCutoff=std::clamp(static_cast<double>(p.cutoff)+voice.level*p.filter_env*0.35+lfo*p.lfo_depth*0.20,0.01,1.0);
             const double cutoff=std::clamp(modCutoff*modCutoff*0.45,0.0005,0.45);
             voice.filter_state+=cutoff*(raw-voice.filter_state);
             voice.filter_state=std::clamp(voice.filter_state*(1.0+p.resonance*0.45),-1.5,1.5);
