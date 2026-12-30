@@ -14,6 +14,8 @@ This checklist separates implemented source features from evidence that must be 
 - [ ] Verify every transport action with mouse and keyboard: Play, Stop, tempo, metronome, Save, Undo, Redo and Browser.
 - [ ] Verify workspace tabs, Playlist tools, Browser navigation, Piano Roll note editing and Mixer controls.
 - [ ] Verify workspace title dragging, bottom-right resizing, transformed editing hit targets, context menus, wheel behavior and keyboard shortcuts.
+- [ ] Move and resize the workspace to non-default coordinates, including a position above the original canvas top; verify mouse edits still target the correct controls and toolbar drags do not move workspace content.
+- [ ] Restart after a layout change and verify geometry restores; interrupt or truncate a test layout file and verify the app rejects it without losing the last valid saved layout.
 - [ ] Verify DualShock 4 navigation and button mapping on the console.
 - [ ] Check that no control appears active while its operation is unavailable.
 - [ ] Confirm usable layout at the console's actual display resolution and safe-area settings.
