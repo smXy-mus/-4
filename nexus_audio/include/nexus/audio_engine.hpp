@@ -2,6 +2,7 @@
 
 #include "nexus/spsc_queue.hpp"
 #include "nexus/dsp_chain.hpp"
+#include "nexus/builtin_plugin_runtime.hpp"
 #include "nexus/mixer_graph.hpp"
 
 #include <array>
@@ -43,6 +44,13 @@ public:
         bool muted = false;
         bool solo = false;
         DspChain::Configuration inserts{};
+        struct PluginSlot {
+            bool enabled=false;
+            BuiltinPluginId id=BuiltinPluginId::gain;
+            std::array<float,4> parameters{};
+            float mix=1.0f;
+        };
+        std::array<PluginSlot,2> plugins{};
     };
 
     AudioEngine() noexcept = default;
@@ -113,9 +121,12 @@ private:
     static float sanitize_pan(float value) noexcept;
     void apply_pending_commands() noexcept;
     void apply_track_controls(std::size_t track, const TrackControls& controls) noexcept;
+    static bool valid_plugin_slot(const TrackControls::PluginSlot& slot) noexcept;
+    static bool same_plugins(const TrackControls& a,const TrackControls& b) noexcept;
 
     std::array<TrackControls, kMaxTracks> tracks_{};
     std::array<DspChain, kMaxTracks> dsp_{};
+    std::array<std::array<BuiltinPluginInstance,2>,kMaxTracks> plugins_{};
     float master_gain_ = 1.0f;
     SpscQueue<Command, 256> commands_{};
     SpscQueue<MixerGraphModel, 3> graph_snapshots_{};
