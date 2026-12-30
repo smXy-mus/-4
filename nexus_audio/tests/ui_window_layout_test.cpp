@@ -63,6 +63,23 @@ int main() {
     assert(restored.get(Window::browser).bounds.y==
            Layout::kScreenHeight-restored.get(Window::browser).bounds.height);
 
+    // A moved, visible workspace only owns its actual rectangle; empty
+    // screen regions must not be treated as workspace hit targets.
+    Layout isolated;
+    for(std::size_t i=0;i<Layout::kWindowCount;++i)
+        isolated.setVisible(static_cast<Window>(i),false);
+    isolated.get(Window::browser).bounds={320,260,900,600};
+    isolated.setVisible(Window::browser,true);
+    assert(isolated.topmostAt(319,500)==-1);
+    assert(isolated.topmostAt(1220,500)==-1);
+    assert(isolated.topmostAt(500,259)==-1);
+    assert(isolated.topmostAt(500,860)==-1);
+    assert(isolated.topmostAt(500,500)==static_cast<int>(Window::browser));
+    // A content press raises the selected workspace even when it starts no
+    // move/resize gesture.
+    assert(!isolated.beginPointer(500,500));
+    assert(isolated.get(Window::browser).z>0);
+
     // Hide every window to prove an invisible Browser cannot be hit-tested.
     for(std::size_t i=0;i<Layout::kWindowCount;++i)
         layout.setVisible(static_cast<Window>(i),false);
