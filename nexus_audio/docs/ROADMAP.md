@@ -76,9 +76,9 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Legacy 128-strip mixer routing with feedback-cycle rejection and NXA v4 persistence (editor state only).
 - [x] Typed 128-track / 32-bus / 16-FX-return graph with four sends per node and mixed-node cycle rejection.
 - [x] NXA v5 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
-- [x] Add a stable 50-entry built-in effect catalogue, bounded effect instances and two insert slots per playable track in both mixer render paths; host tests verify real signal change and zero render allocations.
-- [x] NXA v6 persistence for six Playlist-track synth selections, two effect slots per track, parameter validation and v5-to-v6 migration.
-- [~] Expose a 50-effect picker and four-parameter/wet-dry editor in the PS4 Mixer; current modules share a smaller set of DSP families, with convolution IR loading, analytic frequency shifting and FFT spectral freeze still prototype-level.
+- [x] Add a stable 52-entry built-in effect catalogue, bounded effect instances and two insert slots per playable track in both mixer render paths; host tests verify real signal change and zero render allocations.
+- [x] NXA v7 persistence for six Playlist-track synth selections, six ADSR/filter controls per track, two effect slots per track and v1-v6 migration.
+- [~] Expose a 52-effect picker and four-parameter/wet-dry editor in the PS4 Mixer; add 32 named processing presets. Current modules share a smaller set of DSP families, with convolution IR loading, analytic frequency shifting and FFT spectral freeze still prototype-level.
 - [x] Two fixed insert slots per mono track in the host AudioEngine, with bounded SPSC parameter handoff.
 - [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
 - [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
@@ -91,8 +91,8 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 
 ## Stage 7 — NXA plugin system
 - [x] Define stable built-in effect IDs, descriptors, parameter ranges and a bounded real-time instance interface.
-- [x] Add 50 selectable built-in effect modules and two mixer insert slots per playable track.
-- [x] Persist effect IDs, enable state, parameters and wet/dry mix in NXA v6 with v5 migration.
+- [x] Add 52 selectable built-in effect modules and two mixer insert slots per playable track.
+- [x] Persist effect IDs, enable state, parameters and wet/dry mix in NXA v7 with v5 migration.
 - [~] Add mixer picker and parameter editor for built-in effects; several advanced modules still share prototype DSP implementations.
 - [ ] Freeze a separate third-party plugin ABI, lifecycle and state contract.
 - [ ] Build a native example third-party plugin and test host.
@@ -104,7 +104,11 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Initial Playlist, Channel Rack and Piano Roll panels.
 - [~] Keyboard/mouse editing gestures and shortcuts (partial)
 - [x] Add per-track selectors for five built-in synth engines and publish selections to the AudioOut worker.
-- [~] Add two insert FX slot buttons, 50-effect picker and mouse-accessible parameter/wet-dry editor.
+- [x] Add six editable per-track synth controls (ADSR, filter cutoff and resonance) to the AudioOut path and NXA v7.
+- [x] Add 20 factory synth presets and mouse/keyboard/DualShock preset navigation.
+- [x] Add parametric 3-band EQ and vocal-presence EQ DSP modules.
+- [x] Add 32 factory processing presets for vocal, dynamics, EQ, saturation, chorus, reverb and delay.
+- [~] Add two insert FX slot buttons, 52-effect picker and mouse-accessible parameter/wet-dry editor.
 - [~] DualShock 4 button navigation (initial mapping; physical verification pending).
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
