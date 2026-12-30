@@ -53,7 +53,7 @@ public:
                         y>=e.bounds.y+e.bounds.height-kResizeGrip;
         if(grip) gesture_=Gesture::resize;
         else if(y<e.bounds.y+kTitleHeight) gesture_=Gesture::move;
-        else { active_=Window::playlist; gesture_=Gesture::none; return false; }
+        else { gesture_=Gesture::none; return false; }
         return true;
     }
 
