@@ -18,7 +18,7 @@ The voice engine has 64 fixed voices, per-track instrument assignment, note-on/o
 
 ## Fifty built-in effects
 
-Each of the six playable Playlist tracks has two insert slots. In Mixer → INSERTS, choose **FX 1** or **FX 2** to open the 50-module picker. Select a module to open its parameter editor. Four module parameters and a separate wet/dry control can be adjusted with the minus/plus controls. Bypass disables the selected slot.
+Each of the six playable Playlist tracks has two insert slots. In Mixer → INSERTS, choose **FX 1** or **FX 2** to open the 50-module picker. Select a module to open its parameter editor. Four module parameters and a separate wet/dry control can be adjusted by dragging their sliders or using the minus/plus controls. Bypass disables the selected slot.
 
 ### Utility and dynamics
 
