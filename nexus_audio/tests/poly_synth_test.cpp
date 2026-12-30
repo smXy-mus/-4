@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 using Event = nexus::PatternScheduler::Event;
 using EventType = nexus::PatternScheduler::EventType;
@@ -127,6 +128,9 @@ int main() {
     assert(wideOsc.set_parameters(0,bounded));
     const auto clamped=wideOsc.parameters(0);
     assert(clamped.osc_a==4.0f&&clamped.detune==0.0f&&clamped.noise==0.5f);
+    auto invalidOsc=wide;
+    invalidOsc.fm_index=std::numeric_limits<float>::quiet_NaN();
+    assert(!wideOsc.set_parameters(0,invalidOsc));
 
     assert(!synth.set_instrument(nexus::PolySynth::kMaxTracks,
                                  nexus::PolySynth::Instrument::chip));
