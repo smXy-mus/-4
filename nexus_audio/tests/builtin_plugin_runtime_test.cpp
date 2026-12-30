@@ -47,7 +47,7 @@ int main() {
     assert(crush.process(left.data(),right.data(),left.size()));
     assert(std::isfinite(left[0])&&std::isfinite(right[3]));
 
-    assert(nexus::kPluginPresets.size()==32);
+    assert(nexus::kPluginPresets.size()==44);
     for(const auto& preset:nexus::kPluginPresets){
         const auto* descriptor=nexus::find_builtin_plugin(preset.id);
         assert(descriptor);
