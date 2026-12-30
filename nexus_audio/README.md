@@ -32,7 +32,7 @@ This is the first functional browser/import/audition stage. It does **not** yet 
 
 ## Audio path
 
-F10 opens/closes the native PS4 AudioOut worker. When the transport is running, the worker renders scheduled Playlist pattern notes through PatternScheduler, the fixed 64-voice test synth and the typed mixer graph, then submits 256-frame stereo blocks at 48 kHz. Browser WAV preview temporarily takes priority and returns to the pattern stream when finished.
+F10 opens/closes the native PS4 AudioOut worker. When the transport is running, the worker renders scheduled Playlist pattern notes through PatternScheduler, the fixed 64-voice five-engine synth, two selectable built-in insert slots per playable track and the typed mixer graph, then submits 256-frame stereo blocks at 48 kHz. Browser WAV preview temporarily takes priority and returns to the pattern stream when finished.
 
  CI cross-build success proves packaging and executable generation only; audible output and stability still need physical PS4 testing.
 
