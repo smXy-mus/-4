@@ -1,6 +1,6 @@
 # NEXUS AUDIO
 
-Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and SDL2. The interface uses an original pattern-based workflow inspired by desktop DAWs; it does not bundle FL Studio branding or proprietary assets.
+Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and SDL2. The interface is being restyled toward a classic FL-style desktop workstation: warm charcoal surfaces, orange selection accents, a large Playlist, compact Channel Rack, Piano Roll and vertical Mixer. It does not bundle FL Studio branding or proprietary assets.
 
 ## Current native application
 
