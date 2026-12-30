@@ -92,7 +92,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 ## Stage 7 — NXA plugin system
 - [x] Define stable built-in effect IDs, descriptors, parameter ranges and a bounded real-time instance interface.
 - [x] Add 52 selectable built-in effect modules and two mixer insert slots per playable track.
-- [x] Persist effect IDs, enable state, parameters and wet/dry mix in NXA v8 with v5 migration.
+- [x] Persist effect IDs, enable state, parameters and wet/dry mix in NXA v6; NXA v8 adds sample clip trim offsets and preserves v1-v7 migration.
 - [~] Add mixer picker and parameter editor for built-in effects; several advanced modules still share prototype DSP implementations.
 - [ ] Freeze a separate third-party plugin ABI, lifecycle and state contract.
 - [ ] Build a native example third-party plugin and test host.
@@ -104,7 +104,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Initial Playlist, Channel Rack and Piano Roll panels.
 - [~] Keyboard/mouse editing gestures and shortcuts (partial)
 - [x] Add per-track selectors for five built-in synth engines and publish selections to the AudioOut worker.
-- [x] Add six editable per-track synth controls (ADSR, filter cutoff and resonance) to the AudioOut path and NXA v7.
+- [x] Add six editable per-track synth controls (ADSR, filter cutoff and resonance) to the AudioOut path and NXA v7; retained in NXA v8.
 - [x] Add 20 factory synth presets and mouse/keyboard/DualShock preset navigation.
 - [x] Add parametric 3-band EQ and vocal-presence EQ DSP modules.
 - [x] Add 32 factory processing presets for vocal, dynamics, EQ, saturation, chorus, reverb and delay.
