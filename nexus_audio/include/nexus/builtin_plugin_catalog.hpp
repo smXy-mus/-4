@@ -48,8 +48,7 @@ struct BuiltinPluginDescriptor {
 };
 
 #define NEXUS_PARAM(n,lo,hi,d) PluginParameter{n,lo,hi,d}
-#define NEXUS_PARAMS(a,b,c,d) std::array<PluginParameter,4>{{a,b,c,d}}
-#define NEXUS_PLUGIN(id,n,cat,alg,p1,p2,p3,p4,desc) BuiltinPluginDescriptor{BuiltinPluginId::id,n,PluginCategory::cat,PluginAlgorithm::alg,NEXUS_PARAMS(p1,p2,p3,p4),desc}
+#define NEXUS_PLUGIN(id,n,cat,alg,p1,p2,p3,p4,desc) BuiltinPluginDescriptor{BuiltinPluginId::id,n,PluginCategory::cat,PluginAlgorithm::alg,std::array<PluginParameter,4>{{p1,p2,p3,p4}},desc}
 
 inline constexpr std::array<BuiltinPluginDescriptor,50> kBuiltinPlugins{{
     NEXUS_PLUGIN(gain,"Utility Gain",utility,gain,NEXUS_PARAM("Gain",0,2,1),NEXUS_PARAM("Trim",-24,24,0),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Bypass",0,1,0),"Clean level control."),
@@ -105,7 +104,6 @@ inline constexpr std::array<BuiltinPluginDescriptor,50> kBuiltinPlugins{{
 }};
 
 #undef NEXUS_PLUGIN
-#undef NEXUS_PARAMS
 #undef NEXUS_PARAM
 
 constexpr const BuiltinPluginDescriptor* find_builtin_plugin(BuiltinPluginId id) noexcept {
