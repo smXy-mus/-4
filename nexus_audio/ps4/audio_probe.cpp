@@ -472,6 +472,10 @@ void tabs(){const char*n[]={"PLAYLIST","CHANNEL RACK","PIANO ROLL","MIXER","BROW
 const char* synthLabel(SynthInstrument instrument){switch(instrument){case SynthInstrument::analog_subtractive:return "ANALOG";case SynthInstrument::fm_bell:return "FM BELL";case SynthInstrument::wavetable:return "WAVETABLE";case SynthInstrument::pluck:return "PLUCK";case SynthInstrument::chip:return "CHIP";}return "ANALOG";}
 void cycleTrackSynth(int track,int direction){if(track<0||track>=6)return;int value=static_cast<int>(s.trackInstruments[static_cast<std::size_t>(track)]);value=(value+direction+5)%5;s.trackInstruments[static_cast<std::size_t>(track)]=static_cast<SynthInstrument>(value);s.focus=track;commitHistory();statusMessage="TRACK SYNTH CHANGED";}
 const char* pluginShortName(const PluginSlot& slot){const auto* descriptor=nexus::find_builtin_plugin(slot.id);return slot.enabled&&descriptor?descriptor->name:"EMPTY";}
+int presetIndexForPlugin(nexus::BuiltinPluginId id){
+    for(std::size_t i=0;i<nexus::kPluginPresets.size();++i)if(nexus::kPluginPresets[i].id==id)return static_cast<int>(i);
+    return 0;
+}
 void selectBuiltinPlugin(std::size_t index){
     if(index>=nexus::kBuiltinPlugins.size())return;
     const auto& descriptor=nexus::kBuiltinPlugins[index];
@@ -479,7 +483,7 @@ void selectBuiltinPlugin(std::size_t index){
     slot.enabled=true;slot.id=descriptor.id;slot.mix=1.0f;
     for(std::size_t parameter=0;parameter<slot.parameters.size();++parameter)
         slot.parameters[parameter]=descriptor.parameters[parameter].default_value;
-    s.pluginPickerSelection=static_cast<int>(index);
+    s.pluginPickerSelection=static_cast<int>(index);s.pluginPresetSelection=presetIndexForPlugin(slot.id);
     s.pluginPickerOpen=false;s.pluginEditorOpen=true;commitHistory();statusMessage="BUILT IN EFFECT LOADED";
 }
 int synthParameterValue(int index,const SynthParameters& p){switch(index){case 0:return static_cast<int>(p.attack*1000);case 1:return static_cast<int>(p.decay*1000);case 2:return static_cast<int>(p.sustain*100);case 3:return static_cast<int>(p.release*1000);case 4:return static_cast<int>(p.cutoff*100);default:return static_cast<int>(p.resonance*100);}}
@@ -524,7 +528,7 @@ void drawPluginPicker(){
     for(std::size_t i=0;i<nexus::kBuiltinPlugins.size();++i){
         const int x=200+static_cast<int>(i%11)*140;
         const int y=310+static_cast<int>(i/11)*100;
-        char label[16];std::snprintf(label,sizeof(label),"%02d %.7s",static_cast<int>(i+1),nexus::kBuiltinPlugins[i].name);
+        char label[24];std::snprintf(label,sizeof(label),"%02d %.12s",static_cast<int>(i+1),nexus::kBuiltinPlugins[i].name);
         button(x,y,134,78,label,static_cast<int>(i)==s.pluginPickerSelection);
     }
 }
@@ -1052,7 +1056,7 @@ if(s.page==MIXER&&y>=215&&y<945&&x>=42&&x<42+12*151){
     s.focus=index;s.mixerDragStrip=strip;
     const int sx=42+strip*151;
     if(s.mixerBank==0&&strip<6&&y>=842&&y<872){
-        s.pluginPickerTrack=index;s.pluginPickerSlot=x<sx+64?0:1;s.pluginPickerSelection=0;s.pluginPresetSelection=0;if(s.trackPlugins[static_cast<std::size_t>(index)][static_cast<std::size_t>(s.pluginPickerSlot)].enabled)s.pluginEditorOpen=true;else s.pluginPickerOpen=true;return;
+        s.pluginPickerTrack=index;s.pluginPickerSlot=x<sx+64?0:1;s.pluginPickerSelection=0;s.pluginPresetSelection=presetIndexForPlugin(s.trackPlugins[static_cast<std::size_t>(index)][static_cast<std::size_t>(s.pluginPickerSlot)].id);if(s.trackPlugins[static_cast<std::size_t>(index)][static_cast<std::size_t>(s.pluginPickerSlot)].enabled)s.pluginEditorOpen=true;else s.pluginPickerOpen=true;return;
     }
     if(s.mixerBank>0&&strip<11){
         if(y>=642&&y<672){cycleGraphOutput(1);return;}
