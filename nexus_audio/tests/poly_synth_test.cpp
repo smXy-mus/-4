@@ -1,4 +1,5 @@
 #include "nexus/poly_synth.hpp"
+#include "nexus/builtin_synth_presets.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -97,6 +98,22 @@ int main() {
         }
         if(a+1<renders.size())assert(differs);
     }
+    assert(nexus::kSynthPresets.size()==20);
+    for(const auto& preset:nexus::kSynthPresets){
+        nexus::PolySynth validation;
+        assert(validation.set_instrument(0,preset.instrument));
+        assert(validation.set_parameters(0,preset.parameters));
+        assert(validation.parameters(0).attack==preset.parameters.attack);
+    }
+    // Longer attack produces a quieter onset than a short attack.
+    nexus::PolySynth fast(48000),slow(48000);
+    auto fastParams=nexus::PolySynth::Parameters{};fastParams.attack=0.001f;
+    auto slowParams=nexus::PolySynth::Parameters{};slowParams.attack=0.5f;
+    assert(fast.set_parameters(0,fastParams)&&slow.set_parameters(0,slowParams));
+    events.count=1;events.events[0]=Event{0,EventType::note_on,0,60,127,1,1};
+    assert(fast.render(events,64)&&slow.render(events,64));
+    assert(std::fabs(fast.track_buffer(0)[63])>std::fabs(slow.track_buffer(0)[63]));
+
     assert(!synth.set_instrument(nexus::PolySynth::kMaxTracks,
                                  nexus::PolySynth::Instrument::chip));
     return 0;
