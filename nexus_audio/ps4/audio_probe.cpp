@@ -456,7 +456,7 @@ if(c>='A'&&c<='Z')return f[c-'A'];if(c>='0'&&c<='9')return f[26+c-'0'];return "0
 void text(int x,int y,const char* str,Color c,int z=2){for(;*str;++str,x+=6*z){const char*p=bits(*str);for(int r=0;r<7;++r)for(int k=0;k<5;++k)if(p[r*6+k]=='1')fill(x+k*z,y+r*z,z,z,c);}}
 void button(int x,int y,int w,int h,const char* name,bool active=false){const int hx=virtualMouseX(),hy=virtualMouseY();const bool hovered=mousePositionKnown&&hx>=x&&hx<x+w&&hy>=y&&hy<y+h;const Color face=active?Color{43,76,108,255}:(hovered?Color{55,65,79,255}:CELL);const Color edge=hovered?Color{115,170,220,255}:(active?BLUE:GRID);fill(x,y,w,h,face);border(x,y,w,h,edge);if(hovered){line(x+3,y+2,x+w-4,y+2,Color{120,175,225,255});}text(x+10,y+(h-14)/2,name,(active||hovered)?FG:DIM);}
 void panel(int x,int y,int w,int h,const char* name){fill(x,y,w,h,PANEL);border(x,y,w,h,GRID);fill(x,y,w,38,CELL);text(x+14,y+11,name,FG);}
-void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));for(int i=0;i<5;++i)uiWindows.setVisible(static_cast<nexus::UiWindowLayout::Window>(i),i==static_cast<int>(s.page));}
+void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));s.pluginPickerOpen=false;for(int i=0;i<5;++i)uiWindows.setVisible(static_cast<nexus::UiWindowLayout::Window>(i),i==static_cast<int>(s.page));}
 void transport(){fill(0,0,W,74,Color{23,26,32,255});text(24,18,"NEXUS AUDIO",BLUE,3);button(285,12,70,48,"SAVE");button(363,12,70,48,"UNDO");button(441,12,70,48,"REDO");button(519,12,96,48,"BROWSER",s.page==BROWSER);button(650,12,74,48,"PLAY",s.playing);button(732,12,74,48,"STOP");fill(814,12,74,48,Color{25,28,34,255});border(814,12,74,48,GRID);text(826,29,"REC N/A",DIM,1);button(920,12,94,48,"- BPM");fill(1020,12,100,48,CELL);border(1020,12,100,48,GRID);char b[12];std::snprintf(b,sizeof(b),"%d",s.bpm);text(1048,28,b,FG,3);button(1126,12,82,48,"+ BPM");button(1222,12,90,48,"4 4");button(1322,12,110,48,"PATTERN 1",true);button(1442,12,92,48,"SNAP 1 4");button(1544,12,96,48,"METRO",s.metro);text(1680,25,audioOutProbe.thread?"AUDIO ONLINE":"AUDIO OFFLINE",audioOutProbe.thread?GREEN:Color{220,160,78,255});}
 void tabs(){const char*n[]={"PLAYLIST","CHANNEL RACK","PIANO ROLL","MIXER","BROWSER"};int x=20,w[]={150,190,170,110,130};for(int i=0;i<5;++i){button(x,88,w[i],42,n[i],s.page==i);x+=w[i]+8;}}
 const char* synthLabel(SynthInstrument instrument){switch(instrument){case SynthInstrument::analog_subtractive:return "ANALOG";case SynthInstrument::fm_bell:return "FM BELL";case SynthInstrument::wavetable:return "WAVETABLE";case SynthInstrument::pluck:return "PLUCK";case SynthInstrument::chip:return "CHIP";}return "ANALOG";}
@@ -470,7 +470,7 @@ void drawPluginPicker(){
     for(std::size_t i=0;i<nexus::kBuiltinPlugins.size();++i){
         const int x=200+static_cast<int>(i%10)*155;
         const int y=310+static_cast<int>(i/10)*100;
-        char label[24];std::snprintf(label,sizeof(label),"%02d  %.15s",static_cast<int>(i+1),nexus::kBuiltinPlugins[i].name);
+        char label[16];std::snprintf(label,sizeof(label),"%02d %.7s",static_cast<int>(i+1),nexus::kBuiltinPlugins[i].name);
         button(x,y,148,78,label,false);
     }
 }
@@ -668,11 +668,12 @@ void mixer(){
                 char sendLabel[24];if(route.sends[0].active)std::snprintf(sendLabel,sizeof(sendLabel),"SEND: %03d",route.sends[0].destination+1);else std::snprintf(sendLabel,sizeof(sendLabel),"ADD SEND");
                 button(x+8,642,116,28,outputLabel,false);button(x+8,676,116,28,sendLabel,route.sends[0].active);
                 button(x+20,790,42,38,"M",c.muted);button(x+68,790,42,38,"S",c.solo);
-                char fx1[8],fx2[8];std::snprintf(fx1,sizeof(fx1),"FX 1");std::snprintf(fx2,sizeof(fx2),"FX 2");
-                button(x+8,842,54,28,fx1,s.trackPlugins[static_cast<std::size_t>(i)][0].enabled);
-                button(x+68,842,54,28,fx2,s.trackPlugins[static_cast<std::size_t>(i)][1].enabled);
-                text(x+8,880,pluginShortName(s.trackPlugins[static_cast<std::size_t>(i)][0]),DIM,1);
-                text(x+8,895,pluginShortName(s.trackPlugins[static_cast<std::size_t>(i)][1]),DIM,1);
+                if(i<6){
+                    button(x+8,842,54,28,"FX 1",s.trackPlugins[static_cast<std::size_t>(i)][0].enabled);
+                    button(x+68,842,54,28,"FX 2",s.trackPlugins[static_cast<std::size_t>(i)][1].enabled);
+                    text(x+8,880,pluginShortName(s.trackPlugins[static_cast<std::size_t>(i)][0]),DIM,1);
+                    text(x+8,895,pluginShortName(s.trackPlugins[static_cast<std::size_t>(i)][1]),DIM,1);
+                }
             }else{text(x+25,610,"MASTER OUT",DIM,1);button(x+20,790,90,38,"MASTER",true);}
         }
     }else{
@@ -933,7 +934,7 @@ if(s.page==MIXER&&y>=215&&y<945&&x>=42&&x<42+12*151){
     if((s.mixerBank==1&&strip<11&&index>=32)||(s.mixerBank==2&&strip<11&&index>=16))return;
     s.focus=index;s.mixerDragStrip=strip;
     const int sx=42+strip*151;
-    if(s.mixerBank==0&&strip<11&&y>=842&&y<872){
+    if(s.mixerBank==0&&strip<6&&y>=842&&y<872){
         s.pluginPickerTrack=index;s.pluginPickerSlot=x<sx+64?0:1;s.pluginPickerOpen=true;return;
     }
     if(s.mixerBank>0&&strip<11){
