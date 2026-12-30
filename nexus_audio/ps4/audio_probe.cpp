@@ -628,6 +628,16 @@ float* synthParameterPointer(SynthParameters& p,int index){
 const float kSynthMinimum[18]={0.001f,0.001f,0.0f,0.001f,0.01f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.05f,0.0f,0.0f,0.0f,0.05f,0.0f,-1.0f};
 const float kSynthMaximum[18]={5.0f,5.0f,1.0f,8.0f,1.0f,0.95f,4.0f,4.0f,1.0f,1.0f,1.0f,0.95f,1.0f,1.0f,0.5f,20.0f,1.0f,1.0f};
 int synthParameterValue(int index,const SynthParameters& p){float* value=synthParameterPointer(const_cast<SynthParameters&>(p),index);return value?static_cast<int>(std::lround(*value*100.0f)):0;}
+void formatSynthParameter(int index,const SynthParameters& p,char* output,std::size_t capacity){
+    float* value=synthParameterPointer(const_cast<SynthParameters&>(p),index);
+    if(!value){std::snprintf(output,capacity,"-");return;}
+    if(index==6||index==7){const char* shapes[]={"SINE","SAW","PULSE","TRI","TABLE"};std::snprintf(output,capacity,"%s",shapes[std::clamp(static_cast<int>(std::lround(*value)),0,4)]);return;}
+    if(index==0||index==1||index==3)std::snprintf(output,capacity,"%.0f ms",*value*1000.0f);
+    else if(index==9)std::snprintf(output,capacity,"%.1f ct",*value*50.0f);
+    else if(index==15)std::snprintf(output,capacity,"%.2f Hz",*value);
+    else if(index==17)std::snprintf(output,capacity,"%+.0f%%",*value*100.0f);
+    else std::snprintf(output,capacity,"%.0f%%",*value*100.0f);
+}
 void adjustSynthParameter(int index,float direction){
     auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
     float* value=synthParameterPointer(p,index);if(!value)return;
@@ -672,7 +682,7 @@ void drawSynthEditor(){
         fill(650,y+2,520,12,Color{27,31,38,255});
         fill(650,y+2,static_cast<int>(520*std::clamp(normalized,0.0f,1.0f)),12,BLUE);
         border(650,y+2,520,12,GRID);
-        char display[24];std::snprintf(display,sizeof(display),"%d",synthParameterValue(i,p));text(1190,y,display,DIM,1);
+        char display[32];formatSynthParameter(i,p,display,sizeof(display));text(1190,y,display,DIM,1);
         button(1370,y-5,52,28,"-",false);button(1430,y-5,52,28,"+",false);
     }
     text(250,965,"OSC SHAPES: 0 SINE  1 SAW  2 PULSE  3 TRIANGLE  4 WAVETABLE  |  DRAG ANY SLIDER",DIM,1);
