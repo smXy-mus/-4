@@ -113,6 +113,20 @@ int main() {
     events.count=1;events.events[0]=Event{0,EventType::note_on,0,60,127,1,1};
     assert(fast.render(events,64)&&slow.render(events,64));
     assert(std::fabs(fast.track_buffer(0)[63])>std::fabs(slow.track_buffer(0)[63]));
+    // Oscillator controls alter the generated signal and remain bounded.
+    nexus::PolySynth basicOsc(48000),wideOsc(48000);
+    auto basic=nexus::PolySynth::Parameters{};basic.cutoff=1.0f;basic.osc_a=0.0f;basic.osc_b=0.0f;basic.osc_mix=0.0f;
+    auto wide=basic;wide.osc_a=1.0f;wide.osc_b=2.0f;wide.osc_mix=0.75f;wide.detune=0.8f;wide.unison=0.9f;wide.pulse_width=0.25f;wide.sub_level=0.35f;wide.noise=0.05f;wide.fm_index=0.4f;wide.lfo_rate=5.0f;wide.lfo_depth=0.3f;wide.filter_env=0.5f;
+    assert(basicOsc.set_parameters(0,basic)&&wideOsc.set_parameters(0,wide));
+    events.count=1;events.events[0]=Event{0,EventType::note_on,0,60,127,1,99};
+    assert(basicOsc.render(events,128)&&wideOsc.render(events,128));
+    double oscillatorDifference=0.0;
+    for(std::size_t frame=0;frame<128;++frame)oscillatorDifference+=std::fabs(basicOsc.track_buffer(0)[frame]-wideOsc.track_buffer(0)[frame]);
+    assert(oscillatorDifference>0.01);
+    auto bounded=wide;bounded.osc_a=9.0f;bounded.detune=-1.0f;bounded.noise=9.0f;
+    assert(wideOsc.set_parameters(0,bounded));
+    const auto clamped=wideOsc.parameters(0);
+    assert(clamped.osc_a==4.0f&&clamped.detune==0.0f&&clamped.noise==0.5f);
 
     assert(!synth.set_instrument(nexus::PolySynth::kMaxTracks,
                                  nexus::PolySynth::Instrument::chip));
