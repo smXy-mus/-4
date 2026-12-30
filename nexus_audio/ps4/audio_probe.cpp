@@ -650,6 +650,11 @@ void mixer(){
                 char sendLabel[24];if(route.sends[0].active)std::snprintf(sendLabel,sizeof(sendLabel),"SEND: %03d",route.sends[0].destination+1);else std::snprintf(sendLabel,sizeof(sendLabel),"ADD SEND");
                 button(x+8,642,116,28,outputLabel,false);button(x+8,676,116,28,sendLabel,route.sends[0].active);
                 button(x+20,790,42,38,"M",c.muted);button(x+68,790,42,38,"S",c.solo);
+                char fx1[8],fx2[8];std::snprintf(fx1,sizeof(fx1),"FX 1");std::snprintf(fx2,sizeof(fx2),"FX 2");
+                button(x+8,842,54,28,fx1,s.trackPlugins[static_cast<std::size_t>(i)][0].enabled);
+                button(x+68,842,54,28,fx2,s.trackPlugins[static_cast<std::size_t>(i)][1].enabled);
+                text(x+8,880,pluginShortName(s.trackPlugins[static_cast<std::size_t>(i)][0]),DIM,1);
+                text(x+8,895,pluginShortName(s.trackPlugins[static_cast<std::size_t>(i)][1]),DIM,1);
             }else{text(x+25,610,"MASTER OUT",DIM,1);button(x+20,790,90,38,"MASTER",true);}
         }
     }else{
@@ -691,6 +696,7 @@ void mixer(){
         text(45,886,pageLabel,DIM,1);
     }
     text(45,910,"DRAG GAIN / PAN / SEND LEVEL  |  SELECT S1-S4  |  G TOGGLE SEND  |  H CYCLE SEND DESTINATION",DIM,1);
+    drawPluginPicker();
 }
 
 struct BrowserEntry { char name[256]{}; bool directory=false; std::uint64_t size=0; };
