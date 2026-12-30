@@ -144,8 +144,11 @@ bool enqueueSampleClip(std::uint32_t clipId,const char* path){
     return true;
 }
 void enqueueAllPlaylistSamples(){
+    std::array<std::uint32_t,nexus::PlaylistModel::kCapacity> queued{};std::size_t count=0;
     for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){
         const auto* clip=s.playlist.at(i);if(!clip||clip->kind!=0)continue;
+        bool seen=false;for(std::size_t n=0;n<count;++n)if(queued[n]==clip->id){seen=true;break;}
+        if(seen)continue;queued[count++]=clip->id;
         char path[512];std::snprintf(path,sizeof(path),"/data/nexus_audio/clips/%u.wav",clip->id);
         enqueueSampleClip(clip->id,path);
     }
@@ -346,6 +349,8 @@ void stopAudioOutProbe() {
     SDL_AtomicSet(&audioOutProbe.stop, 1);
     SDL_WaitThread(audioOutProbe.thread, nullptr);
     audioOutProbe.thread = nullptr;
+    SampleClipCommand abandonedSample{};
+    while(audioOutProbe.sampleCommands.try_pop(abandonedSample))if(abandonedSample.bytes){if(abandonedSample.sdlOwned)SDL_FreeWAV(abandonedSample.bytes);else SDL_free(abandonedSample.bytes);}
     AudioFileCommand abandoned{};
     while(audioOutProbe.previewCommands.try_pop(abandoned)) {
         if(abandoned.bytes){if(abandoned.sdlOwned)SDL_FreeWAV(abandoned.bytes);else SDL_free(abandoned.bytes);}
