@@ -665,12 +665,41 @@ void applySynthPreset(std::size_t index){
     s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)]=preset.parameters;
     s.synthPresetSelection=static_cast<int>(index);commitHistory();statusMessage="SYNTH PRESET LOADED";
 }
+struct UserSynthPresetFile {
+    char magic[8];
+    std::uint32_t version;
+    std::uint32_t instrument;
+    SynthParameters parameters;
+};
+bool saveUserSynthPreset(){
+    ::mkdir("/data/nexus_audio",0777);
+    ::mkdir("/data/nexus_audio/presets",0777);
+    char path[160];std::snprintf(path,sizeof(path),"/data/nexus_audio/presets/track_%02d.nxp",s.synthEditorTrack+1);
+    UserSynthPresetFile file{{'N','X','S','Y','N','T','H','1'},1u,static_cast<std::uint32_t>(s.trackInstruments[static_cast<std::size_t>(s.synthEditorTrack)]),s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)]};
+    FILE* out=std::fopen(path,"wb");if(!out){statusMessage="USER PRESET SAVE FAILED";return false;}
+    const bool ok=std::fwrite(&file,sizeof(file),1,out)==1&&std::fclose(out)==0;
+    statusMessage=ok?"USER PRESET SAVED":"USER PRESET SAVE FAILED";return ok;
+}
+bool loadUserSynthPreset(){
+    char path[160];std::snprintf(path,sizeof(path),"/data/nexus_audio/presets/track_%02d.nxp",s.synthEditorTrack+1);
+    FILE* in=std::fopen(path,"rb");if(!in){statusMessage="NO USER PRESET FOR THIS TRACK";return false;}
+    UserSynthPresetFile file{};const bool read=std::fread(&file,sizeof(file),1,in)==1;const int extra=std::fgetc(in);std::fclose(in);
+    if(!read||extra!=EOF||std::memcmp(file.magic,"NXSYNTH1",8)!=0||file.version!=1u||file.instrument>static_cast<std::uint32_t>(SynthInstrument::chip)){
+        statusMessage="USER PRESET FILE INVALID";return false;
+    }
+    const auto& p=file.parameters;
+    const float values[]={p.attack,p.decay,p.sustain,p.release,p.cutoff,p.resonance,p.osc_a,p.osc_b,p.osc_mix,p.detune,p.unison,p.pulse_width,p.sub_level,p.fm_index,p.noise,p.lfo_rate,p.lfo_depth,p.filter_env};
+    for(float v:values)if(!std::isfinite(v)){statusMessage="USER PRESET DATA INVALID";return false;}
+    s.trackInstruments[static_cast<std::size_t>(s.synthEditorTrack)]=static_cast<SynthInstrument>(file.instrument);
+    s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)]=p;
+    commitHistory();statusMessage="USER PRESET LOADED";return true;
+}
 void drawSynthEditor(){
     if(!s.synthEditorOpen)return;
     const auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
     fill(220,155,1480,850,Color{17,20,26,250});border(220,155,1480,850,BLUE);
     char title[96];std::snprintf(title,sizeof(title),"SYNTH / OSCILLATOR LAB  -  TRACK %02d  /  %s",s.synthEditorTrack+1,synthLabel(s.trackInstruments[static_cast<std::size_t>(s.synthEditorTrack)]));text(250,174,title,FG,2);
-    button(1050,165,90,34,"PREV",false);button(1150,165,90,34,"NEXT",false);button(1490,165,160,34,"CLOSE",false);
+    button(1050,165,90,34,"PREV",false);button(1150,165,90,34,"NEXT",false);button(1260,165,90,34,"SAVE",false);button(1360,165,90,34,"LOAD",false);button(1490,165,160,34,"CLOSE",false);
     const auto& preset=nexus::kSynthPresets[static_cast<std::size_t>(std::clamp(s.synthPresetSelection,0,static_cast<int>(nexus::kSynthPresets.size()-1)))];
     text(250,222,preset.name,BLUE,2);text(250,260,"OSCILLATORS / MODULATION",FG,1);
     const char* names[]={"AMP ATTACK","AMP DECAY","AMP SUSTAIN","AMP RELEASE","FILTER CUTOFF","FILTER RESONANCE","OSC A SHAPE","OSC B SHAPE","OSC B MIX","DETUNE (CENTS)","UNISON WIDTH","PULSE WIDTH","SUB OSC LEVEL","FM MOD INDEX","NOISE LEVEL","LFO RATE","LFO DEPTH","FILTER ENV AMOUNT"};
@@ -1224,7 +1253,7 @@ void render(){
 }
 void activate(){if(s.page==RACK)s.channelSteps[std::clamp(s.focus,0,7)][s.step%16]=!s.channelSteps[std::clamp(s.focus,0,7)][s.step%16];else if(s.page==PIANO){const auto pitch=static_cast<std::uint8_t>(s.pianoTopPitch-std::clamp(s.focus,0,11));if(s.piano.select_at(static_cast<std::uint16_t>(s.step),pitch))s.piano.erase_selected();else s.piano.create(static_cast<std::uint16_t>(s.step),pitch,2,100);}else if(s.page==PLAYLIST){if(!s.playlist.selected())s.playlist.create(0,static_cast<std::uint8_t>(std::clamp(s.focus,0,5)),2,0);else s.playlist.duplicate_selected();}else if(s.page==MIXER){if(s.mixerBank==0)s.focus=(s.focus+1)%12;else{s.focus=(s.focus+1)%(s.mixerBank==1?32:16);s.mixerBankPage=s.focus/11;}}else if(s.page==BROWSER)browserActivate();}
 void click(int x,int y){if(s.synthEditorOpen){
-    if(x>=1490&&x<1650&&y>=165&&y<199){s.synthEditorOpen=false;return;}
+    if(x>=1490&&x<1650&&y>=165&&y<199){s.synthEditorOpen=false;return;}\n    if(x>=1260&&x<1350&&y>=165&&y<199){saveUserSynthPreset();return;}\n    if(x>=1360&&x<1450&&y>=165&&y<199){loadUserSynthPreset();return;}
     if(x>=1050&&x<1140&&y>=165&&y<199){s.synthPresetSelection=(s.synthPresetSelection+static_cast<int>(nexus::kSynthPresets.size())-1)%static_cast<int>(nexus::kSynthPresets.size());applySynthPreset(static_cast<std::size_t>(s.synthPresetSelection));return;}
     if(x>=1150&&x<1240&&y>=165&&y<199){s.synthPresetSelection=(s.synthPresetSelection+1)%static_cast<int>(nexus::kSynthPresets.size());applySynthPreset(static_cast<std::size_t>(s.synthPresetSelection));return;}
     for(int i=0;i<18;++i){const int rowY=292+i*37;
