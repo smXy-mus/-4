@@ -41,10 +41,12 @@ PlaylistTool playlistTool=TOOL_SELECT;
 using SynthInstrument=nexus::PolySynth::Instrument;
 using SynthParameters=nexus::PolySynth::Parameters;
 using PluginSlot=nexus::AudioEngine::TrackControls::PluginSlot;
+struct WaveformCache {std::uint32_t clipId=0;std::array<float,48> peaks{};bool valid=false;};
+
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,synthPresetSelection=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,pluginPresetSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};std::array<WaveformCache,32> waveforms{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,synthPresetSelection=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,pluginPresetSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -55,6 +57,43 @@ void fill(int x,int y,int w,int h,Color c);
 void border(int x,int y,int w,int h,Color c);
 void text(int x,int y,const char* str,Color c,int z);
 const char* statusMessage="READY";
+bool buildWaveformForClip(std::uint32_t clipId,const char* path){
+    if(!path||!clipId)return false;
+    SDL_AudioSpec sourceSpec{};Uint8* sourceBytes=nullptr;Uint32 sourceLength=0;
+    if(!SDL_LoadWAV(path,&sourceSpec,&sourceBytes,&sourceLength))return false;
+    if(!sourceBytes||sourceLength==0||sourceLength>64u*1024u*1024u){if(sourceBytes)SDL_FreeWAV(sourceBytes);return false;}
+    SDL_AudioCVT cvt{};const int conversion=SDL_BuildAudioCVT(&cvt,sourceSpec.format,sourceSpec.channels,sourceSpec.freq,AUDIO_F32SYS,2,48000);
+    if(conversion<0){SDL_FreeWAV(sourceBytes);return false;}
+    Uint8* converted=sourceBytes;Uint32 convertedLength=sourceLength;bool allocated=false;
+    if(cvt.needed){
+        const std::uint64_t capacity=static_cast<std::uint64_t>(sourceLength)*static_cast<std::uint64_t>(std::max(1,cvt.len_mult));
+        if(capacity==0||capacity>64u*1024u*1024u){SDL_FreeWAV(sourceBytes);return false;}
+        converted=static_cast<Uint8*>(SDL_malloc(static_cast<std::size_t>(capacity)));
+        if(!converted){SDL_FreeWAV(sourceBytes);return false;}
+        std::memcpy(converted,sourceBytes,sourceLength);cvt.buf=converted;cvt.len=static_cast<int>(sourceLength);
+        if(SDL_ConvertAudio(&cvt)!=0){SDL_free(converted);SDL_FreeWAV(sourceBytes);return false;}
+        convertedLength=static_cast<Uint32>(cvt.len_cvt);allocated=true;
+    }
+    WaveformCache cache{};cache.clipId=clipId;cache.valid=true;
+    const auto* samples=reinterpret_cast<const float*>(converted);
+    const std::size_t frames=convertedLength/(sizeof(float)*2u);
+    if(frames==0){if(allocated)SDL_free(converted);SDL_FreeWAV(sourceBytes);return false;}
+    for(std::size_t bucket=0;bucket<cache.peaks.size();++bucket){
+        const std::size_t begin=frames*bucket/cache.peaks.size(),end=std::max(begin+1,frames*(bucket+1)/cache.peaks.size());
+        float peak=0.0f;
+        for(std::size_t frame=begin;frame<std::min(end,frames);++frame){
+            const float l=std::isfinite(samples[frame*2])?samples[frame*2]:0.0f;
+            const float rr=std::isfinite(samples[frame*2+1])?samples[frame*2+1]:0.0f;
+            peak=std::max(peak,std::max(std::fabs(l),std::fabs(rr)));
+        }
+        cache.peaks[bucket]=std::clamp(peak,0.0f,1.0f);
+    }
+    if(allocated)SDL_free(converted);SDL_FreeWAV(sourceBytes);
+    for(auto& slot:s.waveforms)if(!slot.valid||slot.clipId==clipId){slot=cache;return true;}
+    s.waveforms[clipId%s.waveforms.size()]=cache;return true;
+}
+const WaveformCache* waveformForClip(std::uint32_t id){for(const auto& cache:s.waveforms)if(cache.valid&&cache.clipId==id)return &cache;return nullptr;}
+
 
 // F10 starts the native pattern-to-AudioOut path. UI state crosses to the
 // audio thread only through a bounded SPSC snapshot queue.
