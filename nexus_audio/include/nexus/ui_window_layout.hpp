@@ -35,9 +35,9 @@ public:
 
     UiWindowLayout() noexcept {
         entries_[0]={{20,145,1880,900},0,true};
-        entries_[1]={{80,170,1760,820},1,true};
-        entries_[2]={{120,150,1680,860},2,true};
-        entries_[3]={{42,180,1810,760},3,true};
+        entries_[1]={{20,145,1880,900},1,true};
+        entries_[2]={{20,145,1880,900},2,true};
+        entries_[3]={{20,145,1880,900},3,true};
         entries_[4]={{20,145,1880,900},4,true};
         normalizeZ();
     }
