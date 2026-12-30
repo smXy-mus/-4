@@ -18,14 +18,21 @@ This file tracks external sound libraries selected for the NEXUS AUDIO factory-c
 | [Lo-fi Drum Hits — sample.cloud](https://sample.cloud/packs/lo-fi-drum-hits) | 24 dusty one-shots: kicks, snares, hats, claps, rimshots, shakers and rides | WAV; 6.7 MB | CC0 1.0 | **Priority A** — lo-fi / boom-bap colour |
 | [Audio Tools Sample Pack](https://audiotools.com.ar/samplepack/) | 522 samples, 75 tempo/key-labelled loops, 102 effected versions, 53 MIDI files | WAV 24-bit / 44.1 kHz; 643 MB full pack | CC0 | **Priority B** — excellent broad synth/EDM source; import selected per-instrument packs first |
 | [Smashed Glass One-Shots — Signature Sounds](https://signaturesounds.squarespace.com/store/p/smashed-glass-one-shots-free-download-cc0-wav-sample-pack-) | 14 experimental impact/percussion one-shots | WAV 44.1 kHz / 16-bit; about 3 MB | CC0 | **Priority B** — industrial / glitch FX |
+| [Jungle Drum Hits — sample.cloud](https://sample.cloud/packs/jungle-drum-hits) | 40 jungle/DnB kicks, snares, ghost snares, hats, cymbals and rimshots | WAV; 13.6 MB | CC0 1.0 | **Priority A** — fast breakbeat percussion |
+| [Drum and Bass Full Loops — sample.cloud](https://sample.cloud/packs/drum-and-bass-full-loops) | 38 full arrangement loops with drums, bass, chords and melody | WAV; 106.1 MB | CC0 1.0 | **Priority B** — tempo-labelled reference loops |
+| [Hits, Fills and Stabs — sample.cloud](https://sample.cloud/packs/freesound-hits-fills-and-stabs) | 17 orchestral hits, fanfares, fills, scratches, synth stabs and sub drops | WAV; 7.3 MB | CC0 1.0 | **Priority B** — transitions and one-shot FX |
 | [Phazite Sounds](https://github.com/august-byrne/phazite-sounds) | 85 drums, 808s, loops, effects and foley | FLAC 44.1 kHz; about 9 MB | CC0 1.0 | **Hold** — convert only after verifying the console decoder/conversion workflow; not a direct WAV import candidate |
 
 ## Selection notes
 
-- The two sample.cloud packs are a compact, immediately useful first batch for beat-making and are explicitly marked CC0.
+- The Electronic Drum Hits, Lo-fi Drum Hits and Jungle Drum Hits packs are a compact, immediately useful first batch for beat-making and are explicitly marked CC0. The Hits, Fills and Stabs pack adds transitions and short FX.
 - Audio Tools is the strongest larger source for synth-oriented material: its pack page identifies the files as original sounds made with its own plugins and CC0. The full 643 MB archive is too large to blindly include; choose instrument subsets and keep the optional-library model.
 - Phazite Sounds is CC0, but its FLAC format does not match the current WAV-only browser/import path. Do not silently rename FLAC files as WAV.
 - CC0 sources are preferred. CC-BY may be accepted only when exact attribution is retained in the in-app credits and the source pack's redistribution terms permit the intended packaging. Exclude CC-BY-NC and unclear/no-redistribution packs.
+
+## Starter bundle proposal
+
+Keep the first embedded sound bank deliberately small (roughly 20–40 MB): electronic drum one-shots, lo-fi one-shots, a curated jungle/DnB subset, and selected transition FX. Treat full-song/full-arrangement loops as optional content so the installed application does not balloon. A later optional expansion can carry the larger 100+ MB loop collections.
 
 ## Required processing before inclusion
 
