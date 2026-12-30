@@ -23,7 +23,7 @@ Status labels: **not started**, **in progress**, **verified**. A task is verifie
 - [ ] Verify physical DualShock 4 mapping and keyboard/mouse input.
 - [ ] Verify project save/load and autosave recovery on the console filesystem.
 
-Current build evidence: PS4 UI build and PKG artifact [52724542174](https://github.com/smXy-mus/-4/actions/runs/52724542174), source commit `69fe53c3fcafe12d7531a55f43f8f5da31795b6c`; host tests [52724594643](https://github.com/smXy-mus/-4/actions/runs/52724594643) and Core/SDL [52724594648](https://github.com/smXy-mus/-4/actions/runs/52724594648) passed on documentation-only descendant commit `279426b0f0661f34e062f7e38ca02d4631b1c96b`. This proves cross-compilation, FSELF verification, packaging and host tests, not physical launch.
+Current build evidence: PS4 UI build and PKG artifact [52732475274](https://github.com/smXy-mus/-4/actions/runs/52732475274), source commit `1f2810df4375e1c2190ed47db529214a5a31caf2`; host tests [52732475331](https://github.com/smXy-mus/-4/actions/runs/52732475331) and Core/SDL [52732475375](https://github.com/smXy-mus/-4/actions/runs/52732475375) passed on code commit `1f2810d`. Later branch HEAD `3ea4f3dbe7552315d59ba36b11630aefcead3653` contains documentation-only changes. This proves cross-compilation, FSELF verification, packaging and host tests, not physical launch.
 
 ## Stage 2 — PS4 AudioOut proof
 - [x] Inspect AudioOut declarations and compile a minimal native probe against pinned OpenOrbis headers.
