@@ -57,6 +57,8 @@ public:
     PolySynth::Instrument instrument(std::size_t track) const noexcept {
         return synth_.instrument(track);
     }
+    bool set_synth_parameters(std::size_t track,PolySynth::Parameters parameters) noexcept {return synth_.set_parameters(track,parameters);}
+    PolySynth::Parameters synth_parameters(std::size_t track) const noexcept {return synth_.parameters(track);}
     void reset_instrument() noexcept { synth_.reset(); }
 
 private:
