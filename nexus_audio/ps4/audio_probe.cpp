@@ -481,7 +481,7 @@ void drawPluginEditor(){
     if(!slot.enabled||!descriptor){s.pluginEditorOpen=false;return;}
     fill(350,300,1220,500,Color{17,20,26,255});border(350,300,1220,500,BLUE);
     text(380,322,descriptor->name,FG,3);
-    button(1290,315,100,34,"BYPASS",false);button(1400,315,130,34,"CLOSE",false);
+    button(1160,315,120,34,"REPLACE",false);button(1290,315,100,34,"BYPASS",false);button(1400,315,130,34,"CLOSE",false);
     for(std::size_t i=0;i<4;++i){
         const int y=420+70*static_cast<int>(i);
         text(390,y,descriptor->parameters[i].name,FG,1);
@@ -931,6 +931,7 @@ void click(int x,int y){if(s.page==BROWSER&&y>=145){browserClick(x,y);return;}if
     auto& slot=s.trackPlugins[static_cast<std::size_t>(s.pluginPickerTrack)][static_cast<std::size_t>(s.pluginPickerSlot)];
     const auto* descriptor=nexus::find_builtin_plugin(slot.id);
     if(x>=1400&&x<1530&&y>=315&&y<349){s.pluginEditorOpen=false;return;}
+    if(x>=1160&&x<1280&&y>=315&&y<349){s.pluginEditorOpen=false;s.pluginPickerOpen=true;return;}
     if(x>=1290&&x<1390&&y>=315&&y<349){slot.enabled=false;s.pluginEditorOpen=false;commitHistory();statusMessage="INSERT BYPASSED";return;}
     if(descriptor){
         for(std::size_t parameter=0;parameter<4;++parameter){
