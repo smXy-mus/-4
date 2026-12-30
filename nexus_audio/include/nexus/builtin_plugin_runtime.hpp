@@ -38,6 +38,11 @@ public:
     float parameter(std::size_t index) const noexcept {
         return index<kParameterCount?parameters_[index]:0.0f;
     }
+    bool set_mix(float value) noexcept {
+        if(!std::isfinite(value))return false;
+        mix_=std::clamp(value,0.0f,1.0f);return true;
+    }
+    float mix() const noexcept { return mix_; }
     BuiltinPluginId id() const noexcept {
         return descriptor_?descriptor_->id:BuiltinPluginId::gain;
     }
@@ -52,7 +57,7 @@ public:
     bool process(float* left,float* right,std::size_t frames) noexcept {
         if(!descriptor_||!left||!right||frames==0)return false;
         const auto& p=parameters_;
-        const float mix=std::clamp(p[3],0.0f,1.0f);
+        const float mix=mix_;
         const double phase_step=6.2831853071795864769*
             std::max(0.01f,p[0])/static_cast<double>(sample_rate_);
         for(std::size_t i=0;i<frames;++i) {
@@ -199,6 +204,7 @@ private:
     const BuiltinPluginDescriptor* descriptor_=nullptr;
     std::uint32_t sample_rate_=48000;
     std::array<float,kParameterCount> parameters_{};
+    float mix_=1.0f;
     std::array<float,kDelaySamples> delay_left_{},delay_right_{};
     float low_left_=0,low_right_=0,band_left_=0,band_right_=0;
     float envelope_left_=0,envelope_right_=0,held_left_=0,held_right_=0;
