@@ -38,7 +38,7 @@ inline constexpr std::array<PluginPreset,44> kPluginPresets{{
  {"Tight Gate",BuiltinPluginId::gate,{{-48.0f,2.0f,110.0f,-65.0f}},1.0f},
  {"Wide Synth Bus",BuiltinPluginId::stereo_width,{{1.35f,1.0f,1.0f,0.0f}},0.8f},
  {"Clean Stereo",BuiltinPluginId::balance,{{0.0f,1.0f,1.0f,0.0f}},1.0f},
- {"Hard Kick Punch",BuiltinPluginId::transient_shaper,{{0.72f,0.18f,0.0f,1.0f}},0.85f},
+ {"Hard Kick Punch",BuiltinPluginId::transient_shaper,{{0.72f,0.18f,0.08f,1.0f}},0.85f},
  {"Hard Kick Clip",BuiltinPluginId::soft_clip,{{2.6f,0.72f,0.0f,1.0f}},0.72f},
  {"Raw Bass Bite",BuiltinPluginId::overdrive,{{2.8f,0.62f,0.72f,1.0f}},0.24f},
  {"Reverse Bass Control",BuiltinPluginId::compressor,{{0.36f,4.5f,3.0f,70.0f}},0.9f},
@@ -48,7 +48,7 @@ inline constexpr std::array<PluginPreset,44> kPluginPresets{{
  {"Big Room Delay",BuiltinPluginId::ping_pong_delay,{{375.0f,0.42f,1.0f,0.28f}},0.28f},
  {"Rave Stab Room",BuiltinPluginId::room_reverb,{{0.32f,0.62f,0.55f,0.18f}},0.2f},
  {"Hard Techno Bus Glue",BuiltinPluginId::compressor,{{0.48f,3.2f,12.0f,90.0f}},0.82f},
- {"Industrial Crunch",BuiltinPluginId::tape_saturation,{{3.2f,0.48f,0.12f,1.0f}},0.46f},
+ {"Industrial Crunch",BuiltinPluginId::tape_saturation,{{3.2f,0.48f,0.012f,1.0f}},0.46f},
  {"Master Safety Ceiling",BuiltinPluginId::limiter,{{0.9f,100.0f,0.0f,1.0f}},1.0f}
 }};
 } // namespace nexus
