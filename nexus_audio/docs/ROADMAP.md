@@ -75,7 +75,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 ## Stage 6 — Mixer and DSP
 - [x] Legacy 128-strip mixer routing with feedback-cycle rejection and NXA v4 persistence (editor state only).
 - [x] Typed 128-track / 32-bus / 16-FX-return graph with four sends per node and mixed-node cycle rejection.
-- [x] NXA v6 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
+- [x] NXA v5 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
 - [x] Add a stable 50-entry built-in effect catalogue, bounded effect instances and two insert slots per playable track in both mixer render paths; host tests verify real signal change and zero render allocations.
 - [x] NXA v6 persistence for six Playlist-track synth selections, two effect slots per track, parameter validation and v5-to-v6 migration.
 - [~] Expose a 50-effect picker and four-parameter/wet-dry editor in the PS4 Mixer; current modules share a smaller set of DSP families, with convolution IR loading, analytic frequency shifting and FFT spectral freeze still prototype-level.
@@ -104,7 +104,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Initial Playlist, Channel Rack and Piano Roll panels.
 - [~] Keyboard/mouse editing gestures and shortcuts (partial)
 - [x] Add per-track selectors for five built-in synth engines and publish selections to the AudioOut worker.
-- [~] Add two insert FX slot buttons, 50-effect picker and mouse-accessible parameter/wet-dry editor..
+- [~] Add two insert FX slot buttons, 50-effect picker and mouse-accessible parameter/wet-dry editor.
 - [~] DualShock 4 button navigation (initial mapping; physical verification pending).
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
