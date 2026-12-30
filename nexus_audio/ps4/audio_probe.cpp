@@ -22,6 +22,7 @@
 #include "nexus/spsc_queue.hpp"
 #include "nexus/wav_reader.hpp"
 #include "nexus/ui_window_layout.hpp"
+#include "nexus/builtin_synth_presets.hpp"
 
 namespace {
 constexpr int W=1920,H=1080;
@@ -42,7 +43,7 @@ using PluginSlot=nexus::AudioEngine::TrackControls::PluginSlot;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,synthPresetSelection=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -480,6 +481,33 @@ void selectBuiltinPlugin(std::size_t index){
     s.pluginPickerSelection=static_cast<int>(index);
     s.pluginPickerOpen=false;s.pluginEditorOpen=true;commitHistory();statusMessage="BUILT IN EFFECT LOADED";
 }
+int synthParameterValue(int index,const SynthParameters& p){switch(index){case 0:return static_cast<int>(p.attack*1000);case 1:return static_cast<int>(p.decay*1000);case 2:return static_cast<int>(p.sustain*100);case 3:return static_cast<int>(p.release*1000);case 4:return static_cast<int>(p.cutoff*100);default:return static_cast<int>(p.resonance*100);}}
+void setSynthParameterFromPointer(int index,int x){
+    auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
+    const float v=std::clamp((x-650)/520.0f,0.0f,1.0f);
+    switch(index){case 0:p.attack=0.001f+v*4.999f;break;case 1:p.decay=0.001f+v*4.999f;break;case 2:p.sustain=v;break;case 3:p.release=0.001f+v*7.999f;break;case 4:p.cutoff=0.01f+v*0.99f;break;case 5:p.resonance=v*0.95f;break;}
+    commitHistory();
+}
+void applySynthPreset(std::size_t index){
+    if(index>=nexus::kSynthPresets.size())return;
+    const auto& preset=nexus::kSynthPresets[index];
+    s.trackInstruments[static_cast<std::size_t>(s.synthEditorTrack)]=preset.instrument;
+    s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)]=preset.parameters;
+    s.synthPresetSelection=static_cast<int>(index);commitHistory();statusMessage="SYNTH PRESET LOADED";
+}
+void drawSynthEditor(){
+    if(!s.synthEditorOpen)return;
+    const auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
+    fill(350,250,1220,650,Color{17,20,26,255});border(350,250,1220,650,BLUE);
+    char title[64];std::snprintf(title,sizeof(title),"SYNTH EDITOR  /  TRACK %02d  /  %s",s.synthEditorTrack+1,synthLabel(s.trackInstruments[static_cast<std::size_t>(s.synthEditorTrack)]));text(380,272,title,FG,2);
+    button(1050,265,90,34,"PREV",false);button(1150,265,90,34,"NEXT",false);button(1400,265,130,34,"CLOSE",false);
+    const auto& preset=nexus::kSynthPresets[static_cast<std::size_t>(std::clamp(s.synthPresetSelection,0,static_cast<int>(nexus::kSynthPresets.size()-1)))];
+    text(390,330,preset.name,BLUE,2);
+    const char* names[]={"ATTACK","DECAY","SUSTAIN","RELEASE","FILTER CUTOFF","RESONANCE"};
+    const float values[]={p.attack/5.0f,p.decay/5.0f,p.sustain,p.release/8.0f,p.cutoff,p.resonance/0.95f};
+    for(int i=0;i<6;++i){const int y=395+i*76;text(390,y,names[i],FG,1);fill(650,y+2,520,14,Color{27,31,38,255});fill(650,y+2,static_cast<int>(520*std::clamp(values[i],0.0f,1.0f)),14,BLUE);border(650,y+2,520,14,GRID);char value[32];std::snprintf(value,sizeof(value),"%d",synthParameterValue(i,p));text(1190,y,value,DIM,1);button(1370,y-7,52,30,"-",false);button(1430,y-7,52,30,"+",false);}
+    text(390,860,"DRAG SLIDERS TO SHAPE THE VOICE  |  PRESETS ARE FULLY EDITABLE",DIM,1);
+}
 void drawPluginPicker(){
     if(!s.pluginPickerOpen)return;
     fill(180,250,1580,590,Color{17,20,26,255});border(180,250,1580,590,BLUE);
@@ -759,6 +787,7 @@ void mixer(){
     text(45,910,"DRAG GAIN / PAN / SEND LEVEL  |  SELECT S1-S4  |  G TOGGLE SEND  |  H CYCLE SEND DESTINATION",DIM,1);
     drawPluginPicker();
     drawPluginEditor();
+    drawSynthEditor();
 }
 
 struct BrowserEntry { char name[256]{}; bool directory=false; std::uint64_t size=0; };
