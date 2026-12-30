@@ -257,7 +257,6 @@ private:
         target->phase_b=0.0;target->phase_left=kWaveSize*0.33;target->phase_right=kWaveSize*0.66;
         target->noise_state=event.note_id*747796405u+event.pitch*2891336453u+1u;
         target->lfo_phase_step=std::max(0.001,static_cast<double>(params.lfo_rate)*kWaveSize/sample_rate_);
-        const auto& params=track_parameters_[event.track];
         target->attack_step=1.0/std::max(1.0,static_cast<double>(sample_rate_)*params.attack);
         target->decay_step=(1.0-params.sustain)/std::max(1.0,static_cast<double>(sample_rate_)*params.decay);
         target->instrument=track_instruments_[event.track];
