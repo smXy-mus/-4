@@ -17,6 +17,7 @@ int main() {
     source.metronome=1;
     source.clips[0]={2,4,3,1,1,17};
     source.clips[0].muted=1;
+    source.clips[0].source_offset_frames=123456;
     source.notes[0]={12,3,64,111,1,42};
     source.notes[9]={220,12,127,1,1,77};
     source.steps[0][0]=1;
@@ -51,6 +52,7 @@ int main() {
     assert(loaded.clips[0].start==2 && loaded.clips[0].length==4);
     assert(loaded.clips[0].track==3 && loaded.clips[0].kind==1);
     assert(loaded.clips[0].id==17 && loaded.clips[0].active==1 && loaded.clips[0].muted==1);
+    assert(loaded.clips[0].source_offset_frames==123456);
     assert(loaded.notes[0].pitch==64 && loaded.notes[0].velocity==111);
     assert(loaded.notes[9].start==220 && loaded.notes[9].length==12);
     assert(loaded.steps[0][0]==1 && loaded.steps[7][15]==1);
