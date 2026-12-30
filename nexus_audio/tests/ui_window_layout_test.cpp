@@ -5,6 +5,10 @@ int main() {
     using Layout=nexus::UiWindowLayout;
     using Window=Layout::Window;
     Layout layout;
+    assert(layout.get(Window::playlist).visible&&layout.get(Window::rack).visible&&layout.get(Window::piano).visible&&layout.get(Window::mixer).visible);
+    assert(!layout.get(Window::browser).visible);
+    assert(layout.topmostAt(900,600)==static_cast<int>(Window::mixer));
+    assert(layout.topmostAt(50,160)==static_cast<int>(Window::playlist));
     layout.setVisible(Window::browser,true);
     assert(layout.get(Window::playlist).bounds.width!=layout.get(Window::rack).bounds.width);
     layout.focus(Window::rack);
