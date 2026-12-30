@@ -66,5 +66,38 @@ int main() {
 
     synth.reset();
     assert(synth.active_voice_count() == 0);
+
+    // Five selectable instruments use distinct oscillator architectures.
+    // Compare complete rendered blocks, not merely catalogue labels.
+    std::array<std::array<float,128>,5> renders{};
+    const std::array<nexus::PolySynth::Instrument,5> instruments{{
+        nexus::PolySynth::Instrument::analog_subtractive,
+        nexus::PolySynth::Instrument::fm_bell,
+        nexus::PolySynth::Instrument::wavetable,
+        nexus::PolySynth::Instrument::pluck,
+        nexus::PolySynth::Instrument::chip
+    }};
+    for(std::size_t kind=0;kind<instruments.size();++kind) {
+        synth.reset();
+        assert(synth.set_instrument(0,instruments[kind]));
+        assert(synth.instrument(0)==instruments[kind]);
+        events.count=1;
+        events.events[0]=Event{0,EventType::note_on,0,60,110,7,static_cast<std::uint32_t>(kind+1)};
+        assert(synth.render(events,128));
+        const float* rendered=synth.track_buffer(0);
+        for(std::size_t frame=0;frame<128;++frame)renders[kind][frame]=rendered[frame];
+    }
+    for(std::size_t a=0;a<renders.size();++a) {
+        bool differs=false;
+        for(std::size_t b=a+1;b<renders.size();++b) {
+            double error=0.0;
+            for(std::size_t frame=0;frame<128;++frame)
+                error+=std::fabs(renders[a][frame]-renders[b][frame]);
+            if(error>0.001)differs=true;
+        }
+        if(a+1<renders.size())assert(differs);
+    }
+    assert(!synth.set_instrument(nexus::PolySynth::kMaxTracks,
+                                 nexus::PolySynth::Instrument::chip));
     return 0;
 }
