@@ -22,7 +22,8 @@ public:
     bool render(const PlaylistModel& playlist,
                 const PianoRollModel& piano_roll,
                 const TransportClock& clock,
-                std::size_t frames) noexcept {
+                std::size_t frames,
+                const float* const* sample_inputs=nullptr) noexcept {
         const bool contiguous = has_expected_clock_ && clock.running() &&
             expected_clock_.running() &&
             clock.position_ticks() == expected_clock_.position_ticks() &&
@@ -33,6 +34,8 @@ public:
         if (!PatternScheduler::collect(playlist, piano_roll, clock, frames,
                                        events_, !contiguous)) return false;
         if (!synth_.render(events_, frames)) return false;
+        if(sample_inputs)for(std::size_t track=0;track<6;++track)
+            if(sample_inputs[track]&&!synth_.add_track_audio(track,sample_inputs[track],frames))return false;
         if (!output_.render(synth_.inputs(), frames)) return false;
         expected_clock_ = clock;
         expected_clock_.advance(frames);
