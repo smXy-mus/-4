@@ -11,6 +11,7 @@ Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and 
 - Mixer: INSERTS, BUS and FX RETURNS banks; 128 legacy tracks, 32 buses and 16 FX returns. Gain, pan, mute, solo, typed routing and four sends per graph node.
 - Session undo/redo: 32 snapshots. NXA v5 saves Playlist, Piano Roll, Channel Rack, tempo, metronome, mixer controls, buses, FX returns, graph routes and sends. v1-v4 migrations are supported. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
 - Keyboard/mouse and initial DualShock 4 navigation. A custom high-contrast mouse pointer is drawn above every workspace and context menu, tracks motion and button events, and remains visible independently of the platform cursor. Mouse interaction coverage is still being expanded; physical controller mapping still needs validation.
+- The top transport toolbar now exposes working mouse-accessible Save, Undo, Redo and Browser actions. Recording is visibly marked unavailable rather than presented as a working control; actual audio recording is not implemented yet.
 
 ## Browser and sample library
 
