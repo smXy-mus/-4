@@ -13,7 +13,7 @@ This checklist separates implemented source features from evidence that must be 
 - [ ] Verify the visible software cursor at launch and across every workspace.
 - [ ] Verify every transport action with mouse and keyboard: Play, Stop, tempo, metronome, Save, Undo, Redo and Browser.
 - [ ] Verify workspace tabs, Playlist tools, Browser navigation, Piano Roll note editing and Mixer controls.
-- [ ] Verify drag gestures, context menus, wheel behavior and keyboard shortcuts.
+- [ ] Verify workspace title dragging, bottom-right resizing, transformed editing hit targets, context menus, wheel behavior and keyboard shortcuts.
 - [ ] Verify DualShock 4 navigation and button mapping on the console.
 - [ ] Check that no control appears active while its operation is unavailable.
 - [ ] Confirm usable layout at the console's actual display resolution and safe-area settings.
@@ -37,7 +37,7 @@ This checklist separates implemented source features from evidence that must be 
 ## Beta blockers still known in source
 - Real audio clips are not yet playable in Playlist; Browser import currently copies WAVs to the library and preview auditions them.
 - Recording is not implemented.
-- Dockable/resizable floating-window management is not complete.
+- The active workspace supports move/resize and saved geometry; simultaneous floating/docked multi-window composition and close controls are not implemented.
 - Physical PS4 AudioOut, DS4 mapping and long-run stability have not yet been verified.
 - Full plugin hosting, automation and audio export are not beta-complete.
 
