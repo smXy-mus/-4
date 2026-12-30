@@ -14,7 +14,7 @@ Each of the six Playlist tracks can select one instrument. Click the instrument 
 | PLUCK | Harmonic string-like excitation with a decaying envelope | Working |
 | CHIP | Pulse/square and triangle oscillator blend | Working |
 
-The voice engine has 64 fixed voices, per-track instrument assignment, note-on/off identity, bounded voice stealing and fixed buffers. Instrument selection is passed to the AudioOut worker in immutable snapshots. The five render modes are host-tested for distinct output. Per-track ADSR and filter controls are saved in NXA v7. Oscillator tuning, modulation routing and user-preset save/recall remain open.
+The voice engine has 64 fixed voices, per-track instrument assignment, note-on/off identity, bounded voice stealing and fixed buffers. Instrument selection is passed to the AudioOut worker in immutable snapshots. The five render modes are host-tested for distinct output. Per-track ADSR and filter controls are saved in NXA v8. Oscillator tuning, modulation routing and user-preset save/recall remain open.
 
 ## Fifty-two built-in effects
 
@@ -84,7 +84,7 @@ Each of the six playable Playlist tracks has two insert slots. In Mixer → INSE
 
 ## DSP maturity and limits
 
-The 52 entries have stable IDs, names, categories, four parameter descriptors and bounded parameter ranges. The current real-time host maps these entries onto a smaller set of shared DSP algorithm families; they are 50 selectable modules, not 50 unrelated research-grade DSP implementations.
+The 52 entries have stable IDs, names, categories, four parameter descriptors and bounded parameter ranges. The current real-time host maps these entries onto a smaller set of shared DSP algorithm families; they are 52 selectable modules, not 50 unrelated research-grade DSP implementations.
 
 - The built-in runtime supports utility gain/balance/width, DC blocking, gate/compression/limiting/transient shaping, one-pole filtering, band/notch filtering, modulation, bounded delay/reverb, saturation, bit crushing, sample hold and wavefolding families.
 - Chorus/flanger/rotary/vibrato and several reverb/delay products currently share simplified implementations and need individual refinement.
