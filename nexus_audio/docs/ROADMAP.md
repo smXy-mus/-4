@@ -75,27 +75,36 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 ## Stage 6 — Mixer and DSP
 - [x] Legacy 128-strip mixer routing with feedback-cycle rejection and NXA v4 persistence (editor state only).
 - [x] Typed 128-track / 32-bus / 16-FX-return graph with four sends per node and mixed-node cycle rejection.
-- [x] NXA v5 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
+- [x] NXA v6 persistence for typed graph, bus/FX channel controls and v4-to-v5 migration.
+- [x] Add a stable 50-entry built-in effect catalogue, bounded effect instances and two insert slots per playable track in both mixer render paths; host tests verify real signal change and zero render allocations.
+- [x] NXA v6 persistence for six Playlist-track synth selections, two effect slots per track, parameter validation and v5-to-v6 migration.
+- [~] Expose a 50-effect picker and four-parameter/wet-dry editor in the PS4 Mixer; current modules share a smaller set of DSP families, with convolution IR loading, analytic frequency shifting and FFT spectral freeze still prototype-level.
 - [x] Two fixed insert slots per mono track in the host AudioEngine, with bounded SPSC parameter handoff.
 - [x] Low-pass, peak-envelope compressor, normalized saturation and mono feedback delay DSP.
 - [x] Host tests for effect output, parameter validation, queued updates and delay continuity across 1024-frame chunks.
 - [x] Host AudioEngine typed-graph renderer: realtime Track/Bus/FX-return summing, four parallel sends, per-node gain/pan/mute, graph-aware solo reachability, bounded topological traversal and 256-frame workspace chunks; host tests verify routing, Bus solo behavior and zero render allocations.
-- [ ] Parametric EQ, reverb and optional safety limiter.
+- [~] Parametric filter, delay and reverb effect families are present in the built-in catalogue/runtime; studio-grade EQ, long-tail reverb, convolution IRs and optional safety limiter remain open.
 - [x] Persist the typed bus/FX graph and channel controls in NXA v5.
 - [x] Expose typed Bus and FX Return gain/pan/mute/solo/output plus all four independently selectable send slots, editable send levels and cycle-safe destinations in paged PS4 Mixer banks; mouse, keyboard and DS4 input share MixerGraphModel.
 - [ ] Connect the host-tested typed graph renderer and mixer/insert controls to the PS4 UI and AudioOut after hardware probe acceptance.
 - [ ] Performance profiling under realistic project loads.
 
 ## Stage 7 — NXA plugin system
-- [ ] Freeze ABI, lifecycle, parameter and state contracts.
-- [ ] Build a native example plugin and test host.
+- [x] Define stable built-in effect IDs, descriptors, parameter ranges and a bounded real-time instance interface.
+- [x] Add 50 selectable built-in effect modules and two mixer insert slots per playable track.
+- [x] Persist effect IDs, enable state, parameters and wet/dry mix in NXA v6 with v5 migration.
+- [~] Add mixer picker and parameter editor for built-in effects; several advanced modules still share prototype DSP implementations.
+- [ ] Freeze a separate third-party plugin ABI, lifecycle and state contract.
+- [ ] Build a native example third-party plugin and test host.
 - [ ] Validate crash containment and plugin scan isolation.
 - [ ] Add version compatibility and signing/trust policy.
 
 ## Stage 8 — UI completion
 - [x] Native SDL2 workspace shell and transport UI state.
 - [x] Initial Playlist, Channel Rack and Piano Roll panels.
-- [~] Keyboard/mouse editing gestures and shortcuts (partial).
+- [~] Keyboard/mouse editing gestures and shortcuts (partial)
+- [x] Add per-track selectors for five built-in synth engines and publish selections to the AudioOut worker.
+- [~] Add two insert FX slot buttons, 50-effect picker and mouse-accessible parameter/wet-dry editor..
 - [~] DualShock 4 button navigation (initial mapping; physical verification pending).
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
