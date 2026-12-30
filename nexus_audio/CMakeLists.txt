@@ -84,5 +84,10 @@ if(NEXUS_AUDIO_BUILD_TESTS)
     target_include_directories(nexus_audio_pattern_playback_pipeline_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_features(nexus_audio_pattern_playback_pipeline_test PRIVATE cxx_std_17)
     add_test(NAME nexus_audio_pattern_playback_pipeline_test COMMAND nexus_audio_pattern_playback_pipeline_test)
+
+    add_executable(nexus_audio_builtin_plugin_runtime_test tests/builtin_plugin_runtime_test.cpp)
+    target_include_directories(nexus_audio_builtin_plugin_runtime_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_features(nexus_audio_builtin_plugin_runtime_test PRIVATE cxx_std_17)
+    add_test(NAME nexus_audio_builtin_plugin_runtime_test COMMAND nexus_audio_builtin_plugin_runtime_test)
 endif()
 
