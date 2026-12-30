@@ -1,4 +1,5 @@
 #include "nexus/builtin_plugin_runtime.hpp"
+#include "nexus/builtin_plugin_presets.hpp"
 
 #include <array>
 #include <cassert>
@@ -45,6 +46,25 @@ int main() {
     left={{0.31f,-0.31f,0.62f,-0.62f}};right=left;
     assert(crush.process(left.data(),right.data(),left.size()));
     assert(std::isfinite(left[0])&&std::isfinite(right[3]));
+
+    assert(nexus::kPluginPresets.size()==32);
+    for(const auto& preset:nexus::kPluginPresets){
+        const auto* descriptor=nexus::find_builtin_plugin(preset.id);
+        assert(descriptor);
+        for(std::size_t parameter=0;parameter<4;++parameter)
+            assert(preset.parameters[parameter]>=descriptor->parameters[parameter].minimum&&
+                   preset.parameters[parameter]<=descriptor->parameters[parameter].maximum);
+        assert(preset.mix>=0.0f&&preset.mix<=1.0f);
+    }
+
+    BuiltinPluginInstance eq;
+    assert(eq.configure(nexus::BuiltinPluginId::vocal_eq));
+    assert(eq.set_parameter(0,-6.0f));assert(eq.set_parameter(1,3.0f));
+    assert(eq.set_parameter(2,5.0f));assert(eq.set_parameter(3,4200.0f));
+    left={{0.2f,0.2f,0.2f,0.2f}};right=left;
+    assert(eq.process(left.data(),right.data(),left.size()));
+    bool eqChanged=false;for(std::size_t i=0;i<left.size();++i)if(std::fabs(left[i]-0.2f)>0.0001f)eqChanged=true;
+    assert(eqChanged);
 
     BuiltinPluginInstance tape;
     assert(tape.configure(BuiltinPluginId::tape_delay));
