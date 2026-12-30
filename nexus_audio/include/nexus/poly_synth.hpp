@@ -97,6 +97,12 @@ public:
         return true;
     }
 
+    bool add_track_audio(std::size_t track,const float* mono,std::size_t frames) noexcept {
+        if(track>=kMaxTracks||!mono||frames==0||frames>kMaxFrames)return false;
+        for(std::size_t frame=0;frame<frames;++frame)if(std::isfinite(mono[frame]))
+            track_buffers_[track][frame]+=mono[frame];
+        return true;
+    }
     const float* const* inputs() const noexcept { return input_ptrs_.data(); }
     const float* track_buffer(std::size_t track) const noexcept {
         return track < kMaxTracks ? track_buffers_[track].data() : nullptr;
