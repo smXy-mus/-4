@@ -90,10 +90,7 @@ int main() {
     assert(v9file&&std::fread(version9.data(),1,version9.size(),v9file)==version9.size());
     assert(std::fclose(v9file)==0);
     std::array<std::uint8_t,16+nexus::ProjectStore::kV8PayloadBytes> version8{};
-    constexpr std::size_t v9OscillatorOffset=16+nexus::ProjectStore::kV7PayloadBytes;
-    std::copy_n(version9.begin(),v9OscillatorOffset,version8.begin());
-    std::copy(version9.begin()+static_cast<std::ptrdiff_t>(v9OscillatorOffset+6*12*4),version9.end(),
-              version8.begin()+static_cast<std::ptrdiff_t>(v9OscillatorOffset));
+    std::copy_n(version9.begin(),version8.size(),version8.begin());
     version8[4]=8;version8[5]=0;
     for(int i=0;i<4;++i)version8[8+i]=static_cast<std::uint8_t>(nexus::ProjectStore::kV8PayloadBytes>>(i*8));
     auto v8crc=[](const std::uint8_t* data,std::size_t size){
