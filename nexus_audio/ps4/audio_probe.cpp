@@ -820,12 +820,22 @@ void piano_mouse_up(){
 }
 void piano(){
     panel(20,145,1880,900,"PIANO ROLL PATTERN 01");
+    const char* pitchNames[12]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     for(int r=0;r<12;++r){
         const int y=PIANO_Y+r*PIANO_ROW_H;
-        fill(38,y,145,PIANO_ROW_H,r==s.focus?Color{43,64,86,255}:(r%2?CELL:Color{24,27,33,255}));
-        char k[12];std::snprintf(k,sizeof(k),"NOTE %02d",s.pianoTopPitch-r);
-        text(52,y+18,k,r==s.focus?BLUE:DIM,1);line(PIANO_X,y,PIANO_X+PIANO_VISIBLE_STEPS*s.pianoCellWidth,y,GRID);
+        const int pitch=s.pianoTopPitch-r;
+        const int semitone=((pitch%12)+12)%12;
+        const bool black=semitone==1||semitone==3||semitone==6||semitone==8||semitone==10;
+        fill(38,y,145,PIANO_ROW_H,black?Color{36,41,49,255}:Color{174,183,190,255});
+        fill(38,y+PIANO_ROW_H-2,145,2,Color{95,106,116,255});
+        if(black)fill(38,y,91,PIANO_ROW_H-5,Color{28,32,38,255});
+        if(r==s.focus)border(38,y,145,PIANO_ROW_H,Color{255,190,75,255});
+        char k[16];std::snprintf(k,sizeof(k),"%s%d",pitchNames[semitone],pitch/12-1);
+        text(140,y+18,k,black?Color{225,230,237,255}:Color{24,30,36,255},1);
+        line(PIANO_X,y,PIANO_X+PIANO_VISIBLE_STEPS*s.pianoCellWidth,y,GRID);
     }
+    fill(190,188,PIANO_VISIBLE_STEPS*s.pianoCellWidth,26,Color{27,32,39,255});
+    for(int j=0;j<PIANO_VISIBLE_STEPS;++j){const int x=PIANO_X+j*s.pianoCellWidth;if(j%4==0){char bar[8];std::snprintf(bar,sizeof(bar),"%d",(s.pianoScrollStep+j)/4+1);text(x+6,195,bar,DIM,1);}line(x,188,x,870,j%4==0?Color{85,98,112,255}:GRID);}
     for(int j=0;j<PIANO_VISIBLE_STEPS;++j){const int x=PIANO_X+j*s.pianoCellWidth;line(x,PIANO_Y,x,870,GRID);}
     for(std::size_t i=0;i<nexus::PianoRollModel::kCapacity;++i){
         const auto* note=s.piano.at(i);if(!note||note->pitch>s.pianoTopPitch||note->pitch<s.pianoTopPitch-11)continue;
@@ -840,7 +850,7 @@ void piano(){
     }
     if(s.step>=s.pianoScrollStep&&s.step<s.pianoScrollStep+PIANO_VISIBLE_STEPS)border(PIANO_X+(s.step-s.pianoScrollStep)*s.pianoCellWidth,PIANO_Y,s.pianoCellWidth,PIANO_ROW_H*12,BLUE);
     text(40,900,"LEFT DRAG MOVE  EDGE RESIZE  RIGHT CLICK DELETE",DIM);
-    fill(190,920,PIANO_VISIBLE_STEPS*s.pianoCellWidth,100,Color{24,27,33,255});text(205,935,"VELOCITY",DIM);
+    fill(190,920,PIANO_VISIBLE_STEPS*s.pianoCellWidth,100,Color{24,27,33,255});border(190,920,PIANO_VISIBLE_STEPS*s.pianoCellWidth,100,GRID);text(205,935,"CONTROL LANE  /  VELOCITY",DIM);for(int guide=1;guide<=3;++guide)line(190,920+guide*22,190+PIANO_VISIBLE_STEPS*s.pianoCellWidth,920+guide*22,Color{48,55,65,255});
     if(s.marqueeSelecting){const int left=std::min(s.marqueeStartStep,s.marqueeEndStep),right=std::max(s.marqueeStartStep,s.marqueeEndStep);const int high=std::max(s.marqueeStartPitch,s.marqueeEndPitch),low=std::min(s.marqueeStartPitch,s.marqueeEndPitch);if(right>=s.pianoScrollStep&&left<s.pianoScrollStep+PIANO_VISIBLE_STEPS&&high<=s.pianoTopPitch&&low>=s.pianoTopPitch-11){const int x=PIANO_X+(std::max(left,s.pianoScrollStep)-s.pianoScrollStep)*s.pianoCellWidth;const int y=PIANO_Y+(s.pianoTopPitch-high)*PIANO_ROW_H;const int w=(std::min(right,s.pianoScrollStep+PIANO_VISIBLE_STEPS)-std::max(left,s.pianoScrollStep)+1)*s.pianoCellWidth;const int h=(high-low+1)*PIANO_ROW_H;border(x,y,w,h,Color{255,190,75,255});}}
     for(int column=0;column<PIANO_VISIBLE_STEPS;++column){
         const int step=s.pianoScrollStep+column;int velocity=0;
