@@ -4,7 +4,7 @@ This document distinguishes the available modules from the remaining DSP work. T
 
 ## Five built-in synth engines
 
-Each of the six Playlist tracks can select one instrument. Click the instrument label in the left side of a Playlist lane to cycle through the five engines, or focus a track and press **T** (Shift+T cycles backward).
+Each of the six Playlist tracks can select one instrument. Click the instrument label in the left side of a Playlist lane to open its editor. The editor exposes draggable Attack, Decay, Sustain, Release, Filter Cutoff and Resonance controls. Twenty factory presets are provided; PREV/NEXT, keyboard arrows and DualShock D-pad browse and apply them. Focus a Playlist track and press **T** (Shift+T cycles backward) to cycle the engine directly.
 
 | Instrument | Synthesis approach | Current implementation |
 |---|---|---|
@@ -14,11 +14,11 @@ Each of the six Playlist tracks can select one instrument. Click the instrument 
 | PLUCK | Harmonic string-like excitation with a decaying envelope | Working |
 | CHIP | Pulse/square and triangle oscillator blend | Working |
 
-The voice engine has 64 fixed voices, per-track instrument assignment, note-on/off identity, bounded voice stealing and fixed buffers. Instrument selection is passed to the AudioOut worker in immutable snapshots. The five render modes are host-tested for distinct output. The UI does not yet expose full ADSR, oscillator tuning, modulation routing or per-synth presets.
+The voice engine has 64 fixed voices, per-track instrument assignment, note-on/off identity, bounded voice stealing and fixed buffers. Instrument selection is passed to the AudioOut worker in immutable snapshots. The five render modes are host-tested for distinct output. Per-track ADSR and filter controls are saved in NXA v7. Oscillator tuning, modulation routing and user-preset save/recall remain open.
 
-## Fifty built-in effects
+## Fifty-two built-in effects
 
-Each of the six playable Playlist tracks has two insert slots. In Mixer → INSERTS, choose **FX 1** or **FX 2** to open the 50-module picker. Select a module to open its parameter editor. Four module parameters and a separate wet/dry control can be adjusted by dragging their sliders or using the minus/plus controls. Existing modules can be replaced or bypassed. Keyboard arrows navigate the picker and Enter loads the highlighted module; Escape closes it. DualShock 4 D-pad navigates, Cross loads and Circle closes.
+Each of the six playable Playlist tracks has two insert slots. In Mixer → INSERTS, choose **FX 1** or **FX 2** to open the 52-module picker. Select a module to open its parameter editor. Four module parameters and a separate wet/dry control can be adjusted by dragging their sliders or using the minus/plus controls. Thirty-two named factory processing presets include vocal EQ, vocal presence, de-essing, compression, limiting, tube/tape saturation, chorus, reverb, slapback and tempo-style delay settings. PREV/NEXT applies a preset to the current insert. Existing modules can be replaced or bypassed. Keyboard arrows navigate the picker and Enter loads the highlighted module; Escape closes it. DualShock 4 D-pad navigates, Cross loads and Circle closes.
 
 ### Utility and dynamics
 
@@ -84,7 +84,7 @@ Each of the six playable Playlist tracks has two insert slots. In Mixer → INSE
 
 ## DSP maturity and limits
 
-The 50 entries have stable IDs, names, categories, four parameter descriptors and bounded parameter ranges. The current real-time host maps these entries onto a smaller set of shared DSP algorithm families; they are 50 selectable modules, not 50 unrelated research-grade DSP implementations.
+The 52 entries have stable IDs, names, categories, four parameter descriptors and bounded parameter ranges. The current real-time host maps these entries onto a smaller set of shared DSP algorithm families; they are 50 selectable modules, not 50 unrelated research-grade DSP implementations.
 
 - The built-in runtime supports utility gain/balance/width, DC blocking, gate/compression/limiting/transient shaping, one-pole filtering, band/notch filtering, modulation, bounded delay/reverb, saturation, bit crushing, sample hold and wavefolding families.
 - Chorus/flanger/rotary/vibrato and several reverb/delay products currently share simplified implementations and need individual refinement.
@@ -101,6 +101,6 @@ The 50 entries have stable IDs, names, categories, four parameter descriptors an
 - Effect processing uses fixed storage and does not allocate or lock in the render path.
 - Both the legacy mono mixer path and typed Track/Bus/FX graph path process the insert slots.
 - Host tests verify catalogue size/unique IDs, parameter validation, dry mix, gain effect output, queue updates and zero allocations in both mixer paths.
-- NXA v6 stores six track instrument selections and two effect slot configurations per track. NXA v1-v5 projects migrate to default instruments and empty insert slots.
+- NXA v7 stores six track instrument selections, six ADSR/filter controls per track and two effect slot configurations per track. NXA v1-v6 projects migrate with default synth controls where needed.
 
 Third-party plugin binaries, VST compatibility, dynamic loading and crash isolation are deliberately separate future work. This built-in system does not claim to load arbitrary desktop plugins.
