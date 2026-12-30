@@ -48,6 +48,23 @@ This checklist separates implemented source features from evidence that must be 
 Do not label a build a public beta until the clean build, install/launch, input, project persistence and audible-output gates above have evidence. Keep unresolved items visible in release notes.
 
 
+## Synth editing and factory presets
+- [ ] Open each Playlist track's synth editor; drag Attack, Decay, Sustain, Release, Filter Cutoff and Resonance controls while a pattern is playing.
+- [ ] Browse all 20 factory synth presets with mouse, keyboard arrows and DualShock 4; verify the instrument and parameter values update together.
+- [ ] Save/reload NXA v7 and verify each track's instrument and six synth controls persist.
+
+## Processing presets and vocal EQ
+- [ ] Open both insert slots on a Playlist track; browse all 52 effects and verify Parametric 3-Band EQ and Vocal Presence EQ are available.
+- [ ] Browse all 32 factory processing presets; verify each preset selects the matching effect and all parameter values remain within their declared ranges.
+- [ ] Try vocal EQ, De-Esser, compressor, limiter, tube/tape saturation, chorus, plate reverb and delay presets on a test sample.
+- [ ] Verify live parameter edits, wet/dry, replace and bypass survive NXA v7 save/reload.
+
+## Playlist WAV clips
+- [ ] Import a WAV from Browser with ADD TO PLAYLIST; verify it creates an audio clip on the selected track at the current bar.
+- [ ] Verify the real waveform is visible, clip move/resize works, and project save/reload restores the clip.
+- [ ] Start AudioOut and verify decoded WAV clips play in time through the selected Playlist track's insert effects and mixer routing.
+- [ ] Verify missing/oversized WAV assets fail safely without blocking the audio thread; verify several clips do not exceed the bounded sample memory budget.
+
 ## Built-in instruments and effects
 - [ ] In Playlist, cycle each of the five track synths and verify all five sound distinct during pattern playback; save/reload NXA and verify instrument choices persist.
 - [ ] In Mixer INSERTS, load effects into FX 1 and FX 2, verify all 50 picker entries can be selected, drag parameter and wet/dry sliders, bypass/re-enable, and save/reload NXA v6.
