@@ -77,3 +77,8 @@ Example.nxa/
 ```
 
 This directory/manifest layout is a future design target, not accepted by the current parser. Future migrations must remain deterministic and fixture-tested.
+
+
+## NXA v9 synth extension
+
+Version 9 appends twelve finite, range-validated oscillator/modulation floats to each of the six per-track synth records: OSC A/B shape, blend, detune, unison, pulse width, sub level, FM index, noise, LFO rate/depth and filter-envelope amount. The v8 source-trim extension remains in place after the new synth records. Versions 1-8 load with factory oscillator defaults.
