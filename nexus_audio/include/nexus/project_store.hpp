@@ -55,16 +55,19 @@ struct ProjectData {
         float mix=1.0f;
     };
     std::array<std::array<PluginRecord,2>,6> plugins{};
+    struct SynthRecord {float attack=0.01f,decay=0.20f,sustain=0.72f,release=0.08f,cutoff=0.72f,resonance=0.10f;};
+    std::array<SynthRecord,6> synths{};
 };
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=6;
+    static constexpr std::uint16_t kVersion=7;
     static constexpr std::size_t kMaxBytes=16384;
     static constexpr std::size_t kV5PayloadBytes=
         32*12 + 256*11 + 128 + 3 + 4 + 128*40 + (32+16)*10 + 176*(2+4*7);
     static constexpr std::size_t kV6PayloadBytes=kV5PayloadBytes+6+6*2*(2+1+4*4+4);
-    static_assert(16+kV6PayloadBytes<=kMaxBytes,"NXA v6 payload exceeds fixed project buffer");
+    static constexpr std::size_t kV7PayloadBytes=kV6PayloadBytes+6*6*4;
+    static_assert(16+kV7PayloadBytes<=kMaxBytes,"NXA v7 payload exceeds fixed project buffer");
 
     static bool save(const char* path,const ProjectData& data) noexcept {
         if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
@@ -157,6 +160,14 @@ public:
             for(const float value:plugin.parameters)put32(bytes,p,float_bits(value));
             put32(bytes,p,float_bits(plugin.mix));
         }
+        for(const auto& synth:data.synths) {
+            const float values[]={synth.attack,synth.decay,synth.sustain,synth.release,synth.cutoff,synth.resonance};
+            for(const float value:values)if(!std::isfinite(value))return false;
+            if(synth.attack<0.001f||synth.attack>5.0f||synth.decay<0.001f||synth.decay>5.0f||
+               synth.sustain<0.0f||synth.sustain>1.0f||synth.release<0.001f||synth.release>8.0f||
+               synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
+            for(const float value:values)put32(bytes,p,float_bits(value));
+        }
         if(p>kMaxBytes) return false;
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
@@ -194,7 +205,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=6&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -256,6 +267,16 @@ public:
                     }
                 }
             }
+        }
+        if(version>=7)for(auto& synth:candidate.synths) {
+            synth.attack=bits_float(take32(bytes,p));synth.decay=bits_float(take32(bytes,p));
+            synth.sustain=bits_float(take32(bytes,p));synth.release=bits_float(take32(bytes,p));
+            synth.cutoff=bits_float(take32(bytes,p));synth.resonance=bits_float(take32(bytes,p));
+            const float values[]={synth.attack,synth.decay,synth.sustain,synth.release,synth.cutoff,synth.resonance};
+            for(const float value:values)if(!std::isfinite(value))return false;
+            if(synth.attack<0.001f||synth.attack>5.0f||synth.decay<0.001f||synth.decay>5.0f||
+               synth.sustain<0.0f||synth.sustain>1.0f||synth.release<0.001f||synth.release>8.0f||
+               synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
         }
         if(p!=size)return false;
         MixerGraphModel graphValidator;
