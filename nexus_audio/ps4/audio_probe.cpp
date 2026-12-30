@@ -28,7 +28,7 @@
 namespace {
 constexpr int W=1920,H=1080;
 struct Color{Uint8 r,g,b,a;};
-constexpr Color BG{18,20,25,255},PANEL{29,32,39,255},CELL{38,42,51,255},GRID{58,65,77,255},FG{225,230,237,255},DIM{135,145,160,255},BLUE{77,153,224,255},GREEN{73,184,135,255};
+constexpr Color BG{28,29,32,255},PANEL{39,40,44,255},CELL{49,50,55,255},GRID{67,68,73,255},FG{229,229,231,255},DIM{145,146,151,255},BLUE{232,145,54,255},GREEN{126,177,93,255};
 SDL_Window* window=nullptr; SDL_Surface* windowSurface=nullptr; SDL_Renderer* renderer=nullptr; SDL_Joystick* pad=nullptr;
 int mouseX=0,mouseY=0; bool mousePositionKnown=false;
 nexus::UiWindowLayout uiWindows;
