@@ -100,7 +100,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
 - [~] PS4 Browser scans project, USB 0/1 and system data folders; supports WAV filtering, folder navigation, sample audition through AudioOut, and copying USB WAVs into the project sample library. Playlist sample placement and persistent media references remain open.
-- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints, validated layout save/restore state and host tests; SDL renderer/input integration, docking and project/config persistence remain open.
+- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints, validated layout save/restore state and host tests; SDL integration now transforms the active workspace drawing and mouse coordinates, supports title dragging and bottom-right resizing, and stores the layout in `/data/nexus_audio/ui-layout.bin`. Only the active workspace is displayed; simultaneous docked/floating multi-window composition and physical-console verification remain open.
 - [ ] Complete controller remapping and stick navigation.
 
 ## Beta acceptance
