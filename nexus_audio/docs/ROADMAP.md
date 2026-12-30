@@ -100,7 +100,7 @@ Exit criterion: long-running test with zero allocations/locks in the render path
 - [x] Playlist/Piano Roll copy/paste and context menus.
 - [~] Mixer functional controls (legacy inserts plus editable paged Bus/FX banks; no realtime audio processing yet).
 - [~] PS4 Browser scans project, USB 0/1 and system data folders; supports WAV filtering, folder navigation, sample audition through AudioOut, and copying USB WAVs into the project sample library. Playlist sample placement and persistent media references remain open.
-- [ ] Dock/floating window manager and responsive scaling.
+- [~] Add bounded five-window geometry model with z-order, title dragging, resize constraints and host tests; SDL renderer/input integration, docking and persisted layouts remain open.
 - [ ] Complete controller remapping and stick navigation.
 
 ## Beta acceptance
