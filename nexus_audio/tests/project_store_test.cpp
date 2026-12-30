@@ -89,6 +89,24 @@ int main() {
     std::FILE* v9file=std::fopen(path,"rb");
     assert(v9file&&std::fread(version9.data(),1,version9.size(),v9file)==version9.size());
     assert(std::fclose(v9file)==0);
+    // Reject NaN in the v9 oscillator extension even when the checksum is valid.
+    auto invalidV9=version9;
+    const std::size_t invalidOscillatorOffset=16+nexus::ProjectStore::kV8PayloadBytes;
+    invalidV9[invalidOscillatorOffset+0]=0x00;invalidV9[invalidOscillatorOffset+1]=0x00;
+    invalidV9[invalidOscillatorOffset+2]=0xc0;invalidV9[invalidOscillatorOffset+3]=0x7f;
+    auto v9crc=[](const std::uint8_t* data,std::size_t size){
+        std::uint32_t value=0xFFFFFFFFu;
+        for(std::size_t i=0;i<size;++i){value^=data[i];for(int bit=0;bit<8;++bit)value=(value>>1)^(0xEDB88320u&static_cast<std::uint32_t>(-static_cast<std::int32_t>(value&1u)));}
+        return ~value;
+    };
+    const auto invalidV9sum=v9crc(invalidV9.data()+16,nexus::ProjectStore::kV9PayloadBytes);
+    for(int i=0;i<4;++i)invalidV9[12+i]=static_cast<std::uint8_t>(invalidV9sum>>(i*8));
+    v9file=std::fopen(path,"wb");
+    assert(v9file&&std::fwrite(invalidV9.data(),1,invalidV9.size(),v9file)==invalidV9.size());
+    assert(std::fclose(v9file)==0);
+    nexus::ProjectData invalidV9Output{};invalidV9Output.bpm=222;
+    assert(!nexus::ProjectStore::load(path,invalidV9Output));
+    assert(invalidV9Output.bpm==222);
     std::array<std::uint8_t,16+nexus::ProjectStore::kV8PayloadBytes> version8{};
     std::copy_n(version9.begin(),version8.size(),version8.begin());
     version8[4]=8;version8[5]=0;
