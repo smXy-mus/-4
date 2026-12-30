@@ -198,8 +198,9 @@ public:
 private:
     static float finite_or_zero(float x) noexcept { return std::isfinite(x)?x:0.0f; }
     static float fold(float x) noexcept {
-        while(x>1.0f||x< -1.0f) x=x>1.0f?2.0f-x:-2.0f-x;
-        return x;
+        x=std::fmod(x+1.0f,4.0f);
+        if(x<0.0f)x+=4.0f;
+        return x<=2.0f?x-1.0f:3.0f-x;
     }
     const BuiltinPluginDescriptor* descriptor_=nullptr;
     std::uint32_t sample_rate_=48000;
