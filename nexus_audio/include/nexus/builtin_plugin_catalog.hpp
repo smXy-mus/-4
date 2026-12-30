@@ -28,7 +28,7 @@ enum class PluginAlgorithm : std::uint8_t {
     gain, balance, width, dc_block, gate, compressor, limiter, transient,
     one_pole_lowpass, one_pole_highpass, bandpass, notch, phaser, chorus,
     tremolo, ring_mod, delay, reverb, saturation, bit_crush, sample_hold,
-    wavefold, auto_filter, wah, frequency_shift, spectral_hold
+    wavefold, auto_filter, wah, frequency_shift, spectral_hold, eq3
 };
 
 struct PluginParameter {
@@ -50,7 +50,7 @@ struct BuiltinPluginDescriptor {
 #define NEXUS_PARAM(n,lo,hi,d) PluginParameter{n,lo,hi,d}
 #define NEXUS_PLUGIN(id,n,cat,alg,p1,p2,p3,p4,desc) BuiltinPluginDescriptor{BuiltinPluginId::id,n,PluginCategory::cat,PluginAlgorithm::alg,std::array<PluginParameter,4>{{p1,p2,p3,p4}},desc}
 
-inline constexpr std::array<BuiltinPluginDescriptor,50> kBuiltinPlugins{{
+inline constexpr std::array<BuiltinPluginDescriptor,52> kBuiltinPlugins{{
     NEXUS_PLUGIN(gain,"Utility Gain",utility,gain,NEXUS_PARAM("Gain",0,2,1),NEXUS_PARAM("Trim",-24,24,0),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Bypass",0,1,0),"Clean level control."),
     NEXUS_PLUGIN(balance,"Stereo Balance",utility,balance,NEXUS_PARAM("Balance",-1,1,0),NEXUS_PARAM("Width",0,2,1),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Bypass",0,1,0),"Stereo balance and image control."),
     NEXUS_PLUGIN(stereo_width,"Stereo Width",utility,width,NEXUS_PARAM("Width",0,2,1),NEXUS_PARAM("Center",0,2,1),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Bypass",0,1,0),"Mid/side width processor."),
@@ -100,7 +100,9 @@ inline constexpr std::array<BuiltinPluginDescriptor,50> kBuiltinPlugins{{
     NEXUS_PLUGIN(auto_filter,"Auto Filter",modulation,auto_filter,NEXUS_PARAM("Base",20,18000,500),NEXUS_PARAM("Depth",0,1,0.7),NEXUS_PARAM("Rate",0.05,12,1),NEXUS_PARAM("Resonance",0,1,0.3),"LFO-driven filter sweep."),
     NEXUS_PLUGIN(wah,"Auto Wah",modulation,wah,NEXUS_PARAM("Sensitivity",0,1,0.5),NEXUS_PARAM("Frequency",200,2000,500),NEXUS_PARAM("Resonance",0,1,0.7),NEXUS_PARAM("Mix",0,1,0.7),"Envelope-driven wah response."),
     NEXUS_PLUGIN(frequency_shifter,"Frequency Shifter",creative,frequency_shift,NEXUS_PARAM("Frequency",-2000,2000,120),NEXUS_PARAM("Stereo",0,1,0.5),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Level",0,2,1),"Frequency translation; analytic stage planned."),
-    NEXUS_PLUGIN(spectral_freeze,"Spectral Freeze",creative,spectral_hold,NEXUS_PARAM("Capture",0,1,0),NEXUS_PARAM("Decay",0,1,0.1),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Level",0,2,1),"Spectral hold slot; FFT engine is a separate stage.")
+    NEXUS_PLUGIN(spectral_freeze,"Spectral Freeze",creative,spectral_hold,NEXUS_PARAM("Capture",0,1,0),NEXUS_PARAM("Decay",0,1,0.1),NEXUS_PARAM("Mix",0,1,1),NEXUS_PARAM("Level",0,2,1),"Spectral hold slot; FFT engine is a separate stage."),
+    NEXUS_PLUGIN(parametric_eq,"Parametric 3-Band EQ",equalizer,eq3,NEXUS_PARAM("Low dB",-12,12,0),NEXUS_PARAM("Mid dB",-12,12,0),NEXUS_PARAM("High dB",-12,12,0),NEXUS_PARAM("Mid Edge Hz",500,6000,2500),"Three-band low/mid/high tone shaping."),
+    NEXUS_PLUGIN(vocal_eq,"Vocal Presence EQ",equalizer,eq3,NEXUS_PARAM("Low dB",-12,12,-2),NEXUS_PARAM("Body dB",-12,12,1),NEXUS_PARAM("Air dB",-12,12,2),NEXUS_PARAM("Presence Hz",1200,8000,3800),"Vocal-oriented low/body/presence/air shaping.")
 }};
 
 #undef NEXUS_PLUGIN
@@ -116,7 +118,7 @@ constexpr bool builtin_plugin_ids_are_unique() noexcept {
             if (kBuiltinPlugins[i].id==kBuiltinPlugins[j].id) return false;
     return true;
 }
-static_assert(kBuiltinPlugins.size()==50,"NEXUS built-in effect catalogue must contain 50 entries");
+static_assert(kBuiltinPlugins.size()==52,"NEXUS built-in effect catalogue must contain 52 entries");
 static_assert(builtin_plugin_ids_are_unique(),"NEXUS built-in plugin IDs must be unique");
 
 } // namespace nexus
