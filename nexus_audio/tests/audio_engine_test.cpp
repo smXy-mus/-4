@@ -621,6 +621,7 @@ void test_builtin_plugin_slots_are_live_in_both_render_paths() {
     controls.plugins[0].id=nexus::BuiltinPluginId::gain;
     controls.plugins[0].parameters={{0.5f,0.0f,1.0f,0.0f}};
     controls.plugins[0].mix=1.0f;
+    controls.plugins[1]=controls.plugins[0];
     assert(engine.set_track_controls(0,controls));
 
     const std::array<float,4> input{{0.8f,-0.4f,0.2f,0.6f}};
@@ -632,7 +633,7 @@ void test_builtin_plugin_slots_are_live_in_both_render_paths() {
     engine.process(streams,left.data(),right.data(),input.size());
     count_allocations.store(false,std::memory_order_relaxed);
     assert(allocation_count.load(std::memory_order_relaxed)==0);
-    assert(near(left[0],0.4f)&&near(right[0],0.4f));
+    assert(near(left[0],0.2f)&&near(right[0],0.2f));
 
     nexus::AudioEngine routed;
     nexus::AudioEngine::RoutedWorkspace workspace;
@@ -646,13 +647,13 @@ void test_builtin_plugin_slots_are_live_in_both_render_paths() {
     routed.process_routed(streams,graph,left.data(),right.data(),input.size(),workspace);
     count_allocations.store(false,std::memory_order_relaxed);
     assert(allocation_count.load(std::memory_order_relaxed)==0);
-    assert(near(left[0],0.4f)&&near(right[0],0.4f));
+    assert(near(left[0],0.2f)&&near(right[0],0.2f));
 
     controls.plugins[0].parameters[0]=0.25f;
     assert(routed.post_track_controls(0,controls));
     left.fill(0.0f);right.fill(0.0f);
     routed.process_routed(streams,graph,left.data(),right.data(),input.size(),workspace);
-    assert(near(left[0],0.2f)&&near(right[0],0.2f));
+    assert(near(left[0],0.1f)&&near(right[0],0.1f));
 
     controls.plugins[0].parameters[0]=9.0f;
     assert(!routed.post_track_controls(0,controls));
