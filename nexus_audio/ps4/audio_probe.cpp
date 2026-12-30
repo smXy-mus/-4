@@ -627,7 +627,6 @@ float* synthParameterPointer(SynthParameters& p,int index){
 }
 const float kSynthMinimum[18]={0.001f,0.001f,0.0f,0.001f,0.01f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.05f,0.0f,0.0f,0.0f,0.05f,0.0f,-1.0f};
 const float kSynthMaximum[18]={5.0f,5.0f,1.0f,8.0f,1.0f,0.95f,4.0f,4.0f,1.0f,1.0f,1.0f,0.95f,1.0f,1.0f,0.5f,20.0f,1.0f,1.0f};
-int synthParameterValue(int index,const SynthParameters& p){float* value=synthParameterPointer(const_cast<SynthParameters&>(p),index);return value?static_cast<int>(std::lround(*value*100.0f)):0;}
 void formatSynthParameter(int index,const SynthParameters& p,char* output,std::size_t capacity){
     float* value=synthParameterPointer(const_cast<SynthParameters&>(p),index);
     if(!value){std::snprintf(output,capacity,"-");return;}
@@ -1210,13 +1209,14 @@ void render(){
         setWorkspaceTransform(true);
         switch(s.page){case PLAYLIST:playlist();drawSynthEditor();break;case RACK:rack();break;case PIANO:piano();break;case MIXER:mixer();break;case BROWSER:browser();break;}
         drawWorkspaceHover();
+        if(s.page==activePage)drawContextMenu();
         fill(20,145,1880,30,Color{35,43,54,255});
         border(20,145,1880,900,index==static_cast<int>(activePage)?BLUE:GRID);
         text(34,155,names[index],index==static_cast<int>(activePage)?FG:DIM,1);
         fill(1884,1014,16,16,BLUE);
     }
     s.page=activePage;setWorkspaceTransform(false);
-    drawContextMenu();fill(0,1048,W,32,Color{14,16,20,255});
+    fill(0,1048,W,32,Color{14,16,20,255});
     text(22,1056,"NEXUS AUDIO  MULTI-WINDOW WORKSPACE",DIM,1);
     text(1110,1056,"F5 PLAYLIST | F6 RACK | F7 PIANO | F8 BROWSER | F9 MIXER | F10 AUDIO",DIM,1);
     text(22,1028,statusMessage,BLUE,1);drawMouseCursor();
