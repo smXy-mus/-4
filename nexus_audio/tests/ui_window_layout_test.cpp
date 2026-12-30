@@ -5,6 +5,11 @@ int main() {
     using Layout=nexus::UiWindowLayout;
     using Window=Layout::Window;
     Layout layout;
+    layout.setVisible(Window::browser,true);
+    assert(layout.get(Window::playlist).bounds.width!=layout.get(Window::rack).bounds.width);
+    layout.focus(Window::rack);
+    assert(layout.get(Window::rack).z>layout.get(Window::playlist).z);
+    layout.focus(Window::playlist);
 
     // Highest visible window wins hit testing and becomes frontmost on press.
     layout.get(Window::browser).bounds={100,100,1000,700};
