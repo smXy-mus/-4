@@ -58,6 +58,7 @@ Use a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-m
 - **F10:** start/stop native AudioOut worker.
 - **Workspace window:** drag the panel title strip to move; drag the bottom-right corner grip to resize. The current workspace layout is saved independently of the NXA project.
 - **Browser mouse:** double-click a folder to enter; double-click a WAV to preview. Use UP, REFRESH, PROJECT, USB 0, USB 1, Add to Project Library, Play Preview and Stop Preview.
+- **Mouse wheel:** Browser selection scrolls only while the pointer is over the file list; Piano Roll pitch/zoom/timeline scrolling responds only while the pointer is over the note grid, using the moved/resized workspace coordinates.
 - **Browser keyboard:** Up/Down select; Enter or Right opens a folder or previews a WAV; Backspace, Escape or Left goes to the parent folder; Space previews; PageUp/PageDown scroll by a page; I imports the selected WAV.
 - **Browser DS4:** D-pad Up/Down selects; Left or Circle goes up; Right or Cross opens/previews; Triangle previews.
 - **Playlist:** Ctrl+N create; Ctrl+A select all; Ctrl+D duplicate; Delete/Backspace remove; arrows move; Shift+Left/Right resize; Ctrl-drag marquee; Ctrl+Shift-drag adds to selection.
