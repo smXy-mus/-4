@@ -18,6 +18,7 @@ struct ProjectData {
         std::uint8_t track=0, kind=0, active=0;
         std::uint32_t id=0;
         std::uint8_t muted=0;
+        std::uint32_t source_offset_frames=0;
     };
     struct NoteRecord {
         std::uint16_t start=0, length=0;
@@ -61,13 +62,14 @@ struct ProjectData {
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=7;
+    static constexpr std::uint16_t kVersion=8;
     static constexpr std::size_t kMaxBytes=16384;
     static constexpr std::size_t kV5PayloadBytes=
         32*12 + 256*11 + 128 + 3 + 4 + 128*40 + (32+16)*10 + 176*(2+4*7);
     static constexpr std::size_t kV6PayloadBytes=kV5PayloadBytes+6+6*2*(2+1+4*4+4);
     static constexpr std::size_t kV7PayloadBytes=kV6PayloadBytes+6*6*4;
-    static_assert(16+kV7PayloadBytes<=kMaxBytes,"NXA v7 payload exceeds fixed project buffer");
+    static constexpr std::size_t kV8PayloadBytes=kV7PayloadBytes+32*4;
+    static_assert(16+kV8PayloadBytes<=kMaxBytes,"NXA v8 payload exceeds fixed project buffer");
 
     static bool save(const char* path,const ProjectData& data) noexcept {
         if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
@@ -168,6 +170,7 @@ public:
                synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
             for(const float value:values)put32(bytes,p,float_bits(value));
         }
+        for(const auto& clip:data.clips)put32(bytes,p,clip.source_offset_frames);
         if(p>kMaxBytes) return false;
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
@@ -205,7 +208,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=6&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=6&&version!=7&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -278,6 +281,7 @@ public:
                synth.sustain<0.0f||synth.sustain>1.0f||synth.release<0.001f||synth.release>8.0f||
                synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
         }
+        if(version>=8)for(auto& clip:candidate.clips)clip.source_offset_frames=take32(bytes,p);
         if(p!=size)return false;
         MixerGraphModel graphValidator;
         if(version>=5) {
