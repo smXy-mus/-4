@@ -46,6 +46,9 @@ This checklist separates implemented source features from evidence that must be 
 
 ## Beta decision
 Do not label a build a public beta until the clean build, install/launch, input, project persistence and audible-output gates above have evidence. Keep unresolved items visible in release notes.
-\n\n## Built-in instruments and effects\n- [ ] In Playlist, cycle each of the five track synths and verify all five sound distinct during pattern playback; save/reload NXA and verify instrument choices persist.
+
+
+## Built-in instruments and effects
+- [ ] In Playlist, cycle each of the five track synths and verify all five sound distinct during pattern playback; save/reload NXA and verify instrument choices persist.
 - [ ] In Mixer INSERTS, load effects into FX 1 and FX 2, verify all 50 picker entries can be selected, drag parameter and wet/dry sliders, bypass/re-enable, and save/reload NXA v6.
-- [ ] Verify two effect slots process the actual track signal in sequence and do not cause audible dropouts or excessive CPU load on the PS4.\n
+- [ ] Verify two effect slots process the actual track signal in sequence and do not cause audible dropouts or excessive CPU load on the PS4.
