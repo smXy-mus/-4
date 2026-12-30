@@ -14,10 +14,10 @@ public:
         std::uint8_t track = 0;
         std::uint8_t kind = 0;
         std::uint32_t id = 0;
-        std::uint32_t source_offset_frames = 0;
         bool active = false;
         bool selected = false;
         bool muted = false;
+        std::uint32_t source_offset_frames = 0;
     };
 
     PlaylistModel() noexcept {
@@ -37,7 +37,7 @@ public:
                 Clip& c = clips_[i];
                 c.start = static_cast<std::uint16_t>(std::min<unsigned>(start, 15));
                 c.length = static_cast<std::uint16_t>(std::min<unsigned>(length, 16u-c.start));
-                c.track = track; c.kind = kind; c.id = next_id_++; c.active = true; c.selected = true; c.muted = false;
+                c.track = track; c.kind = kind; c.id = next_id_++; c.active = true; c.selected = true; c.muted = false; c.source_offset_frames=0;
                 selected_ = static_cast<int>(i);
                 return true;
             }
