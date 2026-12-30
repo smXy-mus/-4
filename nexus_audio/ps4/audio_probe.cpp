@@ -422,6 +422,11 @@ void loadProjectFrom(const char* sourcePath){
     auto playlist=s.playlist;auto piano=s.piano;
     if(!playlist.import_state(clips)||!piano.import_state(notes)){statusMessage="PROJECT DATA INVALID";return;}
     s.playlist=playlist;s.piano=piano;
+    s.waveforms={};
+    for(std::size_t i=0;i<clips.size();++i)if(clips[i].active&&clips[i].kind==0){
+        char clipPath[512];std::snprintf(clipPath,sizeof(clipPath),"/data/nexus_audio/clips/%u.wav",clips[i].id);
+        buildWaveformForClip(clips[i].id,clipPath);
+    }
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)s.channelSteps[r][c]=data.steps[r][c]!=0;
     s.bpm=data.bpm;s.metro=data.metronome!=0;
     nexus::MixerModel restoredMixer;
@@ -601,7 +606,7 @@ void drawPluginEditor(){
     char mixValue[24];std::snprintf(mixValue,sizeof(mixValue),"%.2f",slot.mix);text(1180,710,mixValue,DIM,1);
     button(1370,700,52,30,"-",false);button(1430,700,52,30,"+",false);
 }
-void playlist(){panel(20,145,1880,900,"PLAYLIST ARRANGEMENT");button(1300,150,120,28,"SELECT",playlistTool==TOOL_SELECT);button(1424,150,120,28,"DRAW",playlistTool==TOOL_DRAW);button(1548,150,120,28,"SLICE",playlistTool==TOOL_SLICE);button(1672,150,120,28,"MUTE",playlistTool==TOOL_MUTE);int l=190,t=218,h=118,cw=100;for(int b=0;b<16;++b){char n[8];std::snprintf(n,sizeof(n),"%d",b+1);text(l+b*cw+8,193,n,DIM);line(l+b*cw,t,l+b*cw,1015,GRID);}for(int i=0;i<6;++i){int y=t+i*h;fill(21,y,168,h-2,Color{33,37,45,255});char n[16];std::snprintf(n,sizeof(n),"TRACK %02d",i+1);text(34,y+12,n,i==s.focus?BLUE:FG);button(28,y+46,140,30,synthLabel(s.trackInstruments[static_cast<std::size_t>(i)]),i==s.focus);}for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){const auto*c=s.playlist.at(i);if(!c)continue;int x=l+c->start*cw+4,y=t+c->track*h+10,w=c->length*cw-8;Color col=c->muted?Color{42,45,50,255}:(c->kind?Color{60,88,116,255}:Color{48,98,79,255});fill(x,y,w,76,col);border(x,y,w,76,c->selected?Color{255,190,75,255}:(c->kind?BLUE:GREEN));if(c->muted)text(x+10,y+16,"MUTED",DIM);else if(c->kind)text(x+10,y+16,"PATTERN CLIP",FG);else{char audioLabel[40];std::snprintf(audioLabel,sizeof(audioLabel),"AUDIO CLIP  #%u",c->id);text(x+10,y+16,audioLabel,FG);} }if(s.playlistMarqueeSelecting){const int left=std::min(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar),right=std::max(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar);const int top=std::min(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack),bottom=std::max(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack);border(190+left*100,218+top*118,(right-left+1)*100,(bottom-top+1)*118,Color{255,190,75,255});}}
+void playlist(){panel(20,145,1880,900,"PLAYLIST ARRANGEMENT");button(1300,150,120,28,"SELECT",playlistTool==TOOL_SELECT);button(1424,150,120,28,"DRAW",playlistTool==TOOL_DRAW);button(1548,150,120,28,"SLICE",playlistTool==TOOL_SLICE);button(1672,150,120,28,"MUTE",playlistTool==TOOL_MUTE);int l=190,t=218,h=118,cw=100;for(int b=0;b<16;++b){char n[8];std::snprintf(n,sizeof(n),"%d",b+1);text(l+b*cw+8,193,n,DIM);line(l+b*cw,t,l+b*cw,1015,GRID);}for(int i=0;i<6;++i){int y=t+i*h;fill(21,y,168,h-2,Color{33,37,45,255});char n[16];std::snprintf(n,sizeof(n),"TRACK %02d",i+1);text(34,y+12,n,i==s.focus?BLUE:FG);button(28,y+46,140,30,synthLabel(s.trackInstruments[static_cast<std::size_t>(i)]),i==s.focus);}for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){const auto*c=s.playlist.at(i);if(!c)continue;int x=l+c->start*cw+4,y=t+c->track*h+10,w=c->length*cw-8;Color col=c->muted?Color{42,45,50,255}:(c->kind?Color{60,88,116,255}:Color{48,98,79,255});fill(x,y,w,76,col);border(x,y,w,76,c->selected?Color{255,190,75,255}:(c->kind?BLUE:GREEN));if(c->muted)text(x+10,y+16,"MUTED",DIM);else if(c->kind)text(x+10,y+16,"PATTERN CLIP",FG);else{char audioLabel[40];std::snprintf(audioLabel,sizeof(audioLabel),"AUDIO CLIP  #%u",c->id);text(x+10,y+12,audioLabel,FG);if(const auto* wave=waveformForClip(c->id)){for(std::size_t peak=0;peak<wave->peaks.size();++peak){const int px=x+4+static_cast<int>((w-8)*peak/wave->peaks.size());const int amp=std::max(1,static_cast<int>(wave->peaks[peak]*25.0f));line(px,y+52-amp,px,y+52+amp,GREEN);}}} }if(s.playlistMarqueeSelecting){const int left=std::min(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar),right=std::max(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar);const int top=std::min(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack),bottom=std::max(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack);border(190+left*100,218+top*118,(right-left+1)*100,(bottom-top+1)*118,Color{255,190,75,255});}}
 void rack(){panel(20,145,1880,900,"CHANNEL RACK STEP SEQUENCER");const char*n[]={"KICK","SNARE","CLOSED HAT","OPEN HAT","CLAP","BASS","LEAD","FX"};for(int i=0;i<8;++i){int y=210+i*94;fill(38,y,260,76,Color{34,39,47,255});border(38,y,260,76,GRID);text(58,y+18,n[i],i==s.focus?BLUE:FG);text(58,y+48,"M  S",DIM,1);for(int j=0;j<16;++j){int x=330+j*88;bool on=s.channelSteps[i][j];fill(x,y+10,70,56,on?Color{55,111,91,255}:CELL);border(x,y+10,70,56,j==s.step?BLUE:(on?GREEN:GRID));}}text(40,980,"SELECT STEP TO TOGGLE",DIM);}
 constexpr int PIANO_X=190,PIANO_Y=220,PIANO_ROW_H=54,PIANO_VISIBLE_STEPS=16;
 int piano_step_at(int x){return std::clamp(s.pianoScrollStep+(x-PIANO_X)/s.pianoCellWidth,0,255);}
@@ -992,6 +997,7 @@ bool browserAddSampleToPlaylist(){
     if(!copyFileBounded(libraryPath,clipPath)){
         s.playlist.erase_selected();statusMessage="CLIP ASSET COPY FAILED";return false;
     }
+    buildWaveformForClip(clip->id,clipPath);
     commitHistory();statusMessage="SAMPLE ADDED TO PLAYLIST";return true;
 }
 void browserMoveSelection(int delta) {
