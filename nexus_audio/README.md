@@ -9,8 +9,8 @@ Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and 
 - **Playlist:** 32 fixed-capacity clips across six tracks. Pattern clips schedule Piano Roll notes. Browser WAV import places decoded audio clips on the focused track at the current bar; waveforms are displayed, left-edge trim is non-destructive, and right-edge drag changes arrangement duration.
 - **Channel Rack:** eight independent 16-step rows.
 - **Piano Roll:** fixed-capacity 256-note model, draw/move/resize/delete, velocity, transpose, group selection and scrolling.
-- **Mixer:** 128 legacy tracks, 32 buses and 16 FX returns; gain, pan, mute, solo, typed routing and four sends per graph node. Six Playlist tracks expose two built-in insert slots each, a 52-module picker, four-parameter/wet-dry editor and 32 factory processing presets.
-- **Synths:** five built-in engines, 20 factory presets and an 18-control oscillator lab per Playlist track. Controls include ADSR, filter cutoff/resonance, OSC A/B shapes, blend, detune, unison, pulse width, sub level, FM amount, noise and LFO rate/depth. Saw and pulse use PolyBLEP edge correction; FM and modulation run in the fixed-voice audio renderer.
+- **Mixer:** 128 legacy tracks, 32 buses and 16 FX returns; gain, pan, mute, solo, typed routing and four sends per graph node. Six Playlist tracks expose two built-in insert slots each, a 52-module picker, four-parameter/wet-dry editor and 44 factory processing presets.
+- **Synths:** five built-in engines, 32 factory presets (including hardstyle/rawstyle, hard techno and trance-oriented patches) and an 18-control oscillator lab per Playlist track. The Synth Lab has per-track SAVE/LOAD user-preset buttons; files are stored under `/data/nexus_audio/presets/track_NN.nxp`. Controls include ADSR, filter cutoff/resonance, OSC A/B shapes, blend, detune, unison, pulse width, sub level, FM amount, noise and LFO rate/depth. Saw and pulse use PolyBLEP edge correction; FM and modulation run in the fixed-voice audio renderer.
 - **Project format:** NXA v9 stores Playlist/Piano/Rack/mixer state, synth selection and oscillator settings, insert effect state and non-destructive clip source offsets. Versions 1–8 migrate with defaults for newer fields.
 - **Autosave:** writes `/data/nexus_audio/autosave.nxa` every 60 seconds and attempts recovery when the primary project is missing; Ctrl+Shift+O manually loads autosave. There is no recovery-choice dialog or rotating generations yet.
 - **Undo/redo:** 32 session snapshots. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
@@ -58,7 +58,7 @@ Use a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-m
 ## Remaining work
 
 - Parameter automation lanes and a patchable modulation matrix.
-- User synth-preset save/recall and deeper oscillator/FM ratio controls.
+- User synth-preset named banks / multiple slots per track and deeper oscillator/FM ratio controls.
 - Unique, refined DSP implementations for advanced effects; oversampling, sidechain and long stereo delay/reverb.
 - Stereo Playlist sample playback, streaming decode and time-stretch.
 - Recording, MIDI import/export, quantize/scale highlighting and complete snap behavior.
