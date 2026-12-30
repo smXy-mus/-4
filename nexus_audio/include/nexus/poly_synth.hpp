@@ -200,7 +200,7 @@ private:
                     voice.clip_id == event.clip_id && voice.note_id == event.note_id) {
                     voice.releasing = true;voice.envelope_stage=3;
                     const auto& params=track_parameters_[voice.track];
-                    voice.release_step=std::max(0.000001,voice.level/std::max(1.0,sample_rate_*params.release));
+                    voice.release_step=std::max(0.000001,voice.level/std::max(1.0,static_cast<double>(sample_rate_)*params.release));
                 }
             }
             return;
