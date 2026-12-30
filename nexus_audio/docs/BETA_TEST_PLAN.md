@@ -61,8 +61,8 @@ Do not label a build a public beta until the clean build, install/launch, input,
 
 ## Playlist WAV clips
 - [ ] Import a WAV from Browser with ADD TO PLAYLIST; verify it creates an audio clip on the selected track at the current bar.
-- [ ] Verify the real waveform is visible, clip move/resize works, and project save/reload restores the clip.
-- [ ] Start AudioOut and verify decoded WAV clips play in time through the selected Playlist track's insert effects and mixer routing.
+- [ ] Verify the real waveform is visible, clip move works, left-edge source trim is non-destructive, right-edge resize changes arrangement duration, and NXA v8 save/reload restores the clip and trim.
+- [ ] Start AudioOut and verify decoded WAV clips play in time through the selected Playlist track's insert effects and mixer routing; duplicate/paste an audio clip and verify both instances share the same sample asset.
 - [ ] Verify missing/oversized WAV assets fail safely without blocking the audio thread; verify several clips do not exceed the bounded sample memory budget.
 
 ## Built-in instruments and effects
