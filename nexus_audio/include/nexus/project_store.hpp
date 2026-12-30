@@ -56,20 +56,21 @@ struct ProjectData {
         float mix=1.0f;
     };
     std::array<std::array<PluginRecord,2>,6> plugins{};
-    struct SynthRecord {float attack=0.01f,decay=0.20f,sustain=0.72f,release=0.08f,cutoff=0.72f,resonance=0.10f;};
+    struct SynthRecord {float attack=0.01f,decay=0.20f,sustain=0.72f,release=0.08f,cutoff=0.72f,resonance=0.10f;float osc_a=1.0f,osc_b=2.0f,osc_mix=0.35f,detune=0.08f,unison=0.0f,pulse_width=0.50f,sub_level=0.0f,fm_index=0.0f,noise=0.0f,lfo_rate=2.0f,lfo_depth=0.0f,filter_env=0.0f;};
     std::array<SynthRecord,6> synths{};
 };
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=8;
+    static constexpr std::uint16_t kVersion=9;
     static constexpr std::size_t kMaxBytes=16384;
     static constexpr std::size_t kV5PayloadBytes=
         32*12 + 256*11 + 128 + 3 + 4 + 128*40 + (32+16)*10 + 176*(2+4*7);
     static constexpr std::size_t kV6PayloadBytes=kV5PayloadBytes+6+6*2*(2+1+4*4+4);
     static constexpr std::size_t kV7PayloadBytes=kV6PayloadBytes+6*6*4;
     static constexpr std::size_t kV8PayloadBytes=kV7PayloadBytes+32*4;
-    static_assert(16+kV8PayloadBytes<=kMaxBytes,"NXA v8 payload exceeds fixed project buffer");
+    static constexpr std::size_t kV9PayloadBytes=kV8PayloadBytes+6*12*4;
+    static_assert(16+kV9PayloadBytes<=kMaxBytes,"NXA v9 payload exceeds fixed project buffer");
 
     static bool save(const char* path,const ProjectData& data) noexcept {
         if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
@@ -169,6 +170,10 @@ public:
                synth.sustain<0.0f||synth.sustain>1.0f||synth.release<0.001f||synth.release>8.0f||
                synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
             for(const float value:values)put32(bytes,p,float_bits(value));
+            const float oscillatorValues[]={synth.osc_a,synth.osc_b,synth.osc_mix,synth.detune,synth.unison,synth.pulse_width,synth.sub_level,synth.fm_index,synth.noise,synth.lfo_rate,synth.lfo_depth,synth.filter_env};
+            for(const float value:oscillatorValues)if(!std::isfinite(value))return false;
+            if(synth.osc_a<0.0f||synth.osc_a>4.0f||synth.osc_b<0.0f||synth.osc_b>4.0f||synth.osc_mix<0.0f||synth.osc_mix>1.0f||synth.detune<0.0f||synth.detune>1.0f||synth.unison<0.0f||synth.unison>1.0f||synth.pulse_width<0.05f||synth.pulse_width>0.95f||synth.sub_level<0.0f||synth.sub_level>1.0f||synth.fm_index<0.0f||synth.fm_index>1.0f||synth.noise<0.0f||synth.noise>0.5f||synth.lfo_rate<0.05f||synth.lfo_rate>20.0f||synth.lfo_depth<0.0f||synth.lfo_depth>1.0f||synth.filter_env< -1.0f||synth.filter_env>1.0f)return false;
+            for(const float value:oscillatorValues)put32(bytes,p,float_bits(value));
         }
         for(const auto& clip:data.clips)put32(bytes,p,clip.source_offset_frames);
         if(p>kMaxBytes) return false;
@@ -208,7 +213,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=6&&version!=7&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=6&&version!=7&&version!=8&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -280,6 +285,11 @@ public:
             if(synth.attack<0.001f||synth.attack>5.0f||synth.decay<0.001f||synth.decay>5.0f||
                synth.sustain<0.0f||synth.sustain>1.0f||synth.release<0.001f||synth.release>8.0f||
                synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
+        }
+        if(version>=9)for(auto& synth:candidate.synths) {
+            float* values[]={&synth.osc_a,&synth.osc_b,&synth.osc_mix,&synth.detune,&synth.unison,&synth.pulse_width,&synth.sub_level,&synth.fm_index,&synth.noise,&synth.lfo_rate,&synth.lfo_depth,&synth.filter_env};
+            for(float* value:values)*value=bits_float(take32(bytes,p));
+            if(synth.osc_a<0.0f||synth.osc_a>4.0f||synth.osc_b<0.0f||synth.osc_b>4.0f||synth.osc_mix<0.0f||synth.osc_mix>1.0f||synth.detune<0.0f||synth.detune>1.0f||synth.unison<0.0f||synth.unison>1.0f||synth.pulse_width<0.05f||synth.pulse_width>0.95f||synth.sub_level<0.0f||synth.sub_level>1.0f||synth.fm_index<0.0f||synth.fm_index>1.0f||synth.noise<0.0f||synth.noise>0.5f||synth.lfo_rate<0.05f||synth.lfo_rate>20.0f||synth.lfo_depth<0.0f||synth.lfo_depth>1.0f||synth.filter_env< -1.0f||synth.filter_env>1.0f)return false;
         }
         if(version>=8)for(auto& clip:candidate.clips)clip.source_offset_frames=take32(bytes,p);
         if(p!=size)return false;
