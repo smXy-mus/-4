@@ -5,7 +5,7 @@
 
 namespace nexus {
 struct PluginPreset {const char* name;BuiltinPluginId id;std::array<float,4> parameters;float mix;};
-inline constexpr std::array<PluginPreset,32> kPluginPresets{{
+inline constexpr std::array<PluginPreset,44> kPluginPresets{{
  {"Vocal Peak Catch",BuiltinPluginId::limiter,{{0.82f,80.0f,0.0f,1.0f}},1.0f},
  {"Transparent Master",BuiltinPluginId::limiter,{{0.94f,120.0f,0.0f,1.0f}},1.0f},
  {"Drum Bus Ceiling",BuiltinPluginId::limiter,{{0.88f,45.0f,0.0f,1.0f}},1.0f},
@@ -37,6 +37,18 @@ inline constexpr std::array<PluginPreset,32> kPluginPresets{{
  {"Ping Pong Throw",BuiltinPluginId::ping_pong_delay,{{500.0f,0.48f,1.0f,0.35f}},0.32f},
  {"Tight Gate",BuiltinPluginId::gate,{{-48.0f,2.0f,110.0f,-65.0f}},1.0f},
  {"Wide Synth Bus",BuiltinPluginId::stereo_width,{{1.35f,1.0f,1.0f,0.0f}},0.8f},
- {"Clean Stereo",BuiltinPluginId::balance,{{0.0f,1.0f,1.0f,0.0f}},1.0f}
+ {"Clean Stereo",BuiltinPluginId::balance,{{0.0f,1.0f,1.0f,0.0f}},1.0f},
+ {"Hard Kick Punch",BuiltinPluginId::transient_shaper,{{0.72f,0.18f,0.0f,1.0f}},0.85f},
+ {"Hard Kick Clip",BuiltinPluginId::soft_clipper,{{2.6f,0.72f,0.0f,1.0f}},0.72f},
+ {"Raw Bass Bite",BuiltinPluginId::overdrive,{{2.8f,0.62f,0.72f,1.0f}},0.24f},
+ {"Reverse Bass Control",BuiltinPluginId::compressor,{{0.36f,4.5f,3.0f,70.0f}},0.9f},
+ {"Hardstyle Lead Width",BuiltinPluginId::stereo_width,{{1.55f,1.0f,1.0f,0.0f}},0.72f},
+ {"Trance Lead Shine",BuiltinPluginId::parametric_eq,{{-1.5f,1.8f,2.6f,4600.0f}},0.82f},
+ {"Festival Lead Chorus",BuiltinPluginId::chorus,{{0.82f,0.64f,3.8f,0.45f}},0.38f},
+ {"Big Room Delay",BuiltinPluginId::ping_pong_delay,{{375.0f,0.42f,1.0f,0.28f}},0.28f},
+ {"Rave Stab Room",BuiltinPluginId::room_reverb,{{0.32f,0.62f,0.55f,0.18f}},0.2f},
+ {"Hard Techno Bus Glue",BuiltinPluginId::compressor,{{0.48f,3.2f,12.0f,90.0f}},0.82f},
+ {"Industrial Crunch",BuiltinPluginId::tape_saturation,{{3.2f,0.48f,0.12f,1.0f}},0.46f},
+ {"Master Safety Ceiling",BuiltinPluginId::limiter,{{0.9f,100.0f,0.0f,1.0f}},1.0f}
 }};
 } // namespace nexus
