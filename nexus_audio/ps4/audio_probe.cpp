@@ -346,6 +346,15 @@ void saveProjectTo(const char* targetPath,const char* successText){
     for(std::size_t i=0;i<notes.size();++i){const auto& n=notes[i];data.notes[i]={n.start,n.length,n.pitch,n.velocity,static_cast<std::uint8_t>(n.active),n.id};}
     for(std::size_t r=0;r<8;++r)for(std::size_t c=0;c<16;++c)data.steps[r][c]=s.channelSteps[r][c]?1:0;
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
+    for(std::size_t track=0;track<s.trackInstruments.size();++track)
+        data.instruments[track]=static_cast<std::uint8_t>(s.trackInstruments[track]);
+    for(std::size_t track=0;track<data.plugins.size();++track)
+        for(std::size_t slot=0;slot<2;++slot) {
+            const auto& source=s.trackPlugins[track][slot];
+            auto& target=data.plugins[track][slot];
+            target.id=static_cast<std::uint16_t>(source.id);target.enabled=source.enabled?1:0;
+            target.parameters=source.parameters;target.mix=source.mix;
+        }
     exportGraph(data);
     data.masterGain=s.mixer.master_gain();
     for(std::size_t i=0;i<data.mixer.size();++i){const auto& c=s.mixer.channel(i);data.mixer[i].gain=c.gain;data.mixer[i].pan=c.pan;
@@ -375,6 +384,15 @@ void loadProjectFrom(const char* sourcePath){
         for(std::size_t j=0;j<c.sends.size();++j)if(!restoredMixer.set_send(i,j,c.sends[j].destination,c.sends[j].active?c.sends[j].level:0.0f)){statusMessage="PROJECT MIXER INVALID";return;}
     }
     s.mixer=restoredMixer;
+    for(std::size_t track=0;track<s.trackInstruments.size();++track)
+        s.trackInstruments[track]=static_cast<SynthInstrument>(data.instruments[track]);
+    for(std::size_t track=0;track<data.plugins.size();++track)
+        for(std::size_t slot=0;slot<2;++slot) {
+            const auto& source=data.plugins[track][slot];
+            auto& target=s.trackPlugins[track][slot];
+            target.id=static_cast<nexus::BuiltinPluginId>(source.id);
+            target.enabled=source.enabled!=0;target.parameters=source.parameters;target.mix=source.mix;
+        }
     importGraph(data);
     history=decltype(history){};history.push(captureEditor());
     statusMessage="PROJECT LOADED";
