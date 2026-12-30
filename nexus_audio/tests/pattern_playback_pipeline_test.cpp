@@ -13,6 +13,8 @@ int main() {
     nexus::TransportClock clock(48000, 120);
 
     // Default Playlist has a pattern clip at bar 3, track 1.
+    assert(playback.set_instrument(1,nexus::PolySynth::Instrument::fm_bell));
+    assert(playback.instrument(1)==nexus::PolySynth::Instrument::fm_bell);
     assert(piano.create(0, 69, 1, 120));
     clock.set_position_ticks(3u * nexus::PatternScheduler::kTicksPerBar - 1);
     clock.start();
