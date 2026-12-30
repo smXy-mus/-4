@@ -147,6 +147,8 @@ private:
     };
 
     static double table_read(const std::array<float,kWaveSize>& table,double phase) noexcept {
+        while(phase>=static_cast<double>(kWaveSize))phase-=kWaveSize;
+        while(phase<0.0)phase+=kWaveSize;
         const std::size_t index=static_cast<std::size_t>(phase);
         const std::size_t next=(index+1)&(kWaveSize-1);
         const double fraction=phase-static_cast<double>(index);
@@ -168,8 +170,8 @@ private:
             case Instrument::wavetable:
                 return table_read(wavetable_,voice.phase);
             case Instrument::pluck:
-                return (0.7*sine+0.2*table_read(sine_,voice.phase*2.0>=kWaveSize?voice.phase*2.0-kWaveSize:voice.phase*2.0)+
-                        0.1*table_read(sine_,voice.phase*3.0>=kWaveSize?voice.phase*3.0-kWaveSize:voice.phase*3.0))*voice.pluck_decay;
+                return (0.7*sine+0.2*table_read(sine_,voice.phase*2.0)+
+                        0.1*table_read(sine_,voice.phase*3.0))*voice.pluck_decay;
             case Instrument::chip:
                 return 0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);
         }
