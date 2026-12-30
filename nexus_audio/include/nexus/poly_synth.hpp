@@ -226,8 +226,8 @@ private:
         target->age = ++age_counter_;
         target->phase_step = phase_steps_[event.pitch];
         const auto& params=track_parameters_[event.track];
-        target->attack_step=1.0/std::max(1.0,sample_rate_*params.attack);
-        target->decay_step=(1.0-params.sustain)/std::max(1.0,sample_rate_*params.decay);
+        target->attack_step=1.0/std::max(1.0,static_cast<double>(sample_rate_)*params.attack);
+        target->decay_step=(1.0-params.sustain)/std::max(1.0,static_cast<double>(sample_rate_)*params.decay);
         target->instrument=track_instruments_[event.track];
         target->mod_phase_step=target->phase_step*2.0;
         target->pluck_decay=1.0;
