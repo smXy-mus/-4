@@ -677,7 +677,7 @@ bool saveUserSynthPreset(){
     char path[160];std::snprintf(path,sizeof(path),"/data/nexus_audio/presets/track_%02d.nxp",s.synthEditorTrack+1);
     UserSynthPresetFile file{{'N','X','S','Y','N','T','H','1'},1u,static_cast<std::uint32_t>(s.trackInstruments[static_cast<std::size_t>(s.synthEditorTrack)]),s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)]};
     FILE* out=std::fopen(path,"wb");if(!out){statusMessage="USER PRESET SAVE FAILED";return false;}
-    const bool ok=std::fwrite(&file,sizeof(file),1,out)==1&&std::fclose(out)==0;
+    const bool wrote=std::fwrite(&file,sizeof(file),1,out)==1;const bool closed=std::fclose(out)==0;const bool ok=wrote&&closed;
     statusMessage=ok?"USER PRESET SAVED":"USER PRESET SAVE FAILED";return ok;
 }
 bool loadUserSynthPreset(){
