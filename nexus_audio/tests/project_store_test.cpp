@@ -77,7 +77,12 @@ int main() {
     assert(std::fclose(v5file)==0);
     version5[4]=5;version5[5]=0;
     for(int i=0;i<4;++i)version5[8+i]=static_cast<std::uint8_t>(nexus::ProjectStore::kV5PayloadBytes>>(i*8));
-    const auto v5sum=v4crc(version5.data()+16,nexus::ProjectStore::kV5PayloadBytes);
+    auto v5crc=[](const std::uint8_t* data,std::size_t size){
+        std::uint32_t value=0xFFFFFFFFu;
+        for(std::size_t i=0;i<size;++i){value^=data[i];for(int bit=0;bit<8;++bit)value=(value>>1)^(0xEDB88320u&static_cast<std::uint32_t>(-static_cast<std::int32_t>(value&1u)));}
+        return ~value;
+    };
+    const auto v5sum=v5crc(version5.data()+16,nexus::ProjectStore::kV5PayloadBytes);
     for(int i=0;i<4;++i)version5[12+i]=static_cast<std::uint8_t>(v5sum>>(i*8));
     v5file=std::fopen(path,"wb");
     assert(v5file&&std::fwrite(version5.data(),1,version5.size(),v5file)==version5.size());
