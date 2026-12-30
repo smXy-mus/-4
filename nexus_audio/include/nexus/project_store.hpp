@@ -170,6 +170,8 @@ public:
                synth.sustain<0.0f||synth.sustain>1.0f||synth.release<0.001f||synth.release>8.0f||
                synth.cutoff<0.01f||synth.cutoff>1.0f||synth.resonance<0.0f||synth.resonance>0.95f)return false;
             for(const float value:values)put32(bytes,p,float_bits(value));
+        }
+        for(const auto& synth:data.synths) {
             const float oscillatorValues[]={synth.osc_a,synth.osc_b,synth.osc_mix,synth.detune,synth.unison,synth.pulse_width,synth.sub_level,synth.fm_index,synth.noise,synth.lfo_rate,synth.lfo_depth,synth.filter_env};
             for(const float value:oscillatorValues)if(!std::isfinite(value))return false;
             if(synth.osc_a<0.0f||synth.osc_a>4.0f||synth.osc_b<0.0f||synth.osc_b>4.0f||synth.osc_mix<0.0f||synth.osc_mix>1.0f||synth.detune<0.0f||synth.detune>1.0f||synth.unison<0.0f||synth.unison>1.0f||synth.pulse_width<0.05f||synth.pulse_width>0.95f||synth.sub_level<0.0f||synth.sub_level>1.0f||synth.fm_index<0.0f||synth.fm_index>1.0f||synth.noise<0.0f||synth.noise>0.5f||synth.lfo_rate<0.05f||synth.lfo_rate>20.0f||synth.lfo_depth<0.0f||synth.lfo_depth>1.0f||synth.filter_env< -1.0f||synth.filter_env>1.0f)return false;
