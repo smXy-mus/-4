@@ -143,6 +143,13 @@ bool enqueueSampleClip(std::uint32_t clipId,const char* path){
     if(!audioOutProbe.sampleCommands.try_push(command)){if(sdlOwned)SDL_FreeWAV(decoded);else SDL_free(decoded);return false;}
     return true;
 }
+void enqueueAllPlaylistSamples(){
+    for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){
+        const auto* clip=s.playlist.at(i);if(!clip||clip->kind!=0)continue;
+        char path[512];std::snprintf(path,sizeof(path),"/data/nexus_audio/clips/%u.wav",clip->id);
+        enqueueSampleClip(clip->id,path);
+    }
+}
 struct AudioPlaybackRuntime {
     nexus::AudioEngine engine{};
     nexus::AudioEngine::RoutedWorkspace workspace{};
@@ -328,6 +335,7 @@ bool startAudioOutProbe() {
         statusMessage = "AUDIO TEST THREAD FAILED";
         return false;
     }
+    enqueueAllPlaylistSamples();
     statusMessage = "PATTERN AUDIO ACTIVE - F10 TO STOP";
     return true;
 }
@@ -517,6 +525,7 @@ void loadProjectFrom(const char* sourcePath){
             target.enabled=source.enabled!=0;target.parameters=source.parameters;target.mix=source.mix;
         }
     importGraph(data);
+    if(audioOutProbe.thread)enqueueAllPlaylistSamples();
     history=decltype(history){};history.push(captureEditor());
     statusMessage="PROJECT LOADED";
     std::printf("NEXUS: %s (%s)\\n",statusMessage,sourcePath);
@@ -1067,7 +1076,8 @@ bool browserAddSampleToPlaylist(){
         s.playlist.erase_selected();statusMessage="CLIP ASSET COPY FAILED";return false;
     }
     buildWaveformForClip(clip->id,clipPath);
-    commitHistory();statusMessage="SAMPLE ADDED TO PLAYLIST";return true;
+    if(audioOutProbe.thread&&!enqueueSampleClip(clip->id,clipPath))statusMessage="CLIP PLACED - AUDIO LOAD QUEUE FULL";
+    commitHistory();if(std::strcmp(statusMessage,"CLIP PLACED - AUDIO LOAD QUEUE FULL")!=0)statusMessage="SAMPLE ADDED TO PLAYLIST";return true;
 }
 void browserMoveSelection(int delta) {
     if(browserEntryCount==0){browserSelected=0;return;}
