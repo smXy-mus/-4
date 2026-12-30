@@ -39,7 +39,7 @@ inline constexpr std::array<PluginPreset,44> kPluginPresets{{
  {"Wide Synth Bus",BuiltinPluginId::stereo_width,{{1.35f,1.0f,1.0f,0.0f}},0.8f},
  {"Clean Stereo",BuiltinPluginId::balance,{{0.0f,1.0f,1.0f,0.0f}},1.0f},
  {"Hard Kick Punch",BuiltinPluginId::transient_shaper,{{0.72f,0.18f,0.0f,1.0f}},0.85f},
- {"Hard Kick Clip",BuiltinPluginId::soft_clipper,{{2.6f,0.72f,0.0f,1.0f}},0.72f},
+ {"Hard Kick Clip",BuiltinPluginId::soft_clip,{{2.6f,0.72f,0.0f,1.0f}},0.72f},
  {"Raw Bass Bite",BuiltinPluginId::overdrive,{{2.8f,0.62f,0.72f,1.0f}},0.24f},
  {"Reverse Bass Control",BuiltinPluginId::compressor,{{0.36f,4.5f,3.0f,70.0f}},0.9f},
  {"Hardstyle Lead Width",BuiltinPluginId::stereo_width,{{1.55f,1.0f,1.0f,0.0f}},0.72f},
