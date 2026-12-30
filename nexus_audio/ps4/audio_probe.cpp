@@ -627,11 +627,6 @@ float* synthParameterPointer(SynthParameters& p,int index){
 }
 const float kSynthMinimum[18]={0.001f,0.001f,0.0f,0.001f,0.01f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.05f,0.0f,0.0f,0.0f,0.05f,0.0f,-1.0f};
 const float kSynthMaximum[18]={5.0f,5.0f,1.0f,8.0f,1.0f,0.95f,4.0f,4.0f,1.0f,1.0f,1.0f,0.95f,1.0f,1.0f,0.5f,20.0f,1.0f,1.0f};
-float* synthParameterPointer(SynthParameters& p,int index){
-    switch(index){case 0:return &p.attack;case 1:return &p.decay;case 2:return &p.sustain;case 3:return &p.release;case 4:return &p.cutoff;case 5:return &p.resonance;case 6:return &p.osc_a;case 7:return &p.osc_b;case 8:return &p.osc_mix;case 9:return &p.detune;case 10:return &p.unison;case 11:return &p.pulse_width;case 12:return &p.sub_level;case 13:return &p.fm_index;case 14:return &p.noise;case 15:return &p.lfo_rate;case 16:return &p.lfo_depth;case 17:return &p.filter_env;default:return nullptr;}
-}
-const float kSynthMinimum[18]={0.001f,0.001f,0.0f,0.001f,0.01f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.05f,0.0f,0.0f,0.0f,0.05f,0.0f,-1.0f};
-const float kSynthMaximum[18]={5.0f,5.0f,1.0f,8.0f,1.0f,0.95f,4.0f,4.0f,1.0f,1.0f,1.0f,0.95f,1.0f,1.0f,0.5f,20.0f,1.0f,1.0f};
 int synthParameterValue(int index,const SynthParameters& p){float* value=synthParameterPointer(const_cast<SynthParameters&>(p),index);return value?static_cast<int>(std::lround(*value*100.0f)):0;}
 void adjustSynthParameter(int index,float direction){
     auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
