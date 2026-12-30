@@ -123,5 +123,15 @@ int main() {
     assert(audioAssets.copy_selected(copied,copiedCount)&&copiedCount==1);
     assert(audioAssets.paste_clips(copied,copiedCount,4,0));
     assert(audioAssets.selected()->kind==0&&audioAssets.selected()->id==sharedAssetId);
+    nexus::PlaylistModel trim;
+    trim.select_all();assert(trim.erase_selected());
+    assert(trim.create(4,0,4,0));
+    assert(trim.trim_selected_left(1,48000));
+    assert(trim.selected()->start==5&&trim.selected()->length==3);
+    assert(trim.selected()->source_offset_frames==48000);
+    assert(trim.trim_selected_left(-1,48000));
+    assert(trim.selected()->start==4&&trim.selected()->length==4);
+    assert(trim.selected()->source_offset_frames==0);
+    assert(!trim.trim_selected_left(-1,48000));
     return 0;
 }
