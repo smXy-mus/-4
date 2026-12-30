@@ -50,8 +50,10 @@ int main() {
     badSize.windows[0].bounds.width=12;
     assert(!restored.restore(badSize));
 
-    // Hidden windows cannot receive pointer events.
-    assert(layout.topmostAt(clamped.x+1,clamped.y+1)!=static_cast<int>(Window::browser));
+    // Hide every window to prove an invisible Browser cannot be hit-tested.
+    for(std::size_t i=0;i<Layout::kWindowCount;++i)
+        layout.setVisible(static_cast<Window>(i),false);
+    assert(layout.topmostAt(clamped.x+1,clamped.y+1)==-1);
     assert(!layout.beginPointer(clamped.x+1,clamped.y+1));
     return 0;
 }
