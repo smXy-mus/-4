@@ -2,6 +2,7 @@
 #include "nexus/playlist_model.hpp"
 #include "nexus/piano_roll_model.hpp"
 #include <array>
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstdint>
@@ -82,6 +83,34 @@ int main() {
     assert(std::fabs(loaded.synths[0].sub_level-0.22f)<0.0001f&&std::fabs(loaded.synths[0].fm_index-0.55f)<0.0001f);
     assert(std::fabs(loaded.synths[0].noise-0.07f)<0.0001f&&std::fabs(loaded.synths[0].lfo_rate-4.5f)<0.0001f);
     assert(std::fabs(loaded.synths[0].lfo_depth-0.63f)<0.0001f&&std::fabs(loaded.synths[0].filter_env+0.4f)<0.0001f);
+
+    // Version 8 keeps source-trim offsets but has no oscillator extension.
+    std::array<std::uint8_t,16+nexus::ProjectStore::kV9PayloadBytes> version9{};
+    std::FILE* v9file=std::fopen(path,"rb");
+    assert(v9file&&std::fread(version9.data(),1,version9.size(),v9file)==version9.size());
+    assert(std::fclose(v9file)==0);
+    std::array<std::uint8_t,16+nexus::ProjectStore::kV8PayloadBytes> version8{};
+    constexpr std::size_t v9OscillatorOffset=16+nexus::ProjectStore::kV7PayloadBytes;
+    std::copy_n(version9.begin(),v9OscillatorOffset,version8.begin());
+    std::copy(version9.begin()+static_cast<std::ptrdiff_t>(v9OscillatorOffset+6*12*4),version9.end(),
+              version8.begin()+static_cast<std::ptrdiff_t>(v9OscillatorOffset));
+    version8[4]=8;version8[5]=0;
+    for(int i=0;i<4;++i)version8[8+i]=static_cast<std::uint8_t>(nexus::ProjectStore::kV8PayloadBytes>>(i*8));
+    auto v8crc=[](const std::uint8_t* data,std::size_t size){
+        std::uint32_t value=0xFFFFFFFFu;
+        for(std::size_t i=0;i<size;++i){value^=data[i];for(int bit=0;bit<8;++bit)value=(value>>1)^(0xEDB88320u&static_cast<std::uint32_t>(-static_cast<std::int32_t>(value&1u)));}
+        return ~value;
+    };
+    const auto v8sum=v8crc(version8.data()+16,nexus::ProjectStore::kV8PayloadBytes);
+    for(int i=0;i<4;++i)version8[12+i]=static_cast<std::uint8_t>(v8sum>>(i*8));
+    v9file=std::fopen(path,"wb");
+    assert(v9file&&std::fwrite(version8.data(),1,version8.size(),v9file)==version8.size());
+    assert(std::fclose(v9file)==0);
+    nexus::ProjectData migratedV8{};
+    assert(nexus::ProjectStore::load(path,migratedV8));
+    assert(migratedV8.clips[0].source_offset_frames==123456);
+    assert(migratedV8.synths[0].osc_a==1.0f&&migratedV8.synths[0].osc_b==2.0f);
+
     assert(loaded.plugins[0][0].enabled==1);
     assert(loaded.plugins[0][0].id==static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive));
     assert(std::fabs(loaded.plugins[0][0].mix-0.75f)<0.0001f);
