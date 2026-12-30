@@ -50,6 +50,19 @@ int main() {
     badSize.windows[0].bounds.width=12;
     assert(!restored.restore(badSize));
 
+    // Restoring a layout cancels an in-progress pointer gesture and clamps
+    // persisted coordinates before they can participate in hit testing.
+    auto offscreen=saved;
+    offscreen.windows[4].visible=true;
+    offscreen.windows[4].bounds.x=-5000;
+    offscreen.windows[4].bounds.y=9000;
+    assert(restored.beginPointer(25,155));
+    assert(restored.restore(offscreen));
+    assert(restored.gesture()==Layout::Gesture::none);
+    assert(restored.get(Window::browser).bounds.x==0);
+    assert(restored.get(Window::browser).bounds.y==
+           Layout::kScreenHeight-restored.get(Window::browser).bounds.height);
+
     // Hide every window to prove an invisible Browser cannot be hit-tested.
     for(std::size_t i=0;i<Layout::kWindowCount;++i)
         layout.setVisible(static_cast<Window>(i),false);
