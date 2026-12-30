@@ -51,7 +51,7 @@ public:
     bool configured() const noexcept { return descriptor_!=nullptr; }
     void reset() noexcept {
         delay_left_.fill(0.0f);delay_right_.fill(0.0f);
-        low_left_=low_right_=band_left_=band_right_=0.0f;
+        low_left_=low_right_=band_left_=band_right_=high_low_left_=high_low_right_=0.0f;
         envelope_left_=envelope_right_=0.0f;
         phase_=0.0;write_=0;held_left_=held_right_=0.0f;hold_counter_=0;
     }
@@ -187,6 +187,21 @@ public:
                     if(p[0]>0.5f){held_left_=0.999f*held_left_+0.001f*l;held_right_=0.999f*held_right_+0.001f*r;}
                     else {held_left_=l;held_right_=r;}
                     l=held_left_;r=held_right_;break;
+                case PluginAlgorithm::eq3: {
+                    const float lowA=std::clamp(180.0f/static_cast<float>(sample_rate_),0.001f,0.5f);
+                    const float edge=std::clamp(p[3],500.0f,8000.0f);
+                    const float edgeA=std::clamp(edge/static_cast<float>(sample_rate_),0.002f,0.75f);
+                    low_left_+=lowA*(in_l-low_left_);low_right_+=lowA*(in_r-low_right_);
+                    band_left_+=edgeA*(in_l-band_left_);band_right_+=edgeA*(in_r-band_right_);
+                    high_low_left_+=std::clamp((edge*0.45f)/static_cast<float>(sample_rate_),0.001f,0.45f)*(in_l-high_low_left_);
+                    high_low_right_+=std::clamp((edge*0.45f)/static_cast<float>(sample_rate_),0.001f,0.45f)*(in_r-high_low_right_);
+                    const float lowL=low_left_,lowR=low_right_;
+                    const float midL=high_low_left_-lowL,midR=high_low_right_-lowR;
+                    const float highL=in_l-high_low_left_,highR=in_r-high_low_right_;
+                    l=lowL*eq_low_gain_+midL*eq_mid_gain_+highL*eq_high_gain_;
+                    r=lowR*eq_low_gain_+midR*eq_mid_gain_+highR*eq_high_gain_;
+                    break;
+                }
             }
             left[i]=in_l+(l-in_l)*mix;
             right[i]=in_r+(r-in_r)*mix;
@@ -201,6 +216,7 @@ private:
         gate_threshold_=std::pow(10.0f,parameters_[0]/20.0f);
         bit_levels_=std::pow(2.0f,std::clamp(parameters_[0],2.0f,16.0f));
         drive_normalizer_=std::tanh(std::max(1.0f,parameters_[0]));
+        eq_low_gain_=std::pow(10.0f,parameters_[0]/20.0f);eq_mid_gain_=std::pow(10.0f,parameters_[1]/20.0f);eq_high_gain_=std::pow(10.0f,parameters_[2]/20.0f);
         phase_step_=6.2831853071795864769*std::max(0.01f,parameters_[0])/
                     static_cast<double>(sample_rate_);
     }
@@ -215,13 +231,14 @@ private:
     std::array<float,kParameterCount> parameters_{};
     float mix_=1.0f;
     std::array<float,kDelaySamples> delay_left_{},delay_right_{};
-    float low_left_=0,low_right_=0,band_left_=0,band_right_=0;
+    float low_left_=0,low_right_=0,band_left_=0,band_right_=0,high_low_left_=0,high_low_right_=0;
     float envelope_left_=0,envelope_right_=0,held_left_=0,held_right_=0;
     std::uint64_t hold_counter_=0;
     std::size_t write_=0;
     double phase_=0.0;
     double phase_step_=0.0;
     float gate_threshold_=0.01f,bit_levels_=256.0f,drive_normalizer_=1.0f;
+    float eq_low_gain_=1.0f,eq_mid_gain_=1.0f,eq_high_gain_=1.0f;
 };
 
 } // namespace nexus
