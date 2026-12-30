@@ -53,6 +53,18 @@ int main() {
            nexus::PatternScheduler::EventType::note_off);
     assert(playback.active_voices() == 0);
 
+    // Decoded mono sample clips are mixed into their Playlist track before
+    // insert processing and typed graph routing.
+    playback.reset_instrument();
+    clock.set_position_ticks(0);clock.start();
+    std::array<float,256> sample{};sample.fill(0.125f);
+    std::array<const float*,6> sampleInputs{};sampleInputs[2]=sample.data();
+    assert(playback.render(playlist,piano,clock,256,sampleInputs.data()));
+    const float* sampleOutput=playback.data();
+    bool sampleAudible=false;
+    for(std::size_t i=0;i<playback.frames()*2;++i)if(std::fabs(sampleOutput[i])>0.01f)sampleAudible=true;
+    assert(sampleAudible);
+
     // Stopped transport produces silence after instrument reset.
     playback.reset_instrument();
     clock.stop();
