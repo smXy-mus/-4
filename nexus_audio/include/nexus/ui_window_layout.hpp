@@ -34,11 +34,11 @@ public:
     };
 
     UiWindowLayout() noexcept {
-        entries_[0]={{20,145,1500,720},0,true};
-        entries_[1]={{920,145,980,500},1,true};
-        entries_[2]={{20,520,1450,525},2,true};
-        entries_[3]={{850,450,1050,595},3,true};
-        entries_[4]={{350,200,1200,700},4,false};
+        entries_[0]={{20,145,1880,900},0,true};
+        entries_[1]={{760,190,1080,560},2,true};
+        entries_[2]={{260,190,1400,850},1,false};
+        entries_[3]={{650,470,1220,570},3,true};
+        entries_[4]={{20,190,1320,820},4,true};
         normalizeZ();
     }
 
