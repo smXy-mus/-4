@@ -1019,7 +1019,7 @@ struct BrowserEntry { char name[256]{}; bool directory=false; std::uint64_t size
 std::array<BrowserEntry,128> browserEntries{};
 std::size_t browserEntryCount=0;
 int browserSelected=0,browserScroll=0;
-char browserPath[512]="/app0/factory";
+char browserPath[512]="/app0/sce_sys";
 Uint32 browserLastClick=0;
 int browserLastClickIndex=-1;
 using BrowserWavInfo = nexus::WavInfo;
@@ -1180,7 +1180,7 @@ void browserClick(int x,int y) {
         else if(x>=870&&x<1010)browserScan("/data/nexus_audio/samples");
         else if(x>=1020&&x<1150)browserScan("/mnt/usb0");
         else if(x>=1160&&x<1270)browserScan("/mnt/usb1");
-        else if(x>=1280&&x<1400)browserScan("/app0/factory");
+        else if(x>=1280&&x<1400)browserScan("/app0/sce_sys");
         return;
     }
     if(x>=45&&x<435&&y>=258&&y<648) {
@@ -1189,7 +1189,7 @@ void browserClick(int x,int y) {
         else if(root==1)browserScan("/mnt/usb0");
         else if(root==2)browserScan("/mnt/usb1");
         else if(root==3)browserScan("/data");
-        else if(root==4)browserScan("/app0/factory");
+        else if(root==4)browserScan("/app0/sce_sys");
         return;
     }
     if(x>=480&&x<1370&&y>=292&&y<932) {
@@ -1214,7 +1214,7 @@ void browser(){
     button(870,198,140,38,"PROJECT");
     button(1020,198,120,38,"USB 0");
     button(1150,198,120,38,"USB 1");
-    button(1280,198,120,38,"FACTORY",std::strcmp(browserPath,"/app0/factory")==0);
+    button(1280,198,120,38,"FACTORY",std::strcmp(browserPath,"/app0/sce_sys")==0);
     fill(1410,198,460,38,Color{22,25,31,255});border(1410,198,460,38,GRID);text(1422,211,browserPath,DIM,1);
     const char* roots[]={"PROJECT SAMPLES","USB DRIVE 0","USB DRIVE 1","SYSTEM DATA","FACTORY BANK"};
     for(int i=0;i<5;++i){const int y=258+i*78;fill(45,y,390,62,(i==0)?Color{43,64,86,255}:CELL);border(45,y,390,62,i==0?BLUE:GRID);text(62,y+23,roots[i],i==0?FG:DIM);}
