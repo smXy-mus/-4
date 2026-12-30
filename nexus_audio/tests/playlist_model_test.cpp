@@ -112,5 +112,16 @@ int main() {
     assert(mute.erase_selected());
     assert(mute.create(2, 0, 2, 0));
     assert(mute.selected() && !mute.selected()->muted);
+    nexus::PlaylistModel audioAssets;
+    audioAssets.select_all();assert(audioAssets.erase_selected());
+    assert(audioAssets.create(0,0,2,0));
+    const auto sharedAssetId=audioAssets.selected()->id;
+    assert(audioAssets.duplicate_selected());
+    assert(audioAssets.selected()->kind==0&&audioAssets.selected()->id==sharedAssetId);
+    std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> copied{};
+    std::size_t copiedCount=0;
+    assert(audioAssets.copy_selected(copied,copiedCount)&&copiedCount==1);
+    assert(audioAssets.paste_clips(copied,copiedCount,4,0));
+    assert(audioAssets.selected()->kind==0&&audioAssets.selected()->id==sharedAssetId);
     return 0;
 }
