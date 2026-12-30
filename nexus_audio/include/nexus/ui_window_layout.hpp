@@ -30,15 +30,15 @@ public:
     };
     struct SavedLayout {
         std::array<SavedEntry,kWindowCount> windows{};
-        std::uint32_t version=2;
+        std::uint32_t version=3;
     };
 
     UiWindowLayout() noexcept {
         entries_[0]={{20,145,1880,900},0,true};
-        entries_[1]={{760,190,1080,560},2,true};
-        entries_[2]={{260,190,1400,850},1,false};
-        entries_[3]={{650,470,1220,570},3,true};
-        entries_[4]={{20,190,1320,820},4,true};
+        entries_[1]={{690,185,1060,440},2,true};
+        entries_[2]={{300,170,1320,820},1,false};
+        entries_[3]={{430,520,1450,500},3,true};
+        entries_[4]={{20,190,560,820},4,false};
         normalizeZ();
     }
 
@@ -52,7 +52,7 @@ public:
     }
 
     bool restore(const SavedLayout& state) noexcept {
-        if(state.version!=2) return false;
+        if(state.version!=3) return false;
         for(const auto& saved:state.windows) {
             if(saved.bounds.width<320 || saved.bounds.height<180 ||
                saved.bounds.width>kScreenWidth || saved.bounds.height>kScreenHeight)
