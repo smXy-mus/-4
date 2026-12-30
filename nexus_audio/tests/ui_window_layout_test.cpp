@@ -26,8 +26,8 @@ int main() {
 
     // Geometry is clamped to the virtual 1920x1080 workspace.
     auto& e=layout.get(Window::browser);
-    e.bounds={1900,1070,500,500};
-    assert(layout.beginPointer(1910,1075));
+    e.bounds={1400,700,500,300};
+    assert(layout.beginPointer(1898,998));
     assert(layout.updatePointer(2500,1800));
     const auto clamped=layout.get(Window::browser).bounds;
     assert(clamped.x>=0 && clamped.y>=0);
