@@ -108,7 +108,10 @@ sce_sys/param.sfo: Makefile
 	$(PKGTOOL) sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	$(PKGTOOL) sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 
-factory: $(wildcard factory/*.wav)\n\t@test -n "$(wildcard factory/*.wav)" || (echo "Missing factory WAV assets"; exit 1)\n\t@mkdir -p factory\n\nfactory/%.wav: factory/%.wav\n\t@test -s "$@"\n\npkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx factory
+factory:
+	@test -s factory/kick_hard.wav -a -s factory/kick_808.wav -a -s factory/snare_crisp.wav -a -s factory/clap_wide.wav -a -s factory/hat_closed.wav -a -s factory/hat_open.wav -a -s factory/tom_low.wav -a -s factory/rim_short.wav -a -s factory/riser_synth.wav -a -s factory/zap_fx.wav || (echo "Missing factory WAV assets"; exit 1)
+
+pkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx factory
 	$(CREATE_GP4) -out $@ --content-id=$(CONTENT_ID) --files "$(PKG_FILES)"
 
 $(PKG): pkg.gp4
