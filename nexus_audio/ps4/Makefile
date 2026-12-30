@@ -45,7 +45,7 @@ LIBS := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lScePad \
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
            -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 PKG_FILES := eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png \
-             sce_module/libc.prx sce_module/libSceFios2.prx
+             sce_module/libc.prx sce_module/libSceFios2.prx factory
 
 .PHONY: all clean check-toolchain
 all: $(PKG)
@@ -108,7 +108,7 @@ sce_sys/param.sfo: Makefile
 	$(PKGTOOL) sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	$(PKGTOOL) sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 
-pkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx
+factory: $(wildcard factory/*.wav)\n\t@test -n "$(wildcard factory/*.wav)" || (echo "Missing factory WAV assets"; exit 1)\n\t@mkdir -p factory\n\nfactory/%.wav: factory/%.wav\n\t@test -s "$@"\n\npkg.gp4: $(EBOOT) sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx factory
 	$(CREATE_GP4) -out $@ --content-id=$(CONTENT_ID) --files "$(PKG_FILES)"
 
 $(PKG): pkg.gp4
