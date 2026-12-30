@@ -20,7 +20,7 @@ public:
 
     enum class Instrument : std::uint8_t { analog_subtractive=0, fm_bell=1, wavetable=2, pluck=3, chip=4 };
 
-    struct Parameters { float attack=0.01f,decay=0.20f,sustain=0.72f,release=0.08f,cutoff=0.72f,resonance=0.10f; };
+    struct Parameters { float attack=0.01f,decay=0.20f,sustain=0.72f,release=0.08f,cutoff=0.72f,resonance=0.10f; float osc_a=1.0f,osc_b=2.0f,osc_mix=0.35f,detune=0.08f,unison=0.0f,pulse_width=0.50f,sub_level=0.0f,fm_index=0.0f,noise=0.0f,lfo_rate=2.0f,lfo_depth=0.0f,filter_env=0.0f; };
 
     explicit PolySynth(std::uint32_t sample_rate = 48000) noexcept {
         if (sample_rate < 8000 || sample_rate > 192000) sample_rate = 48000;
@@ -87,10 +87,12 @@ public:
                 const double wave=render_voice_wave(voice);
                 const double sample=wave*voice.level*voice.velocity_gain*kOutputGain;
                 track_buffers_[voice.track][frame]+=static_cast<float>(sample);
-                voice.phase+=voice.phase_step;
-                if(voice.phase>=kWaveSize)voice.phase-=kWaveSize;
-                voice.mod_phase+=voice.mod_phase_step;
-                if(voice.mod_phase>=kWaveSize)voice.mod_phase-=kWaveSize;
+                voice.phase+=voice.phase_step; if(voice.phase>=kWaveSize)voice.phase-=kWaveSize;
+                voice.phase_b+=voice.phase_step_b; if(voice.phase_b>=kWaveSize)voice.phase_b-=kWaveSize;
+                voice.phase_left+=voice.phase_step_left; if(voice.phase_left>=kWaveSize)voice.phase_left-=kWaveSize;
+                voice.phase_right+=voice.phase_step_right; if(voice.phase_right>=kWaveSize)voice.phase_right-=kWaveSize;
+                voice.mod_phase+=voice.mod_phase_step; if(voice.mod_phase>=kWaveSize)voice.mod_phase-=kWaveSize;
+                voice.lfo_phase+=voice.lfo_phase_step; if(voice.lfo_phase>=kWaveSize)voice.lfo_phase-=kWaveSize;
                 if(voice.instrument==Instrument::pluck)voice.pluck_decay*=0.99965;
             }
         }
@@ -123,7 +125,7 @@ public:
     }
     bool set_parameters(std::size_t track,Parameters parameters) noexcept {
         if(track>=kMaxTracks||!std::isfinite(parameters.attack)||!std::isfinite(parameters.decay)||!std::isfinite(parameters.sustain)||!std::isfinite(parameters.release)||!std::isfinite(parameters.cutoff)||!std::isfinite(parameters.resonance))return false;
-        parameters.attack=std::clamp(parameters.attack,0.001f,5.0f);parameters.decay=std::clamp(parameters.decay,0.001f,5.0f);parameters.sustain=std::clamp(parameters.sustain,0.0f,1.0f);parameters.release=std::clamp(parameters.release,0.001f,8.0f);parameters.cutoff=std::clamp(parameters.cutoff,0.01f,1.0f);parameters.resonance=std::clamp(parameters.resonance,0.0f,0.95f);track_parameters_[track]=parameters;return true;
+        parameters.attack=std::clamp(parameters.attack,0.001f,5.0f);parameters.decay=std::clamp(parameters.decay,0.001f,5.0f);parameters.sustain=std::clamp(parameters.sustain,0.0f,1.0f);parameters.release=std::clamp(parameters.release,0.001f,8.0f);parameters.cutoff=std::clamp(parameters.cutoff,0.01f,1.0f);parameters.resonance=std::clamp(parameters.resonance,0.0f,0.95f);parameters.osc_a=std::clamp(parameters.osc_a,0.0f,4.0f);parameters.osc_b=std::clamp(parameters.osc_b,0.0f,4.0f);parameters.osc_mix=std::clamp(parameters.osc_mix,0.0f,1.0f);parameters.detune=std::clamp(parameters.detune,0.0f,1.0f);parameters.unison=std::clamp(parameters.unison,0.0f,1.0f);parameters.pulse_width=std::clamp(parameters.pulse_width,0.05f,0.95f);parameters.sub_level=std::clamp(parameters.sub_level,0.0f,1.0f);parameters.fm_index=std::clamp(parameters.fm_index,0.0f,1.0f);parameters.noise=std::clamp(parameters.noise,0.0f,0.5f);parameters.lfo_rate=std::clamp(parameters.lfo_rate,0.05f,20.0f);parameters.lfo_depth=std::clamp(parameters.lfo_depth,0.0f,1.0f);parameters.filter_env=std::clamp(parameters.filter_env,-1.0f,1.0f);track_parameters_[track]=parameters;return true;
     }
     Parameters parameters(std::size_t track) const noexcept {return track<kMaxTracks?track_parameters_[track]:Parameters{};}
 
@@ -150,15 +152,16 @@ private:
         std::uint32_t clip_id = 0;
         std::uint32_t note_id = 0;
         std::uint64_t age = 0;
-        double phase = 0.0;
-        double phase_step = 0.0;
+        double phase = 0.0, phase_b = 0.0, phase_left = 0.0, phase_right = 0.0;
+        double phase_step = 0.0, phase_step_b = 0.0, phase_step_left = 0.0, phase_step_right = 0.0;
         double level = 0.0;
         double velocity_gain = 0.0;
         double release_step = 0.0;
         double attack_step = 0.0;
         double decay_step = 0.0;
-        double mod_phase = 0.0;
-        double mod_phase_step = 0.0;
+        double mod_phase = 0.0, lfo_phase = 0.0;
+        double mod_phase_step = 0.0, lfo_phase_step = 0.0;
+        std::uint32_t noise_state = 1;
         double filter_state = 0.0;
         double pluck_decay = 1.0;
         Instrument instrument = Instrument::analog_subtractive;
@@ -172,31 +175,46 @@ private:
         const double fraction=phase-static_cast<double>(index);
         return table[index]+(table[next]-table[index])*fraction;
     }
-    double render_voice_wave(Voice& voice) const noexcept {
-        const double sine=table_read(sine_,voice.phase);
-        switch(voice.instrument) {
-            case Instrument::analog_subtractive: {
-                const double raw=table_read(saw_,voice.phase)*0.72+
-                                 table_read(square_,voice.phase)*0.28;
-                const auto& params=track_parameters_[voice.track];
-                const double cutoff=std::clamp(static_cast<double>(params.cutoff)*0.5,0.001,0.5);
-                voice.filter_state+=cutoff*(raw-voice.filter_state);
-                voice.filter_state=std::clamp(voice.filter_state*(1.0+params.resonance*0.5),-1.5,1.5);
-                return voice.filter_state;
-            }
-            case Instrument::fm_bell: {
-                const double mod=table_read(sine_,voice.mod_phase);
-                return table_read(sine_,voice.phase+mod*180.0);
-            }
-            case Instrument::wavetable:
-                return table_read(wavetable_,voice.phase);
-            case Instrument::pluck:
-                return (0.7*sine+0.2*table_read(sine_,voice.phase*2.0)+
-                        0.1*table_read(sine_,voice.phase*3.0))*voice.pluck_decay;
-            case Instrument::chip:
-                return 0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);
+    double oscillator_sample(int shape,double phase,double pulse) const noexcept {
+        switch(shape) {
+            case 0:return table_read(sine_,phase);
+            case 1:return table_read(saw_,phase);
+            case 2:return phase<kWaveSize*pulse?1.0:-1.0;
+            case 3:return table_read(triangle_,phase);
+            default:return table_read(wavetable_,phase);
         }
-        return sine;
+    }
+    double render_voice_wave(Voice& voice) const noexcept {
+        const auto& p=track_parameters_[voice.track];
+        const int shapeA=static_cast<int>(std::lround(p.osc_a));
+        const int shapeB=static_cast<int>(std::lround(p.osc_b));
+        const double lfo=table_read(sine_,voice.lfo_phase);
+        const double fm=table_read(sine_,voice.mod_phase);
+        const double fmPhase=voice.phase+fm*p.fm_index*420.0;
+        const double a=oscillator_sample(shapeA,fmPhase,p.pulse_width);
+        const double b=oscillator_sample(shapeB,voice.phase_b,p.pulse_width);
+        const double uni=std::clamp(static_cast<double>(p.unison),0.0,1.0);
+        const double det=uni*0.025*kWaveSize;
+        const double spread=(oscillator_sample(shapeA,voice.phase_left-det,p.pulse_width)+
+                             oscillator_sample(shapeA,voice.phase_right+det,p.pulse_width))*0.5;
+        double raw=(a*(1.0-p.osc_mix)+b*p.osc_mix)*(1.0-uni*0.28)+spread*(uni*0.28);
+        raw+=oscillator_sample(0,voice.phase*0.5,p.pulse_width)*p.sub_level*0.5;
+        voice.noise_state^=voice.noise_state<<13;voice.noise_state^=voice.noise_state>>17;voice.noise_state^=voice.noise_state<<5;
+        const double noise=(static_cast<double>(voice.noise_state&0xffffu)/32767.5)-1.0;
+        raw+=noise*p.noise;
+        if(voice.instrument==Instrument::fm_bell)raw=table_read(sine_,fmPhase);
+        else if(voice.instrument==Instrument::wavetable)raw=table_read(wavetable_,fmPhase)*(1.0-p.osc_mix)+raw*p.osc_mix;
+        else if(voice.instrument==Instrument::pluck)raw=(0.72*table_read(sine_,voice.phase)+0.18*table_read(sine_,voice.phase*2.0)+0.10*table_read(sine_,voice.phase*3.0))*voice.pluck_decay;
+        else if(voice.instrument==Instrument::chip)raw=0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);
+        raw+=lfo*p.lfo_depth*0.18;
+        if(voice.instrument==Instrument::analog_subtractive||p.cutoff<0.999f) {
+            const double modCutoff=std::clamp(static_cast<double>(p.cutoff)+voice.level*p.filter_env*0.35,0.01,1.0);
+            const double cutoff=std::clamp(modCutoff*modCutoff*0.45,0.0005,0.45);
+            voice.filter_state+=cutoff*(raw-voice.filter_state);
+            voice.filter_state=std::clamp(voice.filter_state*(1.0+p.resonance*0.45),-1.5,1.5);
+            raw=voice.filter_state;
+        }
+        return raw;
     }
 
     void apply_event(const PatternScheduler::Event& event) noexcept {
@@ -231,6 +249,14 @@ private:
         target->note_id = event.note_id;
         target->age = ++age_counter_;
         target->phase_step = phase_steps_[event.pitch];
+        const auto& params=track_parameters_[event.track];
+        const double cents=static_cast<double>(params.detune)*50.0;
+        target->phase_step_b=target->phase_step*std::pow(2.0,cents/1200.0);
+        target->phase_step_left=target->phase_step*std::pow(2.0,-cents/1200.0);
+        target->phase_step_right=target->phase_step*std::pow(2.0,cents/1200.0);
+        target->phase_b=0.0;target->phase_left=kWaveSize*0.33;target->phase_right=kWaveSize*0.66;
+        target->noise_state=event.note_id*747796405u+event.pitch*2891336453u+1u;
+        target->lfo_phase_step=std::max(0.001,static_cast<double>(params.lfo_rate)*kWaveSize/sample_rate_);
         const auto& params=track_parameters_[event.track];
         target->attack_step=1.0/std::max(1.0,static_cast<double>(sample_rate_)*params.attack);
         target->decay_step=(1.0-params.sustain)/std::max(1.0,static_cast<double>(sample_rate_)*params.decay);
