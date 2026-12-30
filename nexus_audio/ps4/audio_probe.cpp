@@ -1253,7 +1253,9 @@ void render(){
 }
 void activate(){if(s.page==RACK)s.channelSteps[std::clamp(s.focus,0,7)][s.step%16]=!s.channelSteps[std::clamp(s.focus,0,7)][s.step%16];else if(s.page==PIANO){const auto pitch=static_cast<std::uint8_t>(s.pianoTopPitch-std::clamp(s.focus,0,11));if(s.piano.select_at(static_cast<std::uint16_t>(s.step),pitch))s.piano.erase_selected();else s.piano.create(static_cast<std::uint16_t>(s.step),pitch,2,100);}else if(s.page==PLAYLIST){if(!s.playlist.selected())s.playlist.create(0,static_cast<std::uint8_t>(std::clamp(s.focus,0,5)),2,0);else s.playlist.duplicate_selected();}else if(s.page==MIXER){if(s.mixerBank==0)s.focus=(s.focus+1)%12;else{s.focus=(s.focus+1)%(s.mixerBank==1?32:16);s.mixerBankPage=s.focus/11;}}else if(s.page==BROWSER)browserActivate();}
 void click(int x,int y){if(s.synthEditorOpen){
-    if(x>=1490&&x<1650&&y>=165&&y<199){s.synthEditorOpen=false;return;}\n    if(x>=1260&&x<1350&&y>=165&&y<199){saveUserSynthPreset();return;}\n    if(x>=1360&&x<1450&&y>=165&&y<199){loadUserSynthPreset();return;}
+    if(x>=1490&&x<1650&&y>=165&&y<199){s.synthEditorOpen=false;return;}
+    if(x>=1260&&x<1350&&y>=165&&y<199){saveUserSynthPreset();return;}
+    if(x>=1360&&x<1450&&y>=165&&y<199){loadUserSynthPreset();return;}
     if(x>=1050&&x<1140&&y>=165&&y<199){s.synthPresetSelection=(s.synthPresetSelection+static_cast<int>(nexus::kSynthPresets.size())-1)%static_cast<int>(nexus::kSynthPresets.size());applySynthPreset(static_cast<std::size_t>(s.synthPresetSelection));return;}
     if(x>=1150&&x<1240&&y>=165&&y<199){s.synthPresetSelection=(s.synthPresetSelection+1)%static_cast<int>(nexus::kSynthPresets.size());applySynthPreset(static_cast<std::size_t>(s.synthPresetSelection));return;}
     for(int i=0;i<18;++i){const int rowY=292+i*37;
