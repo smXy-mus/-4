@@ -291,7 +291,7 @@ public:
         if(version>=8)for(auto& clip:candidate.clips)clip.source_offset_frames=take32(bytes,p);
         if(version>=9)for(auto& synth:candidate.synths) {
             float* values[]={&synth.osc_a,&synth.osc_b,&synth.osc_mix,&synth.detune,&synth.unison,&synth.pulse_width,&synth.sub_level,&synth.fm_index,&synth.noise,&synth.lfo_rate,&synth.lfo_depth,&synth.filter_env};
-            for(float* value:values)*value=bits_float(take32(bytes,p));
+            for(float* value:values){*value=bits_float(take32(bytes,p));if(!std::isfinite(*value))return false;}
             if(synth.osc_a<0.0f||synth.osc_a>4.0f||synth.osc_b<0.0f||synth.osc_b>4.0f||synth.osc_mix<0.0f||synth.osc_mix>1.0f||synth.detune<0.0f||synth.detune>1.0f||synth.unison<0.0f||synth.unison>1.0f||synth.pulse_width<0.05f||synth.pulse_width>0.95f||synth.sub_level<0.0f||synth.sub_level>1.0f||synth.fm_index<0.0f||synth.fm_index>1.0f||synth.noise<0.0f||synth.noise>0.5f||synth.lfo_rate<0.05f||synth.lfo_rate>20.0f||synth.lfo_depth<0.0f||synth.lfo_depth>1.0f||synth.filter_env< -1.0f||synth.filter_env>1.0f)return false;
         }
         if(p!=size)return false;
