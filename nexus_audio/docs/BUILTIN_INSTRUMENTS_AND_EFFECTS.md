@@ -4,7 +4,7 @@ This document distinguishes the available modules from the remaining DSP work. T
 
 ## Five built-in synth engines
 
-Each of the six Playlist tracks can select one instrument. Click the instrument label in the left side of a Playlist lane to open its editor. The editor exposes draggable Attack, Decay, Sustain, Release, Filter Cutoff and Resonance controls. Twenty factory presets are provided; PREV/NEXT, keyboard arrows and DualShock D-pad browse and apply them. Focus a Playlist track and press **T** (Shift+T cycles backward) to cycle the engine directly.
+Each of the six Playlist tracks can select one instrument. Click the instrument label in the left side of a Playlist lane to open its editor. The editor exposes 18 draggable controls: amp ADSR, filter cutoff/resonance, oscillator A/B waveform, oscillator blend, detune, unison width, pulse width, sub level, FM index, noise, LFO rate/depth and filter-envelope amount. Twenty factory presets are provided; PREV/NEXT, keyboard arrows and DualShock D-pad browse and apply them. Focus a Playlist track and press **T** (Shift+T cycles backward) to cycle the engine directly.
 
 | Instrument | Synthesis approach | Current implementation |
 |---|---|---|
@@ -14,7 +14,7 @@ Each of the six Playlist tracks can select one instrument. Click the instrument 
 | PLUCK | Harmonic string-like excitation with a decaying envelope | Working |
 | CHIP | Pulse/square and triangle oscillator blend | Working |
 
-The voice engine has 64 fixed voices, per-track instrument assignment, note-on/off identity, bounded voice stealing and fixed buffers. Instrument selection is passed to the AudioOut worker in immutable snapshots. The five render modes are host-tested for distinct output. Per-track ADSR and filter controls are saved in NXA v8. Oscillator tuning, modulation routing and user-preset save/recall remain open.
+The voice engine has 64 fixed voices, per-track instrument assignment, note-on/off identity, bounded voice stealing and fixed buffers. Instrument selection is passed to the AudioOut worker in immutable snapshots. The five render modes are host-tested for distinct output. All 18 per-track synth controls are passed to the AudioOut worker and saved in NXA v9; NXA v1-v8 projects migrate with default oscillator settings. The oscillator lab now has five selectable shapes (sine, saw, pulse, triangle, wavetable), dual-oscillator blending, detune/unison spread, sub oscillator, FM amount, noise and LFO/filter-envelope modulation. Modulation routing is still fixed rather than a user-patchable matrix, and user-preset save/recall remains open.
 
 ## Fifty-two built-in effects
 
@@ -101,6 +101,6 @@ The 52 entries have stable IDs, names, categories, four parameter descriptors an
 - Effect processing uses fixed storage and does not allocate or lock in the render path.
 - Both the legacy mono mixer path and typed Track/Bus/FX graph path process the insert slots.
 - Host tests verify catalogue size/unique IDs, parameter validation, dry mix, gain effect output, queue updates and zero allocations in both mixer paths.
-- NXA v8 stores six track instrument selections, six ADSR/filter controls per track, two effect slot configurations per track and each audio clip's non-destructive source offset. NXA v1-v7 projects migrate with default synth controls and zero source offsets where needed.
+- NXA v9 stores six track instrument selections, 18 synth controls per track, two effect slot configurations per track and each audio clip's non-destructive source offset. NXA v1-v8 projects migrate with default oscillator controls where needed.
 
 Third-party plugin binaries, VST compatibility, dynamic loading and crash isolation are deliberately separate future work. This built-in system does not claim to load arbitrary desktop plugins.
