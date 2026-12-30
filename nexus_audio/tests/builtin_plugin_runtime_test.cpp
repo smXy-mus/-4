@@ -46,6 +46,19 @@ int main() {
     assert(crush.process(left.data(),right.data(),left.size()));
     assert(std::isfinite(left[0])&&std::isfinite(right[3]));
 
+    BuiltinPluginInstance spectral;
+    assert(spectral.configure(BuiltinPluginId::spectral_freeze));
+    left={{0.2f,-0.3f,0.4f,-0.5f}};right=left;
+    const auto spectralDry=left;
+    assert(spectral.process(left.data(),right.data(),left.size()));
+    assert(left==spectralDry&&right==spectralDry);
+
+    BuiltinPluginInstance fold;
+    assert(fold.configure(BuiltinPluginId::wavefolder));
+    left={{1000000.0f,-1000000.0f,0.5f,-0.5f}};right=left;
+    assert(fold.process(left.data(),right.data(),left.size()));
+    for(float sample:left)assert(std::isfinite(sample));
+
     BuiltinPluginInstance invalid;
     assert(!invalid.configure(static_cast<BuiltinPluginId>(65000)));
     assert(!invalid.process(left.data(),right.data(),left.size()));
