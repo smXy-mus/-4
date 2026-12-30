@@ -89,7 +89,7 @@ public:
         const bool grip=x>=e.bounds.x+e.bounds.width-kResizeGrip &&
                         y>=e.bounds.y+e.bounds.height-kResizeGrip;
         if(grip) gesture_=Gesture::resize;
-        else if(y<e.bounds.y+kTitleHeight) gesture_=Gesture::move;
+        else if(y<e.bounds.y+kTitleHeight && x<e.bounds.x+e.bounds.width-56) gesture_=Gesture::move;
         else { gesture_=Gesture::none; return false; }
         return true;
     }
