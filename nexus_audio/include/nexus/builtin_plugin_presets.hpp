@@ -10,7 +10,7 @@ inline constexpr std::array<PluginPreset,32> kPluginPresets{{
  {"Transparent Master",BuiltinPluginId::limiter,{{0.94f,120.0f,0.0f,1.0f}},1.0f},
  {"Drum Bus Ceiling",BuiltinPluginId::limiter,{{0.88f,45.0f,0.0f,1.0f}},1.0f},
  {"Warm Tube Vocal",BuiltinPluginId::tube_saturation,{{2.8f,0.58f,0.92f,1.0f}},0.42f},
- {"Tape Glue",BuiltinPluginId::tape_saturation,{{2.2f,0.64f,0.95f,1.0f}},0.35f},
+ {"Tape Glue",BuiltinPluginId::tape_saturation,{{2.2f,0.64f,0.05f,1.0f}},0.35f},
  {"Vocal Edge",BuiltinPluginId::overdrive,{{2.0f,0.72f,0.9f,1.0f}},0.18f},
  {"Bass Harmonics",BuiltinPluginId::tube_saturation,{{4.5f,0.42f,0.88f,1.0f}},0.55f},
  {"Subtle Vocal Double",BuiltinPluginId::chorus,{{0.35f,0.22f,2.0f,0.35f}},0.22f},
