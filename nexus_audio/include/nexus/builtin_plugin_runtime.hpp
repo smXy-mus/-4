@@ -185,6 +185,7 @@ public:
                 }
                 case PluginAlgorithm::spectral_hold:
                     if(p[0]>0.5f){held_left_=0.999f*held_left_+0.001f*l;held_right_=0.999f*held_right_+0.001f*r;}
+                    else {held_left_=l;held_right_=r;}
                     l=held_left_;r=held_right_;break;
             }
             left[i]=in_l+(l-in_l)*mix;
