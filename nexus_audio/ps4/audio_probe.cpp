@@ -150,6 +150,8 @@ struct AudioPlaybackRuntime {
     AudioPlaybackRuntime() noexcept : pipeline(engine, workspace, 48000) {}
 };
 
+struct SampleBuffer {std::uint32_t clipId=0;Uint8* bytes=nullptr;Uint32 length=0;bool sdlOwned=false;std::size_t frames=0;};
+void releaseSampleBuffer(SampleBuffer& buffer){if(buffer.bytes){if(buffer.sdlOwned)SDL_FreeWAV(buffer.bytes);else SDL_free(buffer.bytes);}buffer=SampleBuffer{};}
 int audioOutProbeThread(void* opaque) {
     auto* state = static_cast<AudioOutProbeState*>(opaque);
     alignas(64) std::array<float, 256 * 2> silence{};
@@ -172,6 +174,10 @@ int audioOutProbeThread(void* opaque) {
     Uint32 previewOffset = 0;
     bool previewOwnedBySDL = false;
     alignas(64) std::array<float, 256 * 2> previewBlock{};
+    alignas(64) std::array<std::array<float,256>,6> sampleTrackBlocks{};
+    std::array<const float*,6> sampleTrackPointers{};
+    std::array<SampleBuffer,32> sampleBuffers{};
+    std::size_t sampleMemoryBytes=0;
     while (SDL_AtomicGet(&state->stop) == 0) {
         PlaybackSnapshot next{};
         while (state->snapshots.try_pop(next)) {
@@ -198,6 +204,20 @@ int audioOutProbeThread(void* opaque) {
             }
             current = next;
             haveSnapshot = true;
+        }
+        SampleClipCommand sampleCommand{};
+        while(state->sampleCommands.try_pop(sampleCommand)){
+            if(!sampleCommand.bytes||sampleCommand.length<sizeof(float)*2u)continue;
+            std::size_t slot=sampleBuffers.size();
+            for(std::size_t i=0;i<sampleBuffers.size();++i)if(sampleBuffers[i].clipId==sampleCommand.clipId&&sampleBuffers[i].bytes){slot=i;break;}
+            if(slot==sampleBuffers.size())for(std::size_t i=0;i<sampleBuffers.size();++i)if(!sampleBuffers[i].bytes){slot=i;break;}
+            if(slot==sampleBuffers.size())slot=sampleCommand.clipId%sampleBuffers.size();
+            if(sampleBuffers[slot].bytes){sampleMemoryBytes-=sampleBuffers[slot].length;releaseSampleBuffer(sampleBuffers[slot]);}
+            if(sampleMemoryBytes+sampleCommand.length>48u*1024u*1024u){
+                if(sampleCommand.sdlOwned)SDL_FreeWAV(sampleCommand.bytes);else SDL_free(sampleCommand.bytes);
+                state->lastOutputResult=-3;continue;
+            }
+            auto& target=sampleBuffers[slot];target.clipId=sampleCommand.clipId;target.bytes=sampleCommand.bytes;target.length=sampleCommand.length;target.sdlOwned=sampleCommand.sdlOwned;target.frames=sampleCommand.length/(sizeof(float)*2u);sampleMemoryBytes+=sampleCommand.length;
         }
         AudioFileCommand previewCommand{};
         while (state->previewCommands.try_pop(previewCommand)) {
@@ -228,7 +248,31 @@ int audioOutProbeThread(void* opaque) {
             if (current.playing) {
                 if (!wasPlaying) clock.start();
                 runtime->engine.post_graph_snapshot(current.graph);
-                if (runtime->pipeline.render(current.playlist, current.piano, clock, 256)) {
+                for(auto& track:sampleTrackBlocks)track.fill(0.0f);
+                sampleTrackPointers.fill(nullptr);
+                const std::uint64_t currentSample=(clock.position_ticks()*48000ull*60ull+clock.phase_numerator())/
+                    (static_cast<std::uint64_t>(std::max<std::uint16_t>(20,current.bpm))*nexus::TransportClock::kPpq);
+                for(std::size_t clipIndex=0;clipIndex<nexus::PlaylistModel::kCapacity;++clipIndex){
+                    const auto* clip=current.playlist.at(clipIndex);
+                    if(!clip||clip->kind!=0||clip->muted||clip->track>=sampleTrackBlocks.size())continue;
+                    SampleBuffer* buffer=nullptr;
+                    for(auto& candidate:sampleBuffers)if(candidate.bytes&&candidate.clipId==clip->id){buffer=&candidate;break;}
+                    if(!buffer)continue;
+                    const std::uint64_t startSample=static_cast<std::uint64_t>(clip->start)*240ull*48000ull/std::max<std::uint16_t>(20,current.bpm);
+                    const std::uint64_t endSample=startSample+static_cast<std::uint64_t>(clip->length)*240ull*48000ull/std::max<std::uint16_t>(20,current.bpm);
+                    const auto* samples=reinterpret_cast<const float*>(buffer->bytes);
+                    for(std::size_t frame=0;frame<256;++frame){
+                        const std::uint64_t absolute=currentSample+frame;
+                        if(absolute<startSample||absolute>=endSample)continue;
+                        const std::uint64_t sourceFrame=absolute-startSample;
+                        if(sourceFrame>=buffer->frames)continue;
+                        const float left=std::isfinite(samples[sourceFrame*2])?samples[sourceFrame*2]:0.0f;
+                        const float right=std::isfinite(samples[sourceFrame*2+1])?samples[sourceFrame*2+1]:0.0f;
+                        sampleTrackBlocks[clip->track][frame]+=0.5f*(left+right);
+                    }
+                    sampleTrackPointers[clip->track]=sampleTrackBlocks[clip->track].data();
+                }
+                if (runtime->pipeline.render(current.playlist, current.piano, clock, 256,sampleTrackPointers.data())) {
                     output = runtime->pipeline.data();
                     clock.advance(256);
                 }
@@ -249,6 +293,8 @@ int audioOutProbeThread(void* opaque) {
         }
     }
     if (previewBytes) { if (previewOwnedBySDL) SDL_FreeWAV(previewBytes); else SDL_free(previewBytes); }
+    for(auto& buffer:sampleBuffers)releaseSampleBuffer(buffer);
+    SampleClipCommand abandoned{};while(state->sampleCommands.try_pop(abandoned))if(abandoned.bytes){if(abandoned.sdlOwned)SDL_FreeWAV(abandoned.bytes);else SDL_free(abandoned.bytes);}
     delete runtime;
     return 0;
 }
