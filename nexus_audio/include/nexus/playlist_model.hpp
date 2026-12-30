@@ -219,7 +219,7 @@ public:
                     15, static_cast<int>(copy.start) + copy.length));
                 copy.length = static_cast<std::uint16_t>(
                     std::min<int>(copy.length, 16 - copy.start));
-                copy.id = next_id_++;
+                if(copy.kind!=0)copy.id = next_id_++;
                 copy.active = true;
                 copy.selected = true;
                 clips_[i] = copy;
@@ -267,7 +267,7 @@ public:
             Clip copy = source[next++];
             copy.start = static_cast<std::uint16_t>(static_cast<int>(copy.start) + start_delta);
             copy.track = static_cast<std::uint8_t>(static_cast<int>(copy.track) + track_delta);
-            copy.id = next_id_++;
+            if(copy.kind!=0)copy.id = next_id_++;
             copy.active = true;
             copy.selected = true;
             destination = copy;
