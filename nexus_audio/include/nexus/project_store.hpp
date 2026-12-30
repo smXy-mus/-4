@@ -8,6 +8,7 @@
 #include <limits>
 #include "nexus/mixer_model.hpp"
 #include "nexus/mixer_graph.hpp"
+#include "nexus/builtin_plugin_catalog.hpp"
 
 namespace nexus {
 
@@ -46,15 +47,24 @@ struct ProjectData {
     std::array<GraphNodeRecord,176> graph{};
     std::array<GraphChannelRecord,32> buses{};
     std::array<GraphChannelRecord,16> fxReturns{};
+    std::array<std::uint8_t,6> instruments{};
+    struct PluginRecord {
+        std::uint16_t id=static_cast<std::uint16_t>(BuiltinPluginId::gain);
+        std::uint8_t enabled=0;
+        std::array<float,4> parameters{};
+        float mix=1.0f;
+    };
+    std::array<std::array<PluginRecord,2>,6> plugins{};
 };
 
 class ProjectStore {
 public:
-    static constexpr std::uint16_t kVersion=5;
+    static constexpr std::uint16_t kVersion=6;
     static constexpr std::size_t kMaxBytes=16384;
     static constexpr std::size_t kV5PayloadBytes=
         32*12 + 256*11 + 128 + 3 + 4 + 128*40 + (32+16)*10 + 176*(2+4*7);
-    static_assert(16+kV5PayloadBytes<=kMaxBytes,"NXA v5 payload exceeds fixed project buffer");
+    static constexpr std::size_t kV6PayloadBytes=kV5PayloadBytes+6+6*2*(2+1+4*4+4);
+    static_assert(16+kV6PayloadBytes<=kMaxBytes,"NXA v6 payload exceeds fixed project buffer");
 
     static bool save(const char* path,const ProjectData& data) noexcept {
         if(!path || !*path || data.bpm<20 || data.bpm>300 || data.metronome>1) return false;
@@ -130,6 +140,23 @@ public:
                 put32(bytes,p,float_bits(send.level)); put8(bytes,p,send.active);
             }
         }
+        for(const auto instrument:data.instruments)if(instrument>4)return false;
+        for(const auto instrument:data.instruments)put8(bytes,p,instrument);
+        for(const auto& track:data.plugins)for(const auto& plugin:track) {
+            if(plugin.enabled>1)return false;
+            if(plugin.enabled) {
+                const auto* descriptor=find_builtin_plugin(static_cast<BuiltinPluginId>(plugin.id));
+                if(!descriptor||!std::isfinite(plugin.mix)||plugin.mix<0.0f||plugin.mix>1.0f)return false;
+                for(std::size_t parameter=0;parameter<plugin.parameters.size();++parameter) {
+                    const float value=plugin.parameters[parameter];
+                    if(!std::isfinite(value)||value<descriptor->parameters[parameter].minimum||
+                       value>descriptor->parameters[parameter].maximum)return false;
+                }
+            }
+            put16(bytes,p,plugin.id);put8(bytes,p,plugin.enabled);
+            for(const float value:plugin.parameters)put32(bytes,p,float_bits(value));
+            put32(bytes,p,float_bits(plugin.mix));
+        }
         if(p>kMaxBytes) return false;
         const std::uint32_t payloadSize=static_cast<std::uint32_t>(p-16);
         bytes[0]='N';bytes[1]='X';bytes[2]='A';bytes[3]='P';
@@ -167,7 +194,7 @@ public:
         const std::uint16_t version=get16(bytes,4);
         const std::uint32_t payload=get32(bytes,8);
         const std::uint32_t expected=get32(bytes,12);
-        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
+        if((version!=1&&version!=2&&version!=3&&version!=4&&version!=5&&version!=kVersion)||payload!=size-16||crc32(bytes.data()+16,payload)!=expected)return false;
 
         ProjectData candidate{};
         std::size_t p=16;
@@ -209,6 +236,24 @@ public:
                 for(auto& send:node.sends) {
                     send.destinationType=get8(bytes,p); send.destinationIndex=get8(bytes,p);
                     send.level=bits_float(take32(bytes,p)); send.active=get8(bytes,p);
+                }
+            }
+        }
+        if(version>=6) {
+            for(auto& instrument:candidate.instruments){instrument=get8(bytes,p);if(instrument>4)return false;}
+            for(auto& track:candidate.plugins)for(auto& plugin:track) {
+                plugin.id=take16(bytes,p);plugin.enabled=get8(bytes,p);
+                for(auto& value:plugin.parameters)value=bits_float(take32(bytes,p));
+                plugin.mix=bits_float(take32(bytes,p));
+                if(plugin.enabled>1)return false;
+                if(plugin.enabled) {
+                    const auto* descriptor=find_builtin_plugin(static_cast<BuiltinPluginId>(plugin.id));
+                    if(!descriptor||!std::isfinite(plugin.mix)||plugin.mix<0.0f||plugin.mix>1.0f)return false;
+                    for(std::size_t parameter=0;parameter<plugin.parameters.size();++parameter) {
+                        const float value=plugin.parameters[parameter];
+                        if(!std::isfinite(value)||value<descriptor->parameters[parameter].minimum||
+                           value>descriptor->parameters[parameter].maximum)return false;
+                    }
                 }
             }
         }
