@@ -938,7 +938,7 @@ void click(int x,int y){if(s.page==BROWSER&&y>=145){browserClick(x,y);return;}if
             const float minimum=descriptor->parameters[parameter].minimum,maximum=descriptor->parameters[parameter].maximum;
             if(y>=rowY+2&&y<rowY+16&&x>=650&&x<1170){
                 slot.parameters[parameter]=minimum+(maximum-minimum)*std::clamp((x-650)/520.0f,0.0f,1.0f);
-                draggingPluginParameter=static_cast<int>(parameter);commitHistory();return;
+                s.draggingPluginParameter=static_cast<int>(parameter);commitHistory();return;
             }
             const float step=(maximum-minimum)*0.05f;
             if(y>=rowY-8&&y<rowY+22&&x>=1370&&x<1422){
@@ -950,7 +950,7 @@ void click(int x,int y){if(s.page==BROWSER&&y>=145){browserClick(x,y);return;}if
                 commitHistory();return;
             }
         }
-        if(y>=712&&y<726&&x>=650&&x<1170){slot.mix=std::clamp((x-650)/520.0f,0.0f,1.0f);draggingPluginMix=true;commitHistory();return;}
+        if(y>=712&&y<726&&x>=650&&x<1170){slot.mix=std::clamp((x-650)/520.0f,0.0f,1.0f);s.draggingPluginMix=true;commitHistory();return;}
         if(y>=700&&y<730&&x>=1370&&x<1422){slot.mix=std::max(0.0f,slot.mix-0.05f);commitHistory();return;}
         if(y>=700&&y<730&&x>=1430&&x<1482){slot.mix=std::min(1.0f,slot.mix+0.05f);commitHistory();return;}
     }
