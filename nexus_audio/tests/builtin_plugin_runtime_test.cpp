@@ -8,7 +8,7 @@
 
 int main() {
     using namespace nexus;
-    static_assert(kBuiltinPlugins.size()==50);
+    static_assert(kBuiltinPlugins.size()==52);
     assert(builtin_plugin_ids_are_unique());
     for(const auto& descriptor:kBuiltinPlugins) {
         assert(descriptor.name&&descriptor.name[0]);
