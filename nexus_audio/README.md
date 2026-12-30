@@ -11,7 +11,7 @@ Native PS4 DAW project on branch `nexus-audio`, built with C++17, OpenOrbis and 
 - Mixer: INSERTS, BUS and FX RETURNS banks; 128 legacy tracks, 32 buses and 16 FX returns. Gain, pan, mute, solo, typed routing and four sends per graph node.
 - Autosave: writes `/data/nexus_audio/autosave.nxa` every 60 seconds and attempts recovery at startup only when the primary project is missing; Ctrl+Shift+O manually loads the autosave. There is no recovery-choice dialog or rotating generations yet.
 - Session undo/redo: 32 snapshots. NXA v5 saves Playlist, Piano Roll, Channel Rack, tempo, metronome, mixer controls, buses, FX returns, graph routes and sends. v1-v4 migrations are supported. Ctrl+S saves and Ctrl+O loads `/data/nexus_audio/current.nxa`.
-- A bounded UI window-layout model now defines five stable workspace windows, z-order hit testing, title-bar dragging, bottom-right resizing and screen/minimum-size clamping. Host tests cover pointer gestures and hidden-window hit testing; renderer integration and persisted layouts are still pending.
+- The active workspace is now integrated with the bounded window-layout model: drag its title strip to move it, drag the bottom-right grip to resize it, and the workspace drawing plus mouse-edit coordinates scale/translate with the window. The active workspace geometry is saved to `/data/nexus_audio/ui-layout.bin` and restored at startup. Only one workspace is shown at a time; simultaneous floating/docked panels, close controls and physical-console verification are still open.
 - Keyboard/mouse and initial DualShock 4 navigation. A custom high-contrast mouse pointer is drawn above every workspace and context menu, tracks motion and button events, and remains visible independently of the platform cursor. Mouse interaction coverage is still being expanded; physical controller mapping still needs validation.
 - The top transport toolbar now exposes working mouse-accessible Save, Undo, Redo and Browser actions. Recording is visibly marked unavailable rather than presented as a working control; actual audio recording is not implemented yet. Workspace navigation also follows a familiar DAW function-key layout: F5 Playlist, F6 Channel Rack, F7 Piano Roll, F8 Browser, F9 Mixer and F10 AudioOut probe.
 
@@ -56,6 +56,7 @@ Use a PKG from a successful [NEXUS AUDIO PS4 UI build](https://github.com/smXy-m
 - **Space:** toggle transport play state.
 - **F5:** Playlist; **F6:** Channel Rack; **F7:** Piano Roll; **F8:** Browser; **F9:** Mixer.
 - **F10:** start/stop native AudioOut worker.
+- **Workspace window:** drag the panel title strip to move; drag the bottom-right corner grip to resize. The current workspace layout is saved independently of the NXA project.
 - **Browser mouse:** double-click a folder to enter; double-click a WAV to preview. Use UP, REFRESH, PROJECT, USB 0, USB 1, Add to Project Library, Play Preview and Stop Preview.
 - **Browser keyboard:** Up/Down select; Enter or Right opens a folder or previews a WAV; Backspace, Escape or Left goes to the parent folder; Space previews; PageUp/PageDown scroll by a page; I imports the selected WAV.
 - **Browser DS4:** D-pad Up/Down selects; Left or Circle goes up; Right or Cross opens/previews; Triangle previews.
