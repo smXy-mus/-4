@@ -213,6 +213,14 @@ int audioOutProbeThread(void* opaque) {
                 runtime->pipeline.set_synth_parameters(track,next.synthParameters[track]);
             }
             current = next;
+            for(auto& buffer:sampleBuffers)if(buffer.bytes){
+                bool referenced=false;
+                for(std::size_t clipIndex=0;clipIndex<nexus::PlaylistModel::kCapacity;++clipIndex){
+                    const auto* clip=current.playlist.at(clipIndex);
+                    if(clip&&clip->kind==0&&clip->id==buffer.clipId){referenced=true;break;}
+                }
+                if(!referenced){sampleMemoryBytes-=buffer.length;releaseSampleBuffer(buffer);}
+            }
             haveSnapshot = true;
         }
         SampleClipCommand sampleCommand{};
