@@ -51,6 +51,12 @@ public:
     const PatternScheduler::EventBuffer& last_events() const noexcept {
         return events_;
     }
+    bool set_instrument(std::size_t track,PolySynth::Instrument instrument) noexcept {
+        return synth_.set_instrument(track,instrument);
+    }
+    PolySynth::Instrument instrument(std::size_t track) const noexcept {
+        return synth_.instrument(track);
+    }
     void reset_instrument() noexcept { synth_.reset(); }
 
 private:
