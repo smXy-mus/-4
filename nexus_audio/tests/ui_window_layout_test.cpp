@@ -37,6 +37,7 @@ int main() {
     layout.endPointer();
 
     // Layout state round-trips geometry and visibility; invalid versions/sizes are rejected.
+    layout.setVisible(Window::browser,false);
     auto saved=layout.save();
     Layout restored;
     assert(restored.restore(saved));
@@ -50,7 +51,6 @@ int main() {
     assert(!restored.restore(badSize));
 
     // Hidden windows cannot receive pointer events.
-    layout.setVisible(Window::browser,false);
     assert(layout.topmostAt(clamped.x+1,clamped.y+1)!=static_cast<int>(Window::browser));
     assert(!layout.beginPointer(clamped.x+1,clamped.y+1));
     return 0;
