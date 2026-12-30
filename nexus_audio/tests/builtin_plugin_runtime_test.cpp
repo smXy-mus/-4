@@ -46,6 +46,16 @@ int main() {
     assert(crush.process(left.data(),right.data(),left.size()));
     assert(std::isfinite(left[0])&&std::isfinite(right[3]));
 
+    BuiltinPluginInstance tape;
+    assert(tape.configure(BuiltinPluginId::tape_delay));
+    std::array<float,512> firstLeft{},firstRight{};
+    firstLeft[0]=1.0f;firstRight[0]=1.0f;
+    assert(tape.process(firstLeft.data(),firstRight.data(),firstLeft.size()));
+    assert(tape.set_parameter(1,0.5f));
+    std::array<float,512> secondLeft{},secondRight{};
+    assert(tape.process(secondLeft.data(),secondRight.data(),secondLeft.size()));
+    assert(std::fabs(secondLeft[511]-1.0f)<0.0001f);
+
     BuiltinPluginInstance spectral;
     assert(spectral.configure(BuiltinPluginId::spectral_freeze));
     left={{0.2f,-0.3f,0.4f,-0.5f}};right=left;
