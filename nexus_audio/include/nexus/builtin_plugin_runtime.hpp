@@ -26,6 +26,7 @@ public:
         sample_rate_=std::clamp<std::uint32_t>(sample_rate,8000,192000);
         for(std::size_t i=0;i<kParameterCount;++i)
             parameters_[i]=descriptor_->parameters[i].default_value;
+        update_derived();
         reset();
         return true;
     }
@@ -33,6 +34,7 @@ public:
         if(!descriptor_||index>=kParameterCount||!std::isfinite(value))return false;
         const auto& p=descriptor_->parameters[index];
         parameters_[index]=std::clamp(value,p.minimum,p.maximum);
+        update_derived();
         return true;
     }
     float parameter(std::size_t index) const noexcept {
@@ -58,8 +60,6 @@ public:
         if(!descriptor_||!left||!right||frames==0)return false;
         const auto& p=parameters_;
         const float mix=mix_;
-        const double phase_step=6.2831853071795864769*
-            std::max(0.01f,p[0])/static_cast<double>(sample_rate_);
         for(std::size_t i=0;i<frames;++i) {
             const float in_l=finite_or_zero(left[i]),in_r=finite_or_zero(right[i]);
             float l=in_l,r=in_r;
@@ -82,7 +82,7 @@ public:
                     low_right_=0.995f*low_right_+0.005f*r;
                     l-=low_left_;r-=low_right_;break;
                 case PluginAlgorithm::gate: {
-                    const float threshold=std::pow(10.0f,p[0]/20.0f);
+                    const float threshold=gate_threshold_;
                     const float level=std::max(std::fabs(l),std::fabs(r));
                     const float target=level>=threshold?1.0f:std::pow(std::max(level/threshold,0.0001f),std::max(1.0f,p[1]));
                     const float coeff=target>envelope_left_?0.02f:0.002f;
@@ -158,11 +158,11 @@ public:
                 }
                 case PluginAlgorithm::saturation: {
                     const float drive=std::max(1.0f,p[0]);
-                    l=std::tanh(l*drive)/std::tanh(drive);
-                    r=std::tanh(r*drive)/std::tanh(drive);break;
+                    l=std::tanh(l*drive)/drive_normalizer_;
+                    r=std::tanh(r*drive)/drive_normalizer_;break;
                 }
                 case PluginAlgorithm::bit_crush: {
-                    const float levels=std::pow(2.0f,std::clamp(p[0],2.0f,16.0f));
+                    const float levels=bit_levels_;
                     l=std::round(l*levels)/levels;r=std::round(r*levels)/levels;break;
                 }
                 case PluginAlgorithm::sample_hold: {
@@ -190,13 +190,20 @@ public:
             }
             left[i]=in_l+(l-in_l)*mix;
             right[i]=in_r+(r-in_r)*mix;
-            phase_+=phase_step;
+            phase_+=phase_step_;
             if(phase_>=6.2831853071795864769)phase_-=6.2831853071795864769;
         }
         return true;
     }
 
 private:
+    void update_derived() noexcept {
+        gate_threshold_=std::pow(10.0f,parameters_[0]/20.0f);
+        bit_levels_=std::pow(2.0f,std::clamp(parameters_[0],2.0f,16.0f));
+        drive_normalizer_=std::tanh(std::max(1.0f,parameters_[0]));
+        phase_step_=6.2831853071795864769*std::max(0.01f,parameters_[0])/
+                    static_cast<double>(sample_rate_);
+    }
     static float finite_or_zero(float x) noexcept { return std::isfinite(x)?x:0.0f; }
     static float fold(float x) noexcept {
         x=std::fmod(x+1.0f,4.0f);
@@ -213,6 +220,8 @@ private:
     std::uint64_t hold_counter_=0;
     std::size_t write_=0;
     double phase_=0.0;
+    double phase_step_=0.0;
+    float gate_threshold_=0.01f,bit_levels_=256.0f,drive_normalizer_=1.0f;
 };
 
 } // namespace nexus
