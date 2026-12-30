@@ -175,11 +175,27 @@ private:
         const double fraction=phase-static_cast<double>(index);
         return table[index]+(table[next]-table[index])*fraction;
     }
-    double oscillator_sample(int shape,double phase,double pulse) const noexcept {
+    static double poly_blep(double phase,double step) noexcept {
+        double t=phase/kWaveSize;
+        if(t<0.0)t+=1.0;else if(t>=1.0)t-=1.0;
+        const double dt=std::clamp(step/kWaveSize,0.000001,0.49);
+        if(t<dt){t/=dt;return t+t-t*t-1.0;}
+        if(t>1.0-dt){t=(t-1.0)/dt;return t*t+t+t+1.0;}
+        return 0.0;
+    }
+    double oscillator_sample(int shape,double phase,double pulse,double step) const noexcept {
+        double t=phase/kWaveSize;
+        if(t<0.0)t+=1.0;else if(t>=1.0)t-=1.0;
         switch(shape) {
             case 0:return table_read(sine_,phase);
-            case 1:return table_read(saw_,phase);
-            case 2:return phase<kWaveSize*pulse?1.0:-1.0;
+            case 1:return 2.0*t-1.0-poly_blep(phase,step);
+            case 2:{
+                double value=t<pulse?1.0:-1.0;
+                value+=poly_blep(phase,step);
+                double edge=t-pulse;if(edge<0.0)edge+=1.0;
+                value-=poly_blep(edge*kWaveSize,step);
+                return value;
+            }
             case 3:return table_read(triangle_,phase);
             default:return table_read(wavetable_,phase);
         }
@@ -191,14 +207,14 @@ private:
         const double lfo=table_read(sine_,voice.lfo_phase);
         const double fm=table_read(sine_,voice.mod_phase);
         const double fmPhase=voice.phase+fm*p.fm_index*420.0;
-        const double a=oscillator_sample(shapeA,fmPhase,p.pulse_width);
-        const double b=oscillator_sample(shapeB,voice.phase_b,p.pulse_width);
+        const double a=oscillator_sample(shapeA,fmPhase,p.pulse_width,voice.phase_step);
+        const double b=oscillator_sample(shapeB,voice.phase_b,p.pulse_width,voice.phase_step_b);
         const double uni=std::clamp(static_cast<double>(p.unison),0.0,1.0);
         const double det=uni*0.025*kWaveSize;
-        const double spread=(oscillator_sample(shapeA,voice.phase_left-det,p.pulse_width)+
-                             oscillator_sample(shapeA,voice.phase_right+det,p.pulse_width))*0.5;
+        const double spread=(oscillator_sample(shapeA,voice.phase_left-det,p.pulse_width,voice.phase_step_left)+
+                             oscillator_sample(shapeA,voice.phase_right+det,p.pulse_width,voice.phase_step_right))*0.5;
         double raw=(a*(1.0-p.osc_mix)+b*p.osc_mix)*(1.0-uni*0.28)+spread*(uni*0.28);
-        raw+=oscillator_sample(0,voice.phase*0.5,p.pulse_width)*p.sub_level*0.5;
+        raw+=oscillator_sample(0,voice.phase*0.5,p.pulse_width,voice.phase_step*0.5)*p.sub_level*0.5;
         voice.noise_state^=voice.noise_state<<13;voice.noise_state^=voice.noise_state>>17;voice.noise_state^=voice.noise_state<<5;
         const double noise=(static_cast<double>(voice.noise_state&0xffffu)/32767.5)-1.0;
         raw+=noise*p.noise;
