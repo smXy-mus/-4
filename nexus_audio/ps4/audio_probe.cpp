@@ -299,11 +299,13 @@ struct EditorSnapshot {
     decltype(s.channelSteps) channelSteps{};
     int bpm=128;
     bool metro=false;
+    std::array<SynthInstrument,6> trackInstruments{};
+    std::array<std::array<PluginSlot,2>,128> trackPlugins{};
 };
 nexus::FixedHistory<EditorSnapshot,32> history;
 const char* projectPath="/data/nexus_audio/current.nxa";
-EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.mixerBankPage,s.channelSteps,s.bpm,s.metro};}
-void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.mixerBankPage=v.mixerBankPage;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;}
+EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.mixerBankPage,s.channelSteps,s.bpm,s.metro,s.trackInstruments,s.trackPlugins};}
+void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.mixerBankPage=v.mixerBankPage;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;s.trackInstruments=v.trackInstruments;s.trackPlugins=v.trackPlugins;}
 void commitHistory(){history.push(captureEditor());}
 void undoEdit(){EditorSnapshot v{};if(history.undo(v))restoreEditor(v);}
 void redoEdit(){EditorSnapshot v{};if(history.redo(v))restoreEditor(v);}
