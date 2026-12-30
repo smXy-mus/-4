@@ -45,7 +45,10 @@ LIBS := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lScePad \
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
            -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 PKG_FILES := eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png \
-             sce_module/libc.prx sce_module/libSceFios2.prx factory
+             sce_module/libc.prx sce_module/libSceFios2.prx \
+             factory/kick_hard.wav factory/kick_808.wav factory/snare_crisp.wav \
+             factory/clap_wide.wav factory/hat_closed.wav factory/hat_open.wav \
+             factory/tom_low.wav factory/rim_short.wav factory/riser_synth.wav factory/zap_fx.wav
 
 .PHONY: all clean check-toolchain
 all: $(PKG)
