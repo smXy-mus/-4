@@ -38,6 +38,7 @@ int main() {
     source.steps[7][15]=1;
     source.instruments[0]=2;
     source.synths[0]={0.35f,0.8f,0.61f,1.4f,0.42f,0.73f};
+    source.synths[0].osc_a=4.0f;source.synths[0].osc_b=2.0f;source.synths[0].osc_mix=0.67f;source.synths[0].detune=0.42f;source.synths[0].unison=0.81f;source.synths[0].pulse_width=0.31f;source.synths[0].sub_level=0.22f;source.synths[0].fm_index=0.55f;source.synths[0].noise=0.07f;source.synths[0].lfo_rate=4.5f;source.synths[0].lfo_depth=0.63f;source.synths[0].filter_env=-0.4f;
     source.plugins[0][0].id=static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive);
     source.plugins[0][0].enabled=1;
     source.plugins[0][0].mix=0.75f;
@@ -75,6 +76,12 @@ int main() {
     assert(std::fabs(loaded.synths[0].release-1.4f)<0.0001f);
     assert(std::fabs(loaded.synths[0].cutoff-0.42f)<0.0001f);
     assert(std::fabs(loaded.synths[0].resonance-0.73f)<0.0001f);
+    assert(loaded.synths[0].osc_a==4.0f&&loaded.synths[0].osc_b==2.0f);
+    assert(std::fabs(loaded.synths[0].osc_mix-0.67f)<0.0001f&&std::fabs(loaded.synths[0].detune-0.42f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].unison-0.81f)<0.0001f&&std::fabs(loaded.synths[0].pulse_width-0.31f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].sub_level-0.22f)<0.0001f&&std::fabs(loaded.synths[0].fm_index-0.55f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].noise-0.07f)<0.0001f&&std::fabs(loaded.synths[0].lfo_rate-4.5f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].lfo_depth-0.63f)<0.0001f&&std::fabs(loaded.synths[0].filter_env+0.4f)<0.0001f);
     assert(loaded.plugins[0][0].enabled==1);
     assert(loaded.plugins[0][0].id==static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive));
     assert(std::fabs(loaded.plugins[0][0].mix-0.75f)<0.0001f);
