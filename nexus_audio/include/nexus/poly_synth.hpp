@@ -124,7 +124,7 @@ public:
         return track<kMaxTracks?track_instruments_[track]:Instrument::analog_subtractive;
     }
     bool set_parameters(std::size_t track,Parameters parameters) noexcept {
-        if(track>=kMaxTracks||!std::isfinite(parameters.attack)||!std::isfinite(parameters.decay)||!std::isfinite(parameters.sustain)||!std::isfinite(parameters.release)||!std::isfinite(parameters.cutoff)||!std::isfinite(parameters.resonance))return false;
+        if(track>=kMaxTracks||!std::isfinite(parameters.attack)||!std::isfinite(parameters.decay)||!std::isfinite(parameters.sustain)||!std::isfinite(parameters.release)||!std::isfinite(parameters.cutoff)||!std::isfinite(parameters.resonance)||!std::isfinite(parameters.osc_a)||!std::isfinite(parameters.osc_b)||!std::isfinite(parameters.osc_mix)||!std::isfinite(parameters.detune)||!std::isfinite(parameters.unison)||!std::isfinite(parameters.pulse_width)||!std::isfinite(parameters.sub_level)||!std::isfinite(parameters.fm_index)||!std::isfinite(parameters.noise)||!std::isfinite(parameters.lfo_rate)||!std::isfinite(parameters.lfo_depth)||!std::isfinite(parameters.filter_env))return false;
         parameters.attack=std::clamp(parameters.attack,0.001f,5.0f);parameters.decay=std::clamp(parameters.decay,0.001f,5.0f);parameters.sustain=std::clamp(parameters.sustain,0.0f,1.0f);parameters.release=std::clamp(parameters.release,0.001f,8.0f);parameters.cutoff=std::clamp(parameters.cutoff,0.01f,1.0f);parameters.resonance=std::clamp(parameters.resonance,0.0f,0.95f);parameters.osc_a=std::clamp(parameters.osc_a,0.0f,4.0f);parameters.osc_b=std::clamp(parameters.osc_b,0.0f,4.0f);parameters.osc_mix=std::clamp(parameters.osc_mix,0.0f,1.0f);parameters.detune=std::clamp(parameters.detune,0.0f,1.0f);parameters.unison=std::clamp(parameters.unison,0.0f,1.0f);parameters.pulse_width=std::clamp(parameters.pulse_width,0.05f,0.95f);parameters.sub_level=std::clamp(parameters.sub_level,0.0f,1.0f);parameters.fm_index=std::clamp(parameters.fm_index,0.0f,1.0f);parameters.noise=std::clamp(parameters.noise,0.0f,0.5f);parameters.lfo_rate=std::clamp(parameters.lfo_rate,0.05f,20.0f);parameters.lfo_depth=std::clamp(parameters.lfo_depth,0.0f,1.0f);parameters.filter_env=std::clamp(parameters.filter_env,-1.0f,1.0f);track_parameters_[track]=parameters;return true;
     }
     Parameters parameters(std::size_t track) const noexcept {return track<kMaxTracks?track_parameters_[track]:Parameters{};}
@@ -205,8 +205,8 @@ private:
         const int shapeA=static_cast<int>(std::lround(p.osc_a));
         const int shapeB=static_cast<int>(std::lround(p.osc_b));
         const double lfo=table_read(sine_,voice.lfo_phase);
-        const double fm=table_read(sine_,voice.mod_phase);
-        const double fmPhase=voice.phase+fm*p.fm_index*420.0;
+        const double mod=oscillator_sample(shapeB,voice.mod_phase,p.pulse_width,voice.mod_phase_step);
+        const double fmPhase=voice.phase+mod*p.fm_index*420.0;
         const double a=oscillator_sample(shapeA,fmPhase,p.pulse_width,voice.phase_step);
         const double b=oscillator_sample(shapeB,voice.phase_b,p.pulse_width,voice.phase_step_b);
         const double uni=std::clamp(static_cast<double>(p.unison),0.0,1.0);
@@ -218,10 +218,10 @@ private:
         voice.noise_state^=voice.noise_state<<13;voice.noise_state^=voice.noise_state>>17;voice.noise_state^=voice.noise_state<<5;
         const double noise=(static_cast<double>(voice.noise_state&0xffffu)/32767.5)-1.0;
         raw+=noise*p.noise;
-        if(voice.instrument==Instrument::fm_bell)raw=table_read(sine_,fmPhase);
-        else if(voice.instrument==Instrument::wavetable)raw=table_read(wavetable_,fmPhase)*(1.0-p.osc_mix)+raw*p.osc_mix;
-        else if(voice.instrument==Instrument::pluck)raw=(0.72*table_read(sine_,voice.phase)+0.18*table_read(sine_,voice.phase*2.0)+0.10*table_read(sine_,voice.phase*3.0))*voice.pluck_decay;
-        else if(voice.instrument==Instrument::chip)raw=0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);
+        if(voice.instrument==Instrument::fm_bell){const double core=oscillator_sample(shapeA,fmPhase,p.pulse_width,voice.phase_step);raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
+        else if(voice.instrument==Instrument::wavetable){const double core=table_read(wavetable_,fmPhase);raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
+        else if(voice.instrument==Instrument::pluck){const double core=(0.72*table_read(sine_,voice.phase)+0.18*table_read(sine_,voice.phase*2.0)+0.10*table_read(sine_,voice.phase*3.0))*voice.pluck_decay;raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
+        else if(voice.instrument==Instrument::chip){const double core=0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);raw=core*(1.0-p.osc_mix)+raw*p.osc_mix;}
         raw+=lfo*p.lfo_depth*0.18;
         if(voice.instrument==Instrument::analog_subtractive||p.cutoff<0.999f) {
             const double modCutoff=std::clamp(static_cast<double>(p.cutoff)+voice.level*p.filter_env*0.35,0.01,1.0);
