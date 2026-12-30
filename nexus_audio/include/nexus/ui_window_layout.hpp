@@ -34,11 +34,11 @@ public:
     };
 
     UiWindowLayout() noexcept {
-        entries_[0]={{20,145,1880,900},0,true};
-        entries_[1]={{20,145,1880,900},1,true};
-        entries_[2]={{20,145,1880,900},2,true};
-        entries_[3]={{20,145,1880,900},3,true};
-        entries_[4]={{20,145,1880,900},4,true};
+        entries_[0]={{20,145,1200,590},0,true};
+        entries_[1]={{1230,145,670,400},1,true};
+        entries_[2]={{20,750,1200,295},2,true};
+        entries_[3]={{1230,560,670,485},3,true};
+        entries_[4]={{360,230,1100,700},4,false};
         normalizeZ();
     }
 
@@ -75,6 +75,8 @@ public:
         Entry& e=get(id); e.visible=visible;
         if(!visible && active_==id) cancel();
     }
+
+    void focus(Window id) noexcept { if(get(id).visible){active_=id;raise(id);} }
 
     bool beginPointer(int x,int y) noexcept {
         cancel();
