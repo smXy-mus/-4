@@ -10,20 +10,30 @@
 
 namespace nexus {
 
-// Small built-in sine instrument used to validate the event-to-audio path.
-// Fixed voice and track-buffer storage; render() performs no allocation.
+// Fixed-capacity multi-instrument voice engine. Instrument selection is per
+// Playlist track; render() performs no allocation or synchronization.
 class PolySynth final {
 public:
     static constexpr std::size_t kMaxVoices = 64;
     static constexpr std::size_t kMaxTracks = 128;
     static constexpr std::size_t kMaxFrames = PatternScheduler::kMaxFrames;
 
+    enum class Instrument : std::uint8_t { analog_subtractive=0, fm_bell=1, wavetable=2, pluck=3, chip=4 };
+
     explicit PolySynth(std::uint32_t sample_rate = 48000) noexcept {
         if (sample_rate < 8000 || sample_rate > 192000) sample_rate = 48000;
         sample_rate_ = sample_rate;
         attack_step_ = kSustain / std::max(1.0, sample_rate_ * 0.005);
-        for (std::size_t i = 0; i < kWaveSize; ++i)
-            wavetable_[i] = std::sin(kTwoPi * static_cast<double>(i) / kWaveSize);
+        for (std::size_t i = 0; i < kWaveSize; ++i) {
+            const double phase=static_cast<double>(i)/kWaveSize;
+            sine_[i]=std::sin(kTwoPi*phase);
+            saw_[i]=static_cast<float>(2.0*phase-1.0);
+            square_[i]=phase<0.5?1.0f:-1.0f;
+            triangle_[i]=static_cast<float>(1.0-4.0*std::fabs(phase-0.5));
+            const double additive=std::sin(kTwoPi*phase)+0.5*std::sin(2.0*kTwoPi*phase)+
+                                  0.25*std::sin(3.0*kTwoPi*phase)+0.125*std::sin(5.0*kTwoPi*phase);
+            wavetable_[i]=static_cast<float>(additive/1.875);
+        }
         for (std::size_t pitch = 0; pitch < phase_steps_.size(); ++pitch) {
             const double frequency = 440.0 *
                 std::pow(2.0, (static_cast<int>(pitch) - 69) / 12.0);
@@ -70,16 +80,14 @@ public:
                     voice.level = std::min(kSustain, voice.level + attack_step_);
                 }
 
-                const std::size_t index = static_cast<std::size_t>(voice.phase);
-                const std::size_t next = (index + 1) & (kWaveSize - 1);
-                const double fraction = voice.phase - static_cast<double>(index);
-                const double wave = wavetable_[index] +
-                    (wavetable_[next] - wavetable_[index]) * fraction;
-                const double sample = wave * voice.level *
-                                      voice.velocity_gain * kOutputGain;
-                track_buffers_[voice.track][frame] += static_cast<float>(sample);
-                voice.phase += voice.phase_step;
-                if (voice.phase >= kWaveSize) voice.phase -= kWaveSize;
+                const double wave=render_voice_wave(voice);
+                const double sample=wave*voice.level*voice.velocity_gain*kOutputGain;
+                track_buffers_[voice.track][frame]+=static_cast<float>(sample);
+                voice.phase+=voice.phase_step;
+                if(voice.phase>=kWaveSize)voice.phase-=kWaveSize;
+                voice.mod_phase+=voice.mod_phase_step;
+                if(voice.mod_phase>=kWaveSize)voice.mod_phase-=kWaveSize;
+                if(voice.instrument==Instrument::pluck)voice.pluck_decay*=0.99965;
             }
         }
         return true;
@@ -93,6 +101,15 @@ public:
         std::size_t count = 0;
         for (const Voice& voice : voices_) if (voice.active) ++count;
         return count;
+    }
+
+    bool set_instrument(std::size_t track, Instrument instrument) noexcept {
+        if(track>=kMaxTracks || static_cast<unsigned>(instrument)>static_cast<unsigned>(Instrument::chip))return false;
+        track_instruments_[track]=instrument;
+        return true;
+    }
+    Instrument instrument(std::size_t track) const noexcept {
+        return track<kMaxTracks?track_instruments_[track]:Instrument::analog_subtractive;
     }
 
     void reset() noexcept {
@@ -122,7 +139,42 @@ private:
         double level = 0.0;
         double velocity_gain = 0.0;
         double release_step = 0.0;
+        double mod_phase = 0.0;
+        double mod_phase_step = 0.0;
+        double filter_state = 0.0;
+        double pluck_decay = 1.0;
+        Instrument instrument = Instrument::analog_subtractive;
     };
+
+    static double table_read(const std::array<float,kWaveSize>& table,double phase) noexcept {
+        const std::size_t index=static_cast<std::size_t>(phase);
+        const std::size_t next=(index+1)&(kWaveSize-1);
+        const double fraction=phase-static_cast<double>(index);
+        return table[index]+(table[next]-table[index])*fraction;
+    }
+    double render_voice_wave(Voice& voice) const noexcept {
+        const double sine=table_read(sine_,voice.phase);
+        switch(voice.instrument) {
+            case Instrument::analog_subtractive: {
+                const double raw=table_read(saw_,voice.phase)*0.72+
+                                 table_read(square_,voice.phase)*0.28;
+                voice.filter_state+=0.16*(raw-voice.filter_state);
+                return voice.filter_state;
+            }
+            case Instrument::fm_bell: {
+                const double mod=table_read(sine_,voice.mod_phase);
+                return table_read(sine_,voice.phase+mod*180.0);
+            }
+            case Instrument::wavetable:
+                return table_read(wavetable_,voice.phase);
+            case Instrument::pluck:
+                return (0.7*sine+0.2*table_read(sine_,voice.phase*2.0>=kWaveSize?voice.phase*2.0-kWaveSize:voice.phase*2.0)+
+                        0.1*table_read(sine_,voice.phase*3.0>=kWaveSize?voice.phase*3.0-kWaveSize:voice.phase*3.0))*voice.pluck_decay;
+            case Instrument::chip:
+                return 0.65*table_read(square_,voice.phase)+0.35*table_read(triangle_,voice.phase);
+        }
+        return sine;
+    }
 
     void apply_event(const PatternScheduler::Event& event) noexcept {
         if (event.type == PatternScheduler::EventType::note_off) {
@@ -157,6 +209,9 @@ private:
         target->note_id = event.note_id;
         target->age = ++age_counter_;
         target->phase_step = phase_steps_[event.pitch];
+        target->instrument=track_instruments_[event.track];
+        target->mod_phase_step=target->phase_step*2.0;
+        target->pluck_decay=1.0;
         target->velocity_gain = static_cast<double>(event.velocity) / 127.0;
     }
 
@@ -164,7 +219,12 @@ private:
     double attack_step_ = 0.0006;
     std::uint64_t age_counter_ = 0;
     std::array<Voice, kMaxVoices> voices_{};
-    std::array<double, kWaveSize> wavetable_{};
+    std::array<float,kWaveSize> sine_{};
+    std::array<float,kWaveSize> saw_{};
+    std::array<float,kWaveSize> square_{};
+    std::array<float,kWaveSize> triangle_{};
+    std::array<float,kWaveSize> wavetable_{};
+    std::array<Instrument,kMaxTracks> track_instruments_{};
     std::array<double, 128> phase_steps_{};
     std::array<std::array<float, kMaxFrames>, kMaxTracks> track_buffers_{};
     std::array<const float*, kMaxTracks> input_ptrs_{};
