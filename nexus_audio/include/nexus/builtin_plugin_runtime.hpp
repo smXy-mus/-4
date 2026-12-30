@@ -178,7 +178,7 @@ public:
                 case PluginAlgorithm::auto_filter:
                 case PluginAlgorithm::wah: {
                     const float mod=descriptor_->algorithm==PluginAlgorithm::wah?
-                        std::min(1.0f,std::fabs(mono)*4.0f):static_cast<float>(0.5+0.5*std::sin(phase_));
+                        std::min(1.0f,static_cast<float>(std::fabs(mono))*4.0f):static_cast<float>(0.5+0.5*std::sin(phase_));
                     const float cutoff=std::clamp((p[0]+mod*p[1]*8000.0f)/static_cast<float>(sample_rate_),0.001f,0.99f);
                     low_left_+=cutoff*(l-low_left_);low_right_+=cutoff*(r-low_right_);
                     l=low_left_;r=low_right_;break;
