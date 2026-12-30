@@ -30,7 +30,7 @@ public:
     };
     struct SavedLayout {
         std::array<SavedEntry,kWindowCount> windows{};
-        std::uint32_t version=1;
+        std::uint32_t version=2;
     };
 
     UiWindowLayout() noexcept {
@@ -52,7 +52,7 @@ public:
     }
 
     bool restore(const SavedLayout& state) noexcept {
-        if(state.version!=1) return false;
+        if(state.version!=2) return false;
         for(const auto& saved:state.windows) {
             if(saved.bounds.width<320 || saved.bounds.height<180 ||
                saved.bounds.width>kScreenWidth || saved.bounds.height>kScreenHeight)
