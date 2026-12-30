@@ -51,9 +51,32 @@ float AudioEngine::sanitize_pan(float value) noexcept {
     return std::max(-1.0f, std::min(value, 1.0f));
 }
 
+bool AudioEngine::valid_plugin_slot(const TrackControls::PluginSlot& slot) noexcept {
+    if(!slot.enabled)return true;
+    const auto* descriptor=find_builtin_plugin(slot.id);
+    if(!descriptor||!std::isfinite(slot.mix)||slot.mix<0.0f||slot.mix>1.0f)return false;
+    for(std::size_t i=0;i<slot.parameters.size();++i) {
+        const float value=slot.parameters[i];
+        if(!std::isfinite(value)||value<descriptor->parameters[i].minimum||
+           value>descriptor->parameters[i].maximum)return false;
+    }
+    return true;
+}
+bool AudioEngine::same_plugins(const TrackControls& a,const TrackControls& b) noexcept {
+    for(std::size_t slot=0;slot<a.plugins.size();++slot) {
+        if(a.plugins[slot].enabled!=b.plugins[slot].enabled||
+           a.plugins[slot].id!=b.plugins[slot].id||
+           a.plugins[slot].mix!=b.plugins[slot].mix||
+           a.plugins[slot].parameters!=b.plugins[slot].parameters)return false;
+    }
+    return true;
+}
+
 bool AudioEngine::set_track_controls(std::size_t track,
                                      TrackControls controls) noexcept {
-    if (track >= kMaxTracks || !DspChain::valid(controls.inserts)) return false;
+    if (track >= kMaxTracks || !DspChain::valid(controls.inserts) ||
+        !valid_plugin_slot(controls.plugins[0]) ||
+        !valid_plugin_slot(controls.plugins[1])) return false;
     controls.gain = sanitize_gain(controls.gain);
     controls.pan = sanitize_pan(controls.pan);
     apply_track_controls(track, controls);
@@ -73,7 +96,9 @@ void AudioEngine::set_master_gain(float gain) noexcept {
 
 bool AudioEngine::post_track_controls(std::size_t track,
                                       TrackControls controls) noexcept {
-    if (track >= kMaxTracks || !DspChain::valid(controls.inserts)) return false;
+    if (track >= kMaxTracks || !DspChain::valid(controls.inserts) ||
+        !valid_plugin_slot(controls.plugins[0]) ||
+        !valid_plugin_slot(controls.plugins[1])) return false;
     Command command;
     command.type = CommandType::track;
     command.track = static_cast<std::uint8_t>(track);
@@ -108,6 +133,17 @@ void AudioEngine::process_routed(const float* const* inputs,
 
 void AudioEngine::apply_track_controls(std::size_t track, const TrackControls& controls) noexcept {
     if (!DspChain::same(tracks_[track].inserts, controls.inserts)) dsp_[track].reset();
+    if(!same_plugins(tracks_[track],controls)) {
+        for(std::size_t slot=0;slot<controls.plugins.size();++slot) {
+            plugins_[track][slot].reset();
+            const auto& config=controls.plugins[slot];
+            if(!config.enabled)continue;
+            if(!plugins_[track][slot].configure(config.id,48000))continue;
+            for(std::size_t parameter=0;parameter<config.parameters.size();++parameter)
+                plugins_[track][slot].set_parameter(parameter,config.parameters[parameter]);
+            plugins_[track][slot].set_mix(config.mix);
+        }
+    }
     tracks_[track] = controls;
 }
 
@@ -146,6 +182,7 @@ void AudioEngine::process(const float* const* inputs,
     // One bounded scratch block is reused for every track. Large requests are
     // split into fixed chunks so stack use and per-iteration work stay bounded.
     std::array<float, kMaxProcessFrames> scratch{};
+    std::array<float, kMaxProcessFrames> scratch_right{};
     for (std::size_t track_index = 0; track_index < kMaxTracks; ++track_index) {
         const auto& controls = tracks_[track_index];
         const float* source = inputs[track_index];
@@ -162,10 +199,13 @@ void AudioEngine::process(const float* const* inputs,
             for(std::size_t frame=0;frame<count;++frame)
                 if(!std::isfinite(scratch[frame])) scratch[frame]=0.0f;
             dsp_[track_index].process(scratch.data(),count,controls.inserts);
+            std::copy_n(scratch.data(),count,scratch_right.data());
+            for(std::size_t slot=0;slot<controls.plugins.size();++slot)
+                if(controls.plugins[slot].enabled)
+                    plugins_[track_index][slot].process(scratch.data(),scratch_right.data(),count);
             for (std::size_t frame=0;frame<count;++frame) {
-                const float sample=scratch[frame];
-                out_left[offset+frame]+=sample*left_gain;
-                out_right[offset+frame]+=sample*right_gain;
+                out_left[offset+frame]+=scratch[frame]*left_gain;
+                out_right[offset+frame]+=scratch_right[frame]*right_gain;
             }
         }
     }
@@ -354,6 +394,10 @@ void AudioEngine::process_routed(const float* const* inputs,
                 workspace.left[track][frame] = mono_scratch[frame];
                 workspace.right[track][frame] = mono_scratch[frame];
             }
+            for(std::size_t slot=0;slot<tracks_[track].plugins.size();++slot)
+                if(tracks_[track].plugins[slot].enabled)
+                    plugins_[track][slot].process(workspace.left[track].data(),
+                                                   workspace.right[track].data(),count);
         }
 
         for (std::size_t order = 0; order < order_count; ++order) {
