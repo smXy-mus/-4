@@ -20,6 +20,8 @@ public:
 
     enum class Instrument : std::uint8_t { analog_subtractive=0, fm_bell=1, wavetable=2, pluck=3, chip=4 };
 
+    struct Parameters { float attack=0.01f,decay=0.20f,sustain=0.72f,release=0.08f,cutoff=0.72f,resonance=0.10f; };
+
     explicit PolySynth(std::uint32_t sample_rate = 48000) noexcept {
         if (sample_rate < 8000 || sample_rate > 192000) sample_rate = 48000;
         sample_rate_ = sample_rate;
@@ -70,14 +72,16 @@ public:
 
             for (Voice& voice : voices_) {
                 if (!voice.active) continue;
-                if (voice.releasing) {
-                    voice.level -= voice.release_step;
-                    if (voice.level <= 0.00001) {
-                        voice = Voice{};
-                        continue;
-                    }
-                } else if (voice.level < kSustain) {
-                    voice.level = std::min(kSustain, voice.level + attack_step_);
+                const auto& params=track_parameters_[voice.track];
+                if(voice.envelope_stage==0) {
+                    voice.level=std::min(1.0,voice.level+voice.attack_step);
+                    if(voice.level>=1.0){voice.level=1.0;voice.envelope_stage=1;}
+                } else if(voice.envelope_stage==1) {
+                    voice.level=std::max(static_cast<double>(params.sustain),voice.level-voice.decay_step);
+                    if(voice.level<=params.sustain)voice.envelope_stage=2;
+                } else if(voice.envelope_stage==3) {
+                    voice.level-=voice.release_step;
+                    if(voice.level<=0.00001){voice=Voice{};continue;}
                 }
 
                 const double wave=render_voice_wave(voice);
@@ -111,6 +115,11 @@ public:
     Instrument instrument(std::size_t track) const noexcept {
         return track<kMaxTracks?track_instruments_[track]:Instrument::analog_subtractive;
     }
+    bool set_parameters(std::size_t track,Parameters parameters) noexcept {
+        if(track>=kMaxTracks||!std::isfinite(parameters.attack)||!std::isfinite(parameters.decay)||!std::isfinite(parameters.sustain)||!std::isfinite(parameters.release)||!std::isfinite(parameters.cutoff)||!std::isfinite(parameters.resonance))return false;
+        parameters.attack=std::clamp(parameters.attack,0.001f,5.0f);parameters.decay=std::clamp(parameters.decay,0.001f,5.0f);parameters.sustain=std::clamp(parameters.sustain,0.0f,1.0f);parameters.release=std::clamp(parameters.release,0.001f,8.0f);parameters.cutoff=std::clamp(parameters.cutoff,0.01f,1.0f);parameters.resonance=std::clamp(parameters.resonance,0.0f,0.95f);track_parameters_[track]=parameters;return true;
+    }
+    Parameters parameters(std::size_t track) const noexcept {return track<kMaxTracks?track_parameters_[track]:Parameters{};}
 
     void reset() noexcept {
         for (Voice& voice : voices_) voice = Voice{};
@@ -129,6 +138,7 @@ private:
     struct Voice {
         bool active = false;
         bool releasing = false;
+        std::uint8_t envelope_stage = 0;
         std::uint8_t track = 0;
         std::uint8_t pitch = 0;
         std::uint32_t clip_id = 0;
@@ -139,6 +149,8 @@ private:
         double level = 0.0;
         double velocity_gain = 0.0;
         double release_step = 0.0;
+        double attack_step = 0.0;
+        double decay_step = 0.0;
         double mod_phase = 0.0;
         double mod_phase_step = 0.0;
         double filter_state = 0.0;
@@ -160,7 +172,10 @@ private:
             case Instrument::analog_subtractive: {
                 const double raw=table_read(saw_,voice.phase)*0.72+
                                  table_read(square_,voice.phase)*0.28;
-                voice.filter_state+=0.16*(raw-voice.filter_state);
+                const auto& params=track_parameters_[voice.track];
+                const double cutoff=std::clamp(static_cast<double>(params.cutoff)*0.5,0.001,0.5);
+                voice.filter_state+=cutoff*(raw-voice.filter_state);
+                voice.filter_state=std::clamp(voice.filter_state*(1.0+params.resonance*0.5),-1.5,1.5);
                 return voice.filter_state;
             }
             case Instrument::fm_bell: {
@@ -183,10 +198,9 @@ private:
             for (Voice& voice : voices_) {
                 if (voice.active && voice.track == event.track &&
                     voice.clip_id == event.clip_id && voice.note_id == event.note_id) {
-                    voice.releasing = true;
-                    voice.release_step = std::max(
-                        0.000001, voice.level /
-                        std::max(1.0, sample_rate_ * kReleaseSeconds));
+                    voice.releasing = true;voice.envelope_stage=3;
+                    const auto& params=track_parameters_[voice.track];
+                    voice.release_step=std::max(0.000001,voice.level/std::max(1.0,sample_rate_*params.release));
                 }
             }
             return;
@@ -211,6 +225,9 @@ private:
         target->note_id = event.note_id;
         target->age = ++age_counter_;
         target->phase_step = phase_steps_[event.pitch];
+        const auto& params=track_parameters_[event.track];
+        target->attack_step=1.0/std::max(1.0,sample_rate_*params.attack);
+        target->decay_step=(1.0-params.sustain)/std::max(1.0,sample_rate_*params.decay);
         target->instrument=track_instruments_[event.track];
         target->mod_phase_step=target->phase_step*2.0;
         target->pluck_decay=1.0;
@@ -227,6 +244,7 @@ private:
     std::array<float,kWaveSize> triangle_{};
     std::array<float,kWaveSize> wavetable_{};
     std::array<Instrument,kMaxTracks> track_instruments_{};
+    std::array<Parameters,kMaxTracks> track_parameters_{};
     std::array<double, 128> phase_steps_{};
     std::array<std::array<float, kMaxFrames>, kMaxTracks> track_buffers_{};
     std::array<const float*, kMaxTracks> input_ptrs_{};
