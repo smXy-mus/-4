@@ -37,11 +37,12 @@ enum Page{PLAYLIST,RACK,PIANO,MIXER,BROWSER};
 enum PlaylistTool{TOOL_SELECT,TOOL_DRAW,TOOL_SLICE,TOOL_MUTE};
 PlaylistTool playlistTool=TOOL_SELECT;
 using SynthInstrument=nexus::PolySynth::Instrument;
+using SynthParameters=nexus::PolySynth::Parameters;
 using PluginSlot=nexus::AudioEngine::TrackControls::PluginSlot;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<SynthParameters,6> synthParameters{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool synthEditorOpen=false,pluginPickerOpen=false,pluginEditorOpen=false,draggingPluginMix=false;int synthEditorTrack=0,draggingSynthParameter=-1;int pluginPickerSlot=0,pluginPickerTrack=0,pluginPickerSelection=0,draggingPluginParameter=-1;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -62,6 +63,7 @@ struct PlaybackSnapshot {
     std::uint16_t bpm = 128;
     bool playing = false;
     std::array<SynthInstrument,6> instruments{};
+    std::array<SynthParameters,6> synthParameters{};
     std::array<std::array<PluginSlot,2>,128> trackPlugins{};
 };
 static_assert(std::is_trivially_copyable<PlaybackSnapshot>::value,
@@ -123,11 +125,13 @@ int audioOutProbeThread(void* opaque) {
                         appliedPluginState[track]=next.trackPlugins[track];
                 }
             }
-            for(std::size_t track=0;track<next.instruments.size();++track)
+            for(std::size_t track=0;track<next.instruments.size();++track) {
                 if(appliedInstruments[track]!=next.instruments[track]) {
                     runtime->pipeline.set_instrument(track,next.instruments[track]);
                     appliedInstruments[track]=next.instruments[track];
                 }
+                runtime->pipeline.set_synth_parameters(track,next.synthParameters[track]);
+            }
             current = next;
             haveSnapshot = true;
         }
@@ -254,6 +258,7 @@ void publishPlaybackSnapshot() {
     snapshot.bpm = static_cast<std::uint16_t>(std::clamp(s.bpm, 20, 400));
     snapshot.playing = s.playing;
     snapshot.instruments=s.trackInstruments;
+    snapshot.synthParameters=s.synthParameters;
     snapshot.trackPlugins=s.trackPlugins;
     // A full queue means the audio thread is behind; the next UI frame retries
     // with a fresher complete snapshot rather than blocking the editor.
@@ -300,12 +305,13 @@ struct EditorSnapshot {
     int bpm=128;
     bool metro=false;
     std::array<SynthInstrument,6> trackInstruments{};
+    std::array<SynthParameters,6> synthParameters{};
     std::array<std::array<PluginSlot,2>,128> trackPlugins{};
 };
 nexus::FixedHistory<EditorSnapshot,32> history;
 const char* projectPath="/data/nexus_audio/current.nxa";
-EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.mixerBankPage,s.channelSteps,s.bpm,s.metro,s.trackInstruments,s.trackPlugins};}
-void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.mixerBankPage=v.mixerBankPage;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;s.trackInstruments=v.trackInstruments;s.trackPlugins=v.trackPlugins;}
+EditorSnapshot captureEditor(){return {s.playlist,s.piano,s.mixer,s.graph,s.mixerBank,s.mixerBankPage,s.channelSteps,s.bpm,s.metro,s.trackInstruments,s.synthParameters,s.trackPlugins};}
+void restoreEditor(const EditorSnapshot& v){s.playlist=v.playlist;s.piano=v.piano;s.mixer=v.mixer;s.graph=v.graph;s.mixerBank=v.mixerBank;s.mixerBankPage=v.mixerBankPage;s.channelSteps=v.channelSteps;s.bpm=v.bpm;s.metro=v.metro;s.trackInstruments=v.trackInstruments;s.synthParameters=v.synthParameters;s.trackPlugins=v.trackPlugins;}
 void commitHistory(){history.push(captureEditor());}
 void undoEdit(){EditorSnapshot v{};if(history.undo(v))restoreEditor(v);}
 void redoEdit(){EditorSnapshot v{};if(history.redo(v))restoreEditor(v);}
@@ -348,6 +354,8 @@ void saveProjectTo(const char* targetPath,const char* successText){
     data.bpm=static_cast<std::uint16_t>(s.bpm);data.metronome=s.metro?1:0;
     for(std::size_t track=0;track<s.trackInstruments.size();++track)
         data.instruments[track]=static_cast<std::uint8_t>(s.trackInstruments[track]);
+    for(std::size_t track=0;track<s.synthParameters.size();++track){const auto& source=s.synthParameters[track];data.synths[track]={source.attack,source.decay,source.sustain,source.release,source.cutoff,source.resonance};}
+    for(std::size_t track=0;track<s.synthParameters.size();++track){const auto& source=data.synths[track];s.synthParameters[track]={source.attack,source.decay,source.sustain,source.release,source.cutoff,source.resonance};}
     for(std::size_t track=0;track<data.plugins.size();++track)
         for(std::size_t slot=0;slot<2;++slot) {
             const auto& source=s.trackPlugins[track][slot];
@@ -456,7 +464,7 @@ if(c>='A'&&c<='Z')return f[c-'A'];if(c>='0'&&c<='9')return f[26+c-'0'];return "0
 void text(int x,int y,const char* str,Color c,int z=2){for(;*str;++str,x+=6*z){const char*p=bits(*str);for(int r=0;r<7;++r)for(int k=0;k<5;++k)if(p[r*6+k]=='1')fill(x+k*z,y+r*z,z,z,c);}}
 void button(int x,int y,int w,int h,const char* name,bool active=false){const int hx=virtualMouseX(),hy=virtualMouseY();const bool hovered=mousePositionKnown&&hx>=x&&hx<x+w&&hy>=y&&hy<y+h;const Color face=active?Color{43,76,108,255}:(hovered?Color{55,65,79,255}:CELL);const Color edge=hovered?Color{115,170,220,255}:(active?BLUE:GRID);fill(x,y,w,h,face);border(x,y,w,h,edge);if(hovered){line(x+3,y+2,x+w-4,y+2,Color{120,175,225,255});}text(x+10,y+(h-14)/2,name,(active||hovered)?FG:DIM);}
 void panel(int x,int y,int w,int h,const char* name){fill(x,y,w,h,PANEL);border(x,y,w,h,GRID);fill(x,y,w,38,CELL);text(x+14,y+11,name,FG);}
-void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));s.pluginPickerOpen=false;s.pluginEditorOpen=false;for(int i=0;i<5;++i)uiWindows.setVisible(static_cast<nexus::UiWindowLayout::Window>(i),i==static_cast<int>(s.page));}
+void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));s.synthEditorOpen=false;s.pluginPickerOpen=false;s.pluginEditorOpen=false;for(int i=0;i<5;++i)uiWindows.setVisible(static_cast<nexus::UiWindowLayout::Window>(i),i==static_cast<int>(s.page));}
 void transport(){fill(0,0,W,74,Color{23,26,32,255});text(24,18,"NEXUS AUDIO",BLUE,3);button(285,12,70,48,"SAVE");button(363,12,70,48,"UNDO");button(441,12,70,48,"REDO");button(519,12,96,48,"BROWSER",s.page==BROWSER);button(650,12,74,48,"PLAY",s.playing);button(732,12,74,48,"STOP");fill(814,12,74,48,Color{25,28,34,255});border(814,12,74,48,GRID);text(826,29,"REC N/A",DIM,1);button(920,12,94,48,"- BPM");fill(1020,12,100,48,CELL);border(1020,12,100,48,GRID);char b[12];std::snprintf(b,sizeof(b),"%d",s.bpm);text(1048,28,b,FG,3);button(1126,12,82,48,"+ BPM");button(1222,12,90,48,"4 4");button(1322,12,110,48,"PATTERN 1",true);button(1442,12,92,48,"SNAP 1 4");button(1544,12,96,48,"METRO",s.metro);text(1680,25,audioOutProbe.thread?"AUDIO ONLINE":"AUDIO OFFLINE",audioOutProbe.thread?GREEN:Color{220,160,78,255});}
 void tabs(){const char*n[]={"PLAYLIST","CHANNEL RACK","PIANO ROLL","MIXER","BROWSER"};int x=20,w[]={150,190,170,110,130};for(int i=0;i<5;++i){button(x,88,w[i],42,n[i],s.page==i);x+=w[i]+8;}}
 const char* synthLabel(SynthInstrument instrument){switch(instrument){case SynthInstrument::analog_subtractive:return "ANALOG";case SynthInstrument::fm_bell:return "FM BELL";case SynthInstrument::wavetable:return "WAVETABLE";case SynthInstrument::pluck:return "PLUCK";case SynthInstrument::chip:return "CHIP";}return "ANALOG";}
