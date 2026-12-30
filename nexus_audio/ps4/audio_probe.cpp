@@ -41,7 +41,7 @@ using PluginSlot=nexus::AudioEngine::TrackControls::PluginSlot;
 // SDL joystick button indices follow OpenOrbis samples/SDL2/SDL2/Game.h.
 // Confirm the physical controller mapping on the target console.
 enum PadButton{PAD_CROSS=0,PAD_CIRCLE=1,PAD_SQUARE=2,PAD_TRIANGLE=3,PAD_L1=4,PAD_R1=5,PAD_OPTIONS=9,PAD_UP=13,PAD_DOWN=14,PAD_LEFT=15,PAD_RIGHT=16,PAD_L2=18,PAD_R2=19};
-struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool pluginPickerOpen=false;int pluginPickerSlot=0,pluginPickerTrack=0;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
+struct State{Page page=PLAYLIST;int bpm=128,focus=0,step=0;bool playing=false,metro=false,draggingClip=false,resizingClip=false,paintingSteps=false,paintValue=false,draggingNote=false,resizingNote=false,draggingVelocity=false,marqueeSelecting=false,marqueeAdditive=false,playlistMarqueeSelecting=false,playlistMarqueeAdditive=false;int playlistMarqueeStartBar=0,playlistMarqueeEndBar=0,playlistMarqueeStartTrack=0,playlistMarqueeEndTrack=0;int dragBar=0,dragTrack=0,paintRow=0,noteDragStep=0,noteDragPitch=0,pianoTopPitch=83,pianoCellWidth=100,pianoScrollStep=0,marqueeStartStep=0,marqueeEndStep=0,marqueeStartPitch=83,marqueeEndPitch=83;nexus::PlaylistModel playlist;nexus::PianoRollModel piano;nexus::MixerModel mixer;nexus::MixerGraphModel graph;std::array<SynthInstrument,6> trackInstruments{};std::array<std::array<PluginSlot,2>,128> trackPlugins{};bool pluginPickerOpen=false,pluginEditorOpen=false;int pluginPickerSlot=0,pluginPickerTrack=0;int mixerBank=0,mixerBankPage=0,mixerSendSlot=0;bool draggingMixerGain=false,draggingMixerPan=false,draggingMixerSendLevel=false;int mixerDragStrip=0;std::array<std::array<bool,16>,8> channelSteps{{{{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0}},{{0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1}},{{0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0}},{{1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0}},{{0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0}},{{0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0}}}};}s;
 std::array<nexus::PlaylistModel::Clip,nexus::PlaylistModel::kCapacity> playlistClipboard{};
 std::array<nexus::PianoRollModel::Note,nexus::PianoRollModel::kCapacity> pianoClipboard{};
 std::size_t playlistClipboardCount=0,pianoClipboardCount=0;
@@ -456,7 +456,7 @@ if(c>='A'&&c<='Z')return f[c-'A'];if(c>='0'&&c<='9')return f[26+c-'0'];return "0
 void text(int x,int y,const char* str,Color c,int z=2){for(;*str;++str,x+=6*z){const char*p=bits(*str);for(int r=0;r<7;++r)for(int k=0;k<5;++k)if(p[r*6+k]=='1')fill(x+k*z,y+r*z,z,z,c);}}
 void button(int x,int y,int w,int h,const char* name,bool active=false){const int hx=virtualMouseX(),hy=virtualMouseY();const bool hovered=mousePositionKnown&&hx>=x&&hx<x+w&&hy>=y&&hy<y+h;const Color face=active?Color{43,76,108,255}:(hovered?Color{55,65,79,255}:CELL);const Color edge=hovered?Color{115,170,220,255}:(active?BLUE:GRID);fill(x,y,w,h,face);border(x,y,w,h,edge);if(hovered){line(x+3,y+2,x+w-4,y+2,Color{120,175,225,255});}text(x+10,y+(h-14)/2,name,(active||hovered)?FG:DIM);}
 void panel(int x,int y,int w,int h,const char* name){fill(x,y,w,h,PANEL);border(x,y,w,h,GRID);fill(x,y,w,38,CELL);text(x+14,y+11,name,FG);}
-void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));s.pluginPickerOpen=false;for(int i=0;i<5;++i)uiWindows.setVisible(static_cast<nexus::UiWindowLayout::Window>(i),i==static_cast<int>(s.page));}
+void switchPage(int p){s.page=static_cast<Page>(std::clamp(p,0,4));s.pluginPickerOpen=false;s.pluginEditorOpen=false;for(int i=0;i<5;++i)uiWindows.setVisible(static_cast<nexus::UiWindowLayout::Window>(i),i==static_cast<int>(s.page));}
 void transport(){fill(0,0,W,74,Color{23,26,32,255});text(24,18,"NEXUS AUDIO",BLUE,3);button(285,12,70,48,"SAVE");button(363,12,70,48,"UNDO");button(441,12,70,48,"REDO");button(519,12,96,48,"BROWSER",s.page==BROWSER);button(650,12,74,48,"PLAY",s.playing);button(732,12,74,48,"STOP");fill(814,12,74,48,Color{25,28,34,255});border(814,12,74,48,GRID);text(826,29,"REC N/A",DIM,1);button(920,12,94,48,"- BPM");fill(1020,12,100,48,CELL);border(1020,12,100,48,GRID);char b[12];std::snprintf(b,sizeof(b),"%d",s.bpm);text(1048,28,b,FG,3);button(1126,12,82,48,"+ BPM");button(1222,12,90,48,"4 4");button(1322,12,110,48,"PATTERN 1",true);button(1442,12,92,48,"SNAP 1 4");button(1544,12,96,48,"METRO",s.metro);text(1680,25,audioOutProbe.thread?"AUDIO ONLINE":"AUDIO OFFLINE",audioOutProbe.thread?GREEN:Color{220,160,78,255});}
 void tabs(){const char*n[]={"PLAYLIST","CHANNEL RACK","PIANO ROLL","MIXER","BROWSER"};int x=20,w[]={150,190,170,110,130};for(int i=0;i<5;++i){button(x,88,w[i],42,n[i],s.page==i);x+=w[i]+8;}}
 const char* synthLabel(SynthInstrument instrument){switch(instrument){case SynthInstrument::analog_subtractive:return "ANALOG";case SynthInstrument::fm_bell:return "FM BELL";case SynthInstrument::wavetable:return "WAVETABLE";case SynthInstrument::pluck:return "PLUCK";case SynthInstrument::chip:return "CHIP";}return "ANALOG";}
@@ -473,6 +473,30 @@ void drawPluginPicker(){
         char label[16];std::snprintf(label,sizeof(label),"%02d %.7s",static_cast<int>(i+1),nexus::kBuiltinPlugins[i].name);
         button(x,y,148,78,label,false);
     }
+}
+void drawPluginEditor(){
+    if(!s.pluginEditorOpen)return;
+    const auto& slot=s.trackPlugins[static_cast<std::size_t>(s.pluginPickerTrack)][static_cast<std::size_t>(s.pluginPickerSlot)];
+    const auto* descriptor=nexus::find_builtin_plugin(slot.id);
+    if(!slot.enabled||!descriptor){s.pluginEditorOpen=false;return;}
+    fill(350,300,1220,500,Color{17,20,26,255});border(350,300,1220,500,BLUE);
+    text(380,322,descriptor->name,FG,3);
+    button(1290,315,100,34,"BYPASS",false);button(1400,315,130,34,"CLOSE",false);
+    for(std::size_t i=0;i<4;++i){
+        const int y=420+70*static_cast<int>(i);
+        text(390,y,descriptor->parameters[i].name,FG,1);
+        const float range=descriptor->parameters[i].maximum-descriptor->parameters[i].minimum;
+        const float normalized=range>0?(slot.parameters[i]-descriptor->parameters[i].minimum)/range:0;
+        fill(650,y+2,520,12,Color{27,31,38,255});
+        fill(650,y+2,static_cast<int>(520*std::clamp(normalized,0.0f,1.0f)),12,BLUE);
+        border(650,y+2,520,12,GRID);
+        char value[32];std::snprintf(value,sizeof(value),"%.3f",slot.parameters[i]);text(1180,y,value,DIM,1);
+        button(1370,y-8,52,30,"-",false);button(1430,y-8,52,30,"+",false);
+    }
+    text(390,710,"WET / DRY",FG,1);
+    fill(650,712,520,12,Color{27,31,38,255});fill(650,712,static_cast<int>(520*slot.mix),12,GREEN);border(650,712,520,12,GRID);
+    char mixValue[24];std::snprintf(mixValue,sizeof(mixValue),"%.2f",slot.mix);text(1180,710,mixValue,DIM,1);
+    button(1370,700,52,30,"-",false);button(1430,700,52,30,"+",false);
 }
 void playlist(){panel(20,145,1880,900,"PLAYLIST ARRANGEMENT");button(1300,150,120,28,"SELECT",playlistTool==TOOL_SELECT);button(1424,150,120,28,"DRAW",playlistTool==TOOL_DRAW);button(1548,150,120,28,"SLICE",playlistTool==TOOL_SLICE);button(1672,150,120,28,"MUTE",playlistTool==TOOL_MUTE);int l=190,t=218,h=118,cw=100;for(int b=0;b<16;++b){char n[8];std::snprintf(n,sizeof(n),"%d",b+1);text(l+b*cw+8,193,n,DIM);line(l+b*cw,t,l+b*cw,1015,GRID);}for(int i=0;i<6;++i){int y=t+i*h;fill(21,y,168,h-2,Color{33,37,45,255});char n[16];std::snprintf(n,sizeof(n),"TRACK %02d",i+1);text(34,y+12,n,i==s.focus?BLUE:FG);button(28,y+46,140,30,synthLabel(s.trackInstruments[static_cast<std::size_t>(i)]),i==s.focus);}for(std::size_t i=0;i<nexus::PlaylistModel::kCapacity;++i){const auto*c=s.playlist.at(i);if(!c)continue;int x=l+c->start*cw+4,y=t+c->track*h+10,w=c->length*cw-8;Color col=c->muted?Color{42,45,50,255}:(c->kind?Color{60,88,116,255}:Color{48,98,79,255});fill(x,y,w,76,col);border(x,y,w,76,c->selected?Color{255,190,75,255}:(c->kind?BLUE:GREEN));text(x+10,y+16,c->muted?"MUTED":(c->kind?"PATTERN CLIP":"AUDIO CLIP (EMPTY)"),c->muted?DIM:FG); }if(s.playlistMarqueeSelecting){const int left=std::min(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar),right=std::max(s.playlistMarqueeStartBar,s.playlistMarqueeEndBar);const int top=std::min(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack),bottom=std::max(s.playlistMarqueeStartTrack,s.playlistMarqueeEndTrack);border(190+left*100,218+top*118,(right-left+1)*100,(bottom-top+1)*118,Color{255,190,75,255});}}
 void rack(){panel(20,145,1880,900,"CHANNEL RACK STEP SEQUENCER");const char*n[]={"KICK","SNARE","CLOSED HAT","OPEN HAT","CLAP","BASS","LEAD","FX"};for(int i=0;i<8;++i){int y=210+i*94;fill(38,y,260,76,Color{34,39,47,255});border(38,y,260,76,GRID);text(58,y+18,n[i],i==s.focus?BLUE:FG);text(58,y+48,"M  S",DIM,1);for(int j=0;j<16;++j){int x=330+j*88;bool on=s.channelSteps[i][j];fill(x,y+10,70,56,on?Color{55,111,91,255}:CELL);border(x,y+10,70,56,j==s.step?BLUE:(on?GREEN:GRID));}}text(40,980,"SELECT STEP TO TOGGLE",DIM);}
@@ -716,6 +740,7 @@ void mixer(){
     }
     text(45,910,"DRAG GAIN / PAN / SEND LEVEL  |  SELECT S1-S4  |  G TOGGLE SEND  |  H CYCLE SEND DESTINATION",DIM,1);
     drawPluginPicker();
+    drawPluginEditor();
 }
 
 struct BrowserEntry { char name[256]{}; bool directory=false; std::uint64_t size=0; };
