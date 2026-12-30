@@ -110,9 +110,11 @@ struct PlaybackSnapshot {
 static_assert(std::is_trivially_copyable<PlaybackSnapshot>::value,
               "Audio snapshots must be trivially copyable");
 struct AudioFileCommand { Uint8* bytes=nullptr; Uint32 length=0; bool sdlOwned=false; bool stop=false; };
+struct SampleClipCommand {std::uint32_t clipId=0;Uint8* bytes=nullptr;Uint32 length=0;bool sdlOwned=false;};
 struct AudioOutProbeState {
     nexus::SpscQueue<PlaybackSnapshot, 3> snapshots{};
     nexus::SpscQueue<AudioFileCommand, 4> previewCommands{};
+    nexus::SpscQueue<SampleClipCommand, 32> sampleCommands{};
     SDL_Thread* thread = nullptr;
     SDL_atomic_t stop{};
     int handle = -1;
@@ -120,6 +122,27 @@ struct AudioOutProbeState {
 };
 AudioOutProbeState audioOutProbe;
 
+bool enqueueSampleClip(std::uint32_t clipId,const char* path){
+    if(!audioOutProbe.thread||!clipId||!path)return false;
+    SDL_AudioSpec sourceSpec{};Uint8* sourceBytes=nullptr;Uint32 sourceLength=0;
+    if(!SDL_LoadWAV(path,&sourceSpec,&sourceBytes,&sourceLength))return false;
+    if(!sourceBytes||sourceLength==0||sourceLength>64u*1024u*1024u){if(sourceBytes)SDL_FreeWAV(sourceBytes);return false;}
+    SDL_AudioCVT cvt{};if(SDL_BuildAudioCVT(&cvt,sourceSpec.format,sourceSpec.channels,sourceSpec.freq,AUDIO_F32SYS,2,48000)<0){SDL_FreeWAV(sourceBytes);return false;}
+    Uint8* decoded=sourceBytes;Uint32 decodedLength=sourceLength;bool sdlOwned=true;
+    if(cvt.needed){
+        const std::uint64_t capacity=static_cast<std::uint64_t>(sourceLength)*static_cast<std::uint64_t>(std::max(1,cvt.len_mult));
+        if(capacity==0||capacity>16u*1024u*1024u){SDL_FreeWAV(sourceBytes);return false;}
+        decoded=static_cast<Uint8*>(SDL_malloc(static_cast<std::size_t>(capacity)));
+        if(!decoded){SDL_FreeWAV(sourceBytes);return false;}
+        std::memcpy(decoded,sourceBytes,sourceLength);cvt.buf=decoded;cvt.len=static_cast<int>(sourceLength);
+        if(SDL_ConvertAudio(&cvt)!=0){SDL_free(decoded);SDL_FreeWAV(sourceBytes);return false;}
+        decodedLength=static_cast<Uint32>(cvt.len_cvt);SDL_FreeWAV(sourceBytes);sdlOwned=false;
+    }
+    if(decodedLength==0||decodedLength>16u*1024u*1024u){if(sdlOwned)SDL_FreeWAV(decoded);else SDL_free(decoded);return false;}
+    SampleClipCommand command{clipId,decoded,decodedLength,sdlOwned};
+    if(!audioOutProbe.sampleCommands.try_push(command)){if(sdlOwned)SDL_FreeWAV(decoded);else SDL_free(decoded);return false;}
+    return true;
+}
 struct AudioPlaybackRuntime {
     nexus::AudioEngine engine{};
     nexus::AudioEngine::RoutedWorkspace workspace{};
