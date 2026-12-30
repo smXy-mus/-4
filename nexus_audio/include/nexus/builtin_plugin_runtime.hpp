@@ -16,7 +16,7 @@ namespace nexus {
 // thread only. This is the first built-in DSP host, not a third-party ABI.
 class BuiltinPluginInstance final {
 public:
-    static constexpr std::size_t kDelaySamples=2048;
+    static constexpr std::size_t kDelaySamples=1024;
     static constexpr std::size_t kParameterCount=4;
 
     bool configure(BuiltinPluginId id,std::uint32_t sample_rate=48000) noexcept {
