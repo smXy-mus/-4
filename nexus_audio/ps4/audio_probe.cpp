@@ -627,6 +627,11 @@ float* synthParameterPointer(SynthParameters& p,int index){
 }
 const float kSynthMinimum[18]={0.001f,0.001f,0.0f,0.001f,0.01f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.05f,0.0f,0.0f,0.0f,0.05f,0.0f,-1.0f};
 const float kSynthMaximum[18]={5.0f,5.0f,1.0f,8.0f,1.0f,0.95f,4.0f,4.0f,1.0f,1.0f,1.0f,0.95f,1.0f,1.0f,0.5f,20.0f,1.0f,1.0f};
+float* synthParameterPointer(SynthParameters& p,int index){
+    switch(index){case 0:return &p.attack;case 1:return &p.decay;case 2:return &p.sustain;case 3:return &p.release;case 4:return &p.cutoff;case 5:return &p.resonance;case 6:return &p.osc_a;case 7:return &p.osc_b;case 8:return &p.osc_mix;case 9:return &p.detune;case 10:return &p.unison;case 11:return &p.pulse_width;case 12:return &p.sub_level;case 13:return &p.fm_index;case 14:return &p.noise;case 15:return &p.lfo_rate;case 16:return &p.lfo_depth;case 17:return &p.filter_env;default:return nullptr;}
+}
+const float kSynthMinimum[18]={0.001f,0.001f,0.0f,0.001f,0.01f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.05f,0.0f,0.0f,0.0f,0.05f,0.0f,-1.0f};
+const float kSynthMaximum[18]={5.0f,5.0f,1.0f,8.0f,1.0f,0.95f,4.0f,4.0f,1.0f,1.0f,1.0f,0.95f,1.0f,1.0f,0.5f,20.0f,1.0f,1.0f};
 int synthParameterValue(int index,const SynthParameters& p){float* value=synthParameterPointer(const_cast<SynthParameters&>(p),index);return value?static_cast<int>(std::lround(*value*100.0f)):0;}
 void adjustSynthParameter(int index,float direction){
     auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
@@ -1213,7 +1218,6 @@ void render(){
 }
 void activate(){if(s.page==RACK)s.channelSteps[std::clamp(s.focus,0,7)][s.step%16]=!s.channelSteps[std::clamp(s.focus,0,7)][s.step%16];else if(s.page==PIANO){const auto pitch=static_cast<std::uint8_t>(s.pianoTopPitch-std::clamp(s.focus,0,11));if(s.piano.select_at(static_cast<std::uint16_t>(s.step),pitch))s.piano.erase_selected();else s.piano.create(static_cast<std::uint16_t>(s.step),pitch,2,100);}else if(s.page==PLAYLIST){if(!s.playlist.selected())s.playlist.create(0,static_cast<std::uint8_t>(std::clamp(s.focus,0,5)),2,0);else s.playlist.duplicate_selected();}else if(s.page==MIXER){if(s.mixerBank==0)s.focus=(s.focus+1)%12;else{s.focus=(s.focus+1)%(s.mixerBank==1?32:16);s.mixerBankPage=s.focus/11;}}else if(s.page==BROWSER)browserActivate();}
 void click(int x,int y){if(s.synthEditorOpen){
-    auto& p=s.synthParameters[static_cast<std::size_t>(s.synthEditorTrack)];
     if(x>=1490&&x<1650&&y>=165&&y<199){s.synthEditorOpen=false;return;}
     if(x>=1050&&x<1140&&y>=165&&y<199){s.synthPresetSelection=(s.synthPresetSelection+static_cast<int>(nexus::kSynthPresets.size())-1)%static_cast<int>(nexus::kSynthPresets.size());applySynthPreset(static_cast<std::size_t>(s.synthPresetSelection));return;}
     if(x>=1150&&x<1240&&y>=165&&y<199){s.synthPresetSelection=(s.synthPresetSelection+1)%static_cast<int>(nexus::kSynthPresets.size());applySynthPreset(static_cast<std::size_t>(s.synthPresetSelection));return;}
@@ -1222,7 +1226,7 @@ void click(int x,int y){if(s.synthEditorOpen){
         if(y>=rowY-5&&y<rowY+23&&x>=1370&&x<1422){adjustSynthParameter(i,-1.0f);return;}
         if(y>=rowY-5&&y<rowY+23&&x>=1430&&x<1482){adjustSynthParameter(i,1.0f);return;}
     }
-    (void)p;s.synthEditorOpen=false;return;
+    s.synthEditorOpen=false;return;
 }if(s.page==BROWSER&&y>=145){browserClick(x,y);return;}if(contextMenuOpen){if(x>=contextMenuX&&x<contextMenuX+230&&y>=contextMenuY&&y<contextMenuY+contextMenuItemCount()*44){const int item=(y-contextMenuY)/44;if(item>=0&&item<contextMenuItemCount())runContextAction(static_cast<ContextAction>(item));}else contextMenuOpen=false;return;}if(s.page==MIXER&&s.pluginEditorOpen){
     auto& slot=s.trackPlugins[static_cast<std::size_t>(s.pluginPickerTrack)][static_cast<std::size_t>(s.pluginPickerSlot)];
     const auto* descriptor=nexus::find_builtin_plugin(slot.id);
