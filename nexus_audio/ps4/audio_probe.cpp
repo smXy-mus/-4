@@ -214,7 +214,8 @@ int audioOutProbeThread(void* opaque) {
         }
         SampleClipCommand sampleCommand{};
         while(state->sampleCommands.try_pop(sampleCommand)){
-            if(!sampleCommand.bytes||sampleCommand.length<sizeof(float)*2u)continue;
+            if(!sampleCommand.bytes)continue;
+            if(sampleCommand.length<sizeof(float)*2u){if(sampleCommand.sdlOwned)SDL_FreeWAV(sampleCommand.bytes);else SDL_free(sampleCommand.bytes);continue;}
             std::size_t slot=sampleBuffers.size();
             for(std::size_t i=0;i<sampleBuffers.size();++i)if(sampleBuffers[i].clipId==sampleCommand.clipId&&sampleBuffers[i].bytes){slot=i;break;}
             if(slot==sampleBuffers.size())for(std::size_t i=0;i<sampleBuffers.size();++i)if(!sampleBuffers[i].bytes){slot=i;break;}
