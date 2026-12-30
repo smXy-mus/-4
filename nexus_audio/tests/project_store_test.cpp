@@ -36,6 +36,7 @@ int main() {
     source.graph[3].sends[0]={2,2,0.4f,1};
     source.steps[7][15]=1;
     source.instruments[0]=2;
+    source.synths[0]={0.35f,0.8f,0.61f,1.4f,0.42f,0.73f};
     source.plugins[0][0].id=static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive);
     source.plugins[0][0].enabled=1;
     source.plugins[0][0].mix=0.75f;
@@ -66,6 +67,12 @@ int main() {
     assert(loaded.graph[162].outputType==3);
     assert(loaded.graph[3].sends[0].active==1 && std::fabs(loaded.graph[3].sends[0].level-0.4f)<0.0001f);
     assert(loaded.instruments[0]==2);
+    assert(std::fabs(loaded.synths[0].attack-0.35f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].decay-0.8f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].sustain-0.61f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].release-1.4f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].cutoff-0.42f)<0.0001f);
+    assert(std::fabs(loaded.synths[0].resonance-0.73f)<0.0001f);
     assert(loaded.plugins[0][0].enabled==1);
     assert(loaded.plugins[0][0].id==static_cast<std::uint16_t>(nexus::BuiltinPluginId::overdrive));
     assert(std::fabs(loaded.plugins[0][0].mix-0.75f)<0.0001f);
@@ -91,6 +98,7 @@ int main() {
     assert(nexus::ProjectStore::load(path,migratedV5));
     assert(migratedV5.instruments[0]==0);
     assert(migratedV5.plugins[0][0].enabled==0);
+    assert(std::fabs(migratedV5.synths[0].attack-0.01f)<0.0001f);
 
     // Version 4 files retain their legacy mixer state and receive default typed graph state.
     constexpr std::size_t v4PayloadSize=32*12+256*11+128+3+4+128*40;
@@ -276,6 +284,12 @@ int main() {
     assert(!nexus::ProjectStore::save(path,invalid));
     invalid=source;
     invalid.mixer[0].sends[0]={127,0.0f,1};
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.synths[0].attack=0.0f;
+    assert(!nexus::ProjectStore::save(path,invalid));
+    invalid=source;
+    invalid.synths[0].resonance=1.0f;
     assert(!nexus::ProjectStore::save(path,invalid));
     invalid=source;
     invalid.instruments[0]=5;
